@@ -29,18 +29,22 @@ The reasons for each choice are in [docs/PLAN.md](docs/PLAN.md) §2.
 
 ## How to run
 
-Needs Node 20+.
+Needs Node 20.12+ and Docker.
 
 ```bash
 npm install
-npm test
-npm run lint     # ESLint, Prettier and the TypeScript compiler
-npm run dev      # server on http://localhost:3000, restarts on change
+cp .env.example .env     # then fill in ADMIN_EMAIL and ADMIN_PASSWORD
+docker compose up -d     # local Postgres 16
+npm run migrate          # creates the tables, the demo match and the admin; safe to repeat
+npm run dev              # server on http://localhost:3000, restarts on change
 ```
 
-Check it with `curl localhost:3000/api/health`, which returns `{"status":"ok"}`. Set `PORT` to use another port.
+Check it with `curl localhost:3000/api/health`, which returns `{"status":"ok"}`.
 
-`docker compose up -d` starts a local Postgres 16. Nothing uses it until Phase 1.
+```bash
+npm test                 # needs Postgres running; each test file uses its own temporary database
+npm run lint             # ESLint, Prettier and the TypeScript compiler
+```
 
 ## API contract
 

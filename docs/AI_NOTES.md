@@ -40,3 +40,17 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - `runsInOver` is an addition to the plan's function list; decision 6 needs it. Voiding predictions and scoring only once need the database, so they come with task 3.1.
   - WebSocket message types are left out of `types.ts` until task 2.1 uses them.
 - **Who wrote what:** the engine follows the cricket rules in the plan, and AI wrote both the tests and the code.
+
+## 21 Dec 2026 — 1.1 Database, migrations and seed
+
+- **AI generated:** `config.ts`, `db/pool.ts`, `db/migrate.ts`, `db/seed.ts`, `auth/passwords.ts` and their tests. `001_init.sql` is the SQL from §4.2 of the plan, unchanged. Tests were written first and failed against stubs.
+- **To check by hand:**
+  - [ ] Run `npm run migrate` twice on my machine; the second run says "No new migrations"
+  - [ ] Compare `001_init.sql` with §4.2 and be able to explain each constraint
+  - [ ] Explain the lock in `migrate.ts` (two servers starting together must not both create the tables)
+  - [ ] Agree with decision 20 and the made-up team names in `seed.ts`
+- **Trade-offs:**
+  - All pending migrations run in one transaction, so a failure leaves nothing half-done. Statements that can't run in a transaction, such as `CREATE INDEX CONCURRENTLY`, would need a change.
+  - `BIGINT` values are read as JavaScript numbers. That is exact up to 2^53, far above any `seq` we will reach.
+  - `npm test` now needs Postgres. The unit tests still run alone with `npx vitest run packages`.
+  - `db/seed.ts` is not in the plan's file list; it keeps `migrate.ts` to one job.
