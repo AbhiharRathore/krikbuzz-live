@@ -3,6 +3,7 @@ import type pg from 'pg';
 import { adminRoutes } from './admin/routes';
 import { authRoutes } from './auth/routes';
 import { errorHandler, notFound } from './errors';
+import { matchRoutes } from './matches/routes';
 
 export interface AppDeps {
   pool: pg.Pool;
@@ -19,6 +20,7 @@ export function createApp(deps: AppDeps): express.Express {
   });
 
   app.use('/api/auth', authRoutes(deps));
+  app.use('/api/matches', matchRoutes(deps));
   app.use('/api/matches', adminRoutes(deps));
 
   app.use('/api', notFound);

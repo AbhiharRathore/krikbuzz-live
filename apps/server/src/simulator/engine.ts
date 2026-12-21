@@ -14,6 +14,8 @@ export interface MatchState {
   innings: InningsState;
   /** Who bowls the next ball. */
   bowler: string;
+  /** True from the first delivery of an over until its sixth legal ball. */
+  overInProgress: boolean;
   /** Saved random generator, so a restart continues the very same match. */
   rng: number;
 }
@@ -26,7 +28,7 @@ export function newMatch(cycle: number, seed: number): MatchState {
   const battingFirst = pick<Side>(rng, ['a', 'b']);
   const innings = startInnings(TEAMS[battingFirst].players);
   const bowler = chooseBowler(rng, innings, TEAMS[otherSide(battingFirst)]);
-  return { cycle, battingFirst, innings, bowler, rng: rng.state() };
+  return { cycle, battingFirst, innings, bowler, overInProgress: false, rng: rng.state() };
 }
 
 /** Bowls one ball. A pure function: the same state always gives the same ball. */
@@ -58,7 +60,7 @@ export function nextDelivery(state: MatchState): { ball: SimulatedBall; state: M
       freeHit: before.freeHit,
       score: deriveScoreboard(after),
     },
-    state: { ...match, innings: after, bowler, rng: rng.state() },
+    state: { ...match, innings: after, bowler, overInProgress: !overEnded, rng: rng.state() },
   };
 }
 
@@ -68,7 +70,7 @@ function startNextInnings(state: MatchState): MatchState {
   const batting = TEAMS[otherSide(state.battingFirst)];
   const innings = startInnings(batting.players, state.innings.runs);
   const bowler = chooseBowler(rng, innings, TEAMS[state.battingFirst]);
-  return { ...state, innings, bowler, rng: rng.state() };
+  return { ...state, innings, bowler, overInProgress: false, rng: rng.state() };
 }
 
 /**

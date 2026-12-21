@@ -84,3 +84,15 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - If storing a ball takes longer than 2.5 s, the next tick is skipped, so the gap would be 5 s.
   - `outcomes.ts` is not in the plan's file list; it keeps the probabilities apart from the match flow.
   - Two servers running at once would bowl twice as fast (never with duplicate `seq`). The lock for that is part of G1.
+
+## 21 Dec 2026 — 1.4 Matches and balls API
+
+- **AI generated:** `matches/routes.ts`, `matches/openOver.ts`, the read queries in `matches/repo.ts`, `docs/API.md` and the tests, written before the code. The open over is checked against what the simulator bowls next, over 50 matches.
+- **To check by hand:**
+  - [ ] With `npm run dev` running, call `/api/matches/demo/balls?since=<latest>` twice, 5 s apart, and see new balls
+  - [ ] Explain why a reader can never see ball 12 before ball 11 (balls commit one at a time, under the match row lock)
+  - [ ] Agree with decisions 26 and 27
+- **Trade-offs:**
+  - The match state has a new field, `overInProgress`. Without it, a wide as the first ball of an over looks the same as "the over has not started".
+  - `serverTs` is stored as `created_at` from the Node server's clock (see the false alarm under 1.3).
+  - `hasMore` and `nextSince` appear only when a response is cut off, so a normal response is exactly `{balls}` as in the contract.
