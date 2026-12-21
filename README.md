@@ -1,0 +1,67 @@
+# Krikbuzz Live
+
+A live cricket companion: a ball-by-ball match feed that fans can follow in real time, predict overs, chat, and ask questions about.
+
+## Problem
+
+Fans want every ball within a second, no gaps after their connection drops, and AI answers they can trust. This project is built around those three things. The match is simulated and all players are fictional.
+
+> **Status:** early build. The contract below is the target; see [Progress](#progress) for what exists today.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| Language | TypeScript (strict), Node 20 |
+| Server | Express + plain WebSockets (`ws`) |
+| Database | PostgreSQL 16, plain SQL |
+| Web | React + Vite |
+| Tests | Vitest + Supertest |
+
+The reasons for each choice are in [docs/PLAN.md](docs/PLAN.md) §2.
+
+## Layout
+
+- `packages/shared`: pure TypeScript (types, scoring, prediction buckets) used by the server and the web app
+- `apps/server`: API, WebSocket hub and match simulator
+- `apps/web`: React app (placeholder for now)
+- `docs`: plan, decisions and AI notes
+
+## How to run
+
+Needs Node 20+.
+
+```bash
+npm install
+npm test
+npm run lint     # ESLint, Prettier and the TypeScript compiler
+```
+
+`docker compose up -d` starts a local Postgres 16. Nothing uses it until Phase 1.
+
+## API contract
+
+| Method / path | Auth | Body | Success | Errors |
+|---|---|---|---|---|
+| `GET /api/health` | – | – | `200 {"status":"ok"}` (**exactly this, no extra fields**) | – |
+| `POST /api/auth/signup` | – | `{email,password,name}` | `201 {token, user:{id,email,name,role}}` | 400 invalid, 409 email taken |
+| `POST /api/auth/login` | – | `{email,password}` | `200 {token, user}` | 401 bad credentials (same message for unknown email and wrong password) |
+| `GET /api/matches` | – | – | `200 {matches:[...]}`, includes `id:"demo"` | – |
+| `GET /api/matches/:id/balls?since=<seq>` | – | – | `200 {balls:[...]}`: every ball with `seq > since`, ascending | 404 unknown match, 400 bad `since` |
+| `WS /ws?matchId=<id>&since=<seq>` | – | – | Messages are JSON; every ball is `{"type":"ball","seq":<int>,...}` with seq strictly increasing | close 4404 unknown match, 4400 bad params |
+| `POST /api/matches/:id/predictions` | Bearer | `{innings, over, bucket}`, bucket ∈ `"0-5"`,`"6-10"`,`"11+"` | `201 {prediction}` | 400, 401, 409 `already_predicted`, 409 `over_locked` |
+| `GET /api/matches/:id/leaderboard` | – | – | `200 {leaderboard:[{rank,userId,name,points}]}` | 404 |
+| `POST /api/matches/:id/chat` | Bearer | `{text}` | `201 {message}` | 400, 401, **422 blocked by moderation**, 429 rate limited |
+| `POST /api/matches/:id/ask` | Bearer | `{question}` | `200 {"answer":"..."}` | 400, 401, 429 |
+| `POST /api/matches/:id/simulate` | Bearer **admin** | `{action?}` (see [decision 10](docs/DECISIONS.md)) | `200` | 401 no token, **403 fan** |
+
+Auth header: `Authorization: Bearer <jwt>`. A missing or invalid token gives 401; a valid token with the wrong role gives 403.
+
+## Progress
+
+- [ ] Phase 0 (21 Dec): foundation
+- [ ] Phase 1 (22 Dec): data, auth, simulator, first deploy
+- [ ] Phase 2 (23 Dec): realtime, load test, first UI
+- [ ] Phase 3 (24 Dec): predictions and chat
+- [ ] Phase 4 (25 Dec): AI features and UX polish
+- [ ] Phase 5 (26 Dec): hardening, extras, submission
