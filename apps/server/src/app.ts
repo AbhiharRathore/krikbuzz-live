@@ -1,8 +1,27 @@
 import express from 'express';
+import type pg from 'pg';
+import { adminRoutes } from './admin/routes';
+import { authRoutes } from './auth/routes';
+import { errorHandler, notFound } from './errors';
 
-export const app = express();
+export interface AppDeps {
+  pool: pg.Pool;
+  jwtSecret: string;
+}
 
-// Contract (PLAN §3): the body is exactly this, with no extra fields.
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok' });
-});
+export function createApp(deps: AppDeps): express.Express {
+  const app = express();
+  app.use(express.json());
+
+  // Contract (PLAN §3): the body is exactly this, with no extra fields.
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  app.use('/api/auth', authRoutes(deps));
+  app.use('/api/matches', adminRoutes(deps));
+
+  app.use('/api', notFound);
+  app.use(errorHandler);
+  return app;
+}

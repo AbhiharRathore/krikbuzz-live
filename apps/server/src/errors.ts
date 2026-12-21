@@ -1,0 +1,38 @@
+import type { ErrorRequestHandler, RequestHandler } from 'express';
+import type { z } from 'zod';
+
+/** Throw this anywhere in a route to send `{ error, message }` with that status. */
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
+  const result = schema.safeParse(body ?? {});
+  if (result.success) return result.data;
+  const message = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+  throw new HttpError(400, 'invalid_request', message);
+}
+
+export const notFound: RequestHandler = () => {
+  throw new HttpError(404, 'not_found', 'There is nothing at this address');
+};
+
+// Express recognises an error handler by its four parameters.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: err.code, message: err.message });
+  } else if (err?.status >= 400 && err?.status < 500) {
+    // From express.json(): broken JSON (400) or a body that is too large (413).
+    res.status(err.status).json({ error: 'invalid_request', message: 'The body is not valid' });
+  } else {
+    console.error('Unexpected error:', err);
+    res.status(500).json({ error: 'internal_error', message: 'Something went wrong' });
+  }
+};

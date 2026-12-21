@@ -33,7 +33,7 @@ Needs Node 20.12+ and Docker.
 
 ```bash
 npm install
-cp .env.example .env     # then fill in ADMIN_EMAIL and ADMIN_PASSWORD
+cp .env.example .env     # then fill in JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD
 docker compose up -d     # local Postgres 16
 npm run migrate          # creates the tables, the demo match and the admin; safe to repeat
 npm run dev              # server on http://localhost:3000, restarts on change

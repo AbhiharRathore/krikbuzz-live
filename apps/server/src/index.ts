@@ -1,12 +1,25 @@
-import { app } from './app';
+import { createApp } from './app';
+import { loadConfig } from './config';
+import { createPool } from './db/pool';
 
-const port = Number(process.env.PORT ?? 3000);
+function main(): void {
+  const config = loadConfig();
+  const pool = createPool(config.databaseUrl);
+  const app = createApp({ pool, jwtSecret: config.jwtSecret });
 
-const server = app.listen(port, () => {
-  console.log(`Server listening on http://localhost:${port}`);
-});
+  const server = app.listen(config.port, () => {
+    console.log(`Server listening on http://localhost:${config.port}`);
+  });
+  server.on('error', fail);
+}
 
-server.on('error', (err) => {
-  console.error('Server failed to start:', err.message);
+function fail(err: unknown): never {
+  console.error('Server failed to start:', err instanceof Error ? err.message : err);
   process.exit(1);
-});
+}
+
+try {
+  main();
+} catch (err) {
+  fail(err);
+}

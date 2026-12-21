@@ -54,3 +54,17 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - `BIGINT` values are read as JavaScript numbers. That is exact up to 2^53, far above any `seq` we will reach.
   - `npm test` now needs Postgres. The unit tests still run alone with `npx vitest run packages`.
   - `db/seed.ts` is not in the plan's file list; it keeps `migrate.ts` to one job.
+
+## 21 Dec 2026 — 1.2 Auth
+
+- **AI generated:** `auth/routes.ts`, `auth/tokens.ts`, `auth/middleware.ts`, `checkPassword`, `errors.ts`, the `/simulate` stub and all the tests. Tests were written first and failed because the routes did not exist.
+- **To check by hand:**
+  - [ ] Sign up and log in with `curl` on my machine
+  - [ ] Explain how a request goes through `requireAuth` and `requireRole`, and why one gives 401 and the other 403
+  - [ ] Explain why an unknown email still runs a bcrypt comparison (so timing does not reveal who has an account)
+  - [ ] Agree with decisions 21–23
+- **Trade-offs:**
+  - `app.ts` now exports `createApp({ pool, jwtSecret })` instead of a ready-made app, so tests can pass in their own database.
+  - `/simulate` checks the role for real but answers 501 to an admin until task 2.2.
+  - There is no limit on login attempts. The plan does not ask for one, and it would be the first thing to add for real users.
+  - `errors.ts` is not in the plan's file list; every route needs the same error format.

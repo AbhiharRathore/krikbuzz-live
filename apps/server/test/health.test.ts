@@ -1,9 +1,11 @@
 import request from 'supertest';
 import { expect, it } from 'vitest';
-import { app } from '../src/app';
+import { createApp } from '../src/app';
+import { createPool } from '../src/db/pool';
 
-it('GET /api/health returns 200 with exactly {"status":"ok"}', async () => {
-  const res = await request(app).get('/api/health');
+it('GET /api/health returns 200 with exactly {"status":"ok"}, without needing the database', async () => {
+  const pool = createPool('postgres://nobody@localhost:1/none'); // never connects
+  const res = await request(createApp({ pool, jwtSecret: 'unused' })).get('/api/health');
 
   expect(res.status).toBe(200);
   expect(res.headers['content-type']).toMatch(/^application\/json/);
