@@ -8,6 +8,8 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32),
   ADMIN_EMAIL: z.string().toLowerCase().pipe(z.email()),
   ADMIN_PASSWORD: z.string().min(8),
+  // Up to 3 s, because the contract promises a ball at least every 3 seconds.
+  SIM_INTERVAL_MS: z.coerce.number().int().min(500).max(3000).default(2500),
 });
 
 export interface Config {
@@ -16,6 +18,7 @@ export interface Config {
   jwtSecret: string;
   adminEmail: string;
   adminPassword: string;
+  simIntervalMs: number;
 }
 
 export function parseConfig(env: NodeJS.ProcessEnv): Config {
@@ -27,13 +30,14 @@ export function parseConfig(env: NodeJS.ProcessEnv): Config {
     const problems = result.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`);
     throw new Error(`Invalid environment variables:\n${problems.join('\n')}`);
   }
-  const { PORT, DATABASE_URL, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD } = result.data;
+  const e = result.data;
   return {
-    port: PORT,
-    databaseUrl: DATABASE_URL,
-    jwtSecret: JWT_SECRET,
-    adminEmail: ADMIN_EMAIL,
-    adminPassword: ADMIN_PASSWORD,
+    port: e.PORT,
+    databaseUrl: e.DATABASE_URL,
+    jwtSecret: e.JWT_SECRET,
+    adminEmail: e.ADMIN_EMAIL,
+    adminPassword: e.ADMIN_PASSWORD,
+    simIntervalMs: e.SIM_INTERVAL_MS,
   };
 }
 

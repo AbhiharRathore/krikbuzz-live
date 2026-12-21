@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { hashPassword } from '../auth/passwords';
 import type { Config } from '../config';
+import { TEAMS } from '../simulator/roster';
 
 /** Safe to run on every deploy: it never resets a match that is in progress. */
 export async function seed(
@@ -9,8 +10,9 @@ export async function seed(
 ): Promise<void> {
   await pool.query(
     `INSERT INTO matches (id, title, team_a, team_b)
-     VALUES ('demo', 'Konkan Comets v Malwa Meteors', 'Konkan Comets', 'Malwa Meteors')
+     VALUES ('demo', $1, $2, $3)
      ON CONFLICT (id) DO NOTHING`,
+    [`${TEAMS.a.name} v ${TEAMS.b.name}`, TEAMS.a.name, TEAMS.b.name],
   );
   // The environment decides the admin password. If a fan already signed up with this email,
   // replacing their password stops them from becoming an admin.

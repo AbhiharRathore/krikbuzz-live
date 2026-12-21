@@ -68,3 +68,19 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - `/simulate` checks the role for real but answers 501 to an admin until task 2.2.
   - There is no limit on login attempts. The plan does not ask for one, and it would be the first thing to add for real users.
   - `errors.ts` is not in the plan's file list; every route needs the same error format.
+
+## 21 Dec 2026 — 1.3 Simulator
+
+- **AI generated:** everything in `simulator/`, `matches/repo.ts`, `withTransaction` in `db/pool.ts` and all the tests, written before the code. The engine is checked over 200 complete simulated matches.
+- **To check by hand:**
+  - [ ] Run `npm run dev` for a minute, restart it, and see that `seq` in the `balls` table continues without a gap
+  - [ ] Explain the transaction in `bowlNextBall`: why the `UPDATE` comes first, and why a failure leaves no gap in `seq`
+  - [ ] Explain why somebody can always bowl the next over (comment on `chooseBowler`)
+  - [ ] Agree with decisions 24 and 25
+- **Problems found on the way:** two simulator tests ran for 3.5–4 s against a 5 s limit and could have failed at random on a slow machine. One was made faster, and the other got a longer limit.
+- **False alarm worth knowing:** `created_at` showed a 5 s gap between two balls. Timing with Node's own clock showed ticks exactly 2.5 s apart; the clock inside Docker Desktop's virtual machine drifts and then jumps. So `serverTs` (task 1.4) should come from the Node server's clock, not the database's.
+- **Trade-offs:**
+  - The match state is read from the database for every ball instead of being kept in memory. That costs one small read every 2.5 s, and makes restarts and a second writer safe.
+  - If storing a ball takes longer than 2.5 s, the next tick is skipped, so the gap would be 5 s.
+  - `outcomes.ts` is not in the plan's file list; it keeps the probabilities apart from the match flow.
+  - Two servers running at once would bowl twice as fast (never with duplicate `seq`). The lock for that is part of G1.
