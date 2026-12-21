@@ -16,3 +16,11 @@ Copied from §5 of [PLAN.md](PLAN.md). New decisions are added at the end as the
 12. **Chat moderation fails open to the blocklist.** If the LLM is down or times out, the deterministic blocklist alone decides, so obvious abuse is still a guaranteed 422 and chat never stalls.
 13. **Rate limit order for chat:** auth → validate → rate limit (every attempt counts, blocked ones included) → moderation → store → broadcast. The limit is 5 messages per sliding 10 s per user. The 6th gets 429 with a `retryAfterMs` field.
 14. **Commentary may be AI or template.** Each line records its `source`. Templates are used when no one is watching, when the LLM fails, or when the daily budget is spent (§7.1). Say this openly in the README.
+
+## Added while building
+
+15. **Free hits carry over (21 Dec).** A free hit lasts until a legal ball is bowled, so a wide does not use it up. This is the ICC playing condition for T20s; the MCC Laws have no free hit.
+16. **Byes run off a no-ball (21 Dec).** They count as extras, but the bowler is charged only the 1-run penalty plus runs off the bat, as in the MCC Laws. On a wide, everything is charged to the bowler.
+17. **Who is on strike after a wicket (21 Dec).** The new batter takes the place of the batter who is out. Then strike rotates for odd completed runs, and again if the over ended. On a run out this is a simplification: the real Laws look at which end the wicket was broken, and our ball data does not record that.
+18. **Required rate at the edges (21 Dec).** `0` once the target is reached, `null` if runs are still needed with no balls left, and `null` throughout innings 1.
+19. **The sample ball in PLAN §4.3 has a wrong `requiredRate` (21 Dec).** It shows 11.30, but 39 runs from 33 balls is 7.09 by the formula in §4.1. The code follows the formula.

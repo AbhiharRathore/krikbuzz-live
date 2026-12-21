@@ -25,3 +25,18 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **Trade-offs:**
   - The server runs its TypeScript directly with `tsx`, in production too. That avoids a build step, at the cost of one runtime dependency and a slightly slower start.
   - `PORT` is read straight from the environment. `config.ts` with zod validation comes in Phase 1, when there is more to validate.
+
+## 21 Dec 2026 — 0.3 Scoring engine
+
+- **AI generated:** `types.ts`, `scoring.ts`, `buckets.ts` and all their tests. The tests were written first and run against empty stubs (95 of 95 failed), then the code was written.
+- **Decided by me:** free hits carry over after a wide, and byes off a no-ball are not charged to the bowler (DECISIONS 15 and 16). The plan did not settle either, so Claude Code stopped and asked.
+- **To check by hand:**
+  - [ ] Read every case in the two `scoring.*.test.ts` files against the cricket rules. AI wrote both the tests and the code, so a rule misread once would pass in both.
+  - [ ] Read `applyBall` line by line, especially the order: new batter, completed runs, end of over
+  - [ ] Agree with decisions 17–19, which Claude Code made
+- **Trade-offs:**
+  - `applyBall` rejects impossible deliveries (such as bowled on a wide) instead of ignoring them, so a simulator bug fails loudly.
+  - The state is copied on every ball. That is slower than editing in place, but safe, and there is only one ball every 2.5 s.
+  - `runsInOver` is an addition to the plan's function list; decision 6 needs it. Voiding predictions and scoring only once need the database, so they come with task 3.1.
+  - WebSocket message types are left out of `types.ts` until task 2.1 uses them.
+- **Who wrote what:** the engine follows the cricket rules in the plan, and AI wrote both the tests and the code.

@@ -62,7 +62,7 @@ Auth header: `Authorization: Bearer <jwt>`. A missing or invalid token gives 401
 
 ## Progress
 
-- [ ] Phase 0 (21 Dec): foundation
+- [x] Phase 0 (21 Dec): foundation
 - [ ] Phase 1 (22 Dec): data, auth, simulator, first deploy
 - [ ] Phase 2 (23 Dec): realtime, load test, first UI
 - [ ] Phase 3 (24 Dec): predictions and chat
