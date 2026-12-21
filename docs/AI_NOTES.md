@@ -15,3 +15,13 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - `packages/shared` is imported as TypeScript source with no build step, so it can't go stale. Whatever runs the server must understand TypeScript.
   - `npm run lint` also runs the TypeScript compiler, because Vitest strips types without checking them.
   - There are no tests in this commit, so `npm test` uses `--passWithNoTests`. Task 0.2 removes that flag.
+
+## 21 Dec 2026 — 0.2 Health endpoint
+
+- **AI generated:** `app.ts`, `index.ts`, the contract test, and the `dev` and `start` scripts. The test was written first and failed with a 404 before the route existed.
+- **To check by hand:**
+  - [ ] `npm run dev`, then `curl localhost:3000/api/health` returns exactly `{"status":"ok"}`
+  - [ ] I can explain why `app.ts` and `index.ts` are separate (tests import the app without opening a port)
+- **Trade-offs:**
+  - The server runs its TypeScript directly with `tsx`, in production too. That avoids a build step, at the cost of one runtime dependency and a slightly slower start.
+  - `PORT` is read straight from the environment. `config.ts` with zod validation comes in Phase 1, when there is more to validate.

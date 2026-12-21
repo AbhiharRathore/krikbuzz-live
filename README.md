@@ -35,7 +35,10 @@ Needs Node 20+.
 npm install
 npm test
 npm run lint     # ESLint, Prettier and the TypeScript compiler
+npm run dev      # server on http://localhost:3000, restarts on change
 ```
+
+Check it with `curl localhost:3000/api/health`, which returns `{"status":"ok"}`. Set `PORT` to use another port.
 
 `docker compose up -d` starts a local Postgres 16. Nothing uses it until Phase 1.
 

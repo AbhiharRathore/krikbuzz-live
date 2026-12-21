@@ -11,7 +11,9 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "vitest run --passWithNoTests",
+    "dev": "npm run dev -w apps/server",
+    "start": "npm run start -w apps/server",
+    "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check . && npm run typecheck",
