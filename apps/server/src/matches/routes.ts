@@ -4,7 +4,8 @@ import { Router } from 'express';
 import type { AppDeps } from '../app';
 import { HttpError } from '../errors';
 import { openOver } from './openOver';
-import { listBalls, listMatches, type Match, matchExists } from './repo';
+import { listBalls, listMatches, type Match } from './repo';
+import { requireMatch } from './requireMatch';
 
 const MAX_BALLS = 10_000;
 
@@ -25,14 +26,10 @@ export function matchRoutes({ pool }: Pick<AppDeps, 'pool'>): Router {
     res.json({ matches: (await listMatches(pool)).map(describeMatch) });
   });
 
-  router.get('/:id/balls', async (req, res) => {
+  router.get('/:id/balls', requireMatch(pool), async (req, res) => {
     const since = parseSince(req.query.since);
-    const matchId = req.params.id;
-    if (!(await matchExists(pool, matchId))) {
-      throw new HttpError(404, 'match_not_found', `There is no match "${matchId}"`);
-    }
     // One more than the limit, to find out whether there are any left.
-    const found = await listBalls(pool, matchId, since, MAX_BALLS + 1);
+    const found = await listBalls(pool, req.params.id, since, MAX_BALLS + 1);
     if (found.length <= MAX_BALLS) {
       res.json({ balls: found });
       return;

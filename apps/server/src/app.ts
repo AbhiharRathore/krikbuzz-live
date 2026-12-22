@@ -2,6 +2,7 @@ import express from 'express';
 import type pg from 'pg';
 import { adminRoutes } from './admin/routes';
 import { authRoutes } from './auth/routes';
+import { allowAnyOrigin } from './cors';
 import { errorHandler, notFound } from './errors';
 import { matchRoutes } from './matches/routes';
 
@@ -12,7 +13,7 @@ export interface AppDeps {
 
 export function createApp(deps: AppDeps): express.Express {
   const app = express();
-  app.use(express.json());
+  app.use('/api', allowAnyOrigin);
 
   // Contract (see README): the body is exactly this, with no extra fields.
   app.get('/api/health', (_req, res) => {

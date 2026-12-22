@@ -138,3 +138,21 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Agree with decision A30
 - **What broke:** three older tests did not compile, because the seed now needs the demo fan setting. The tests still passed; only the type check in `npm run lint` caught it.
 - **Trade-offs:** nothing uses the new columns and tables yet. `cur_innings`, `cur_over`, `interval_ms` and `next_ball_at` keep their default values until the new ticker (task 1.4).
+
+## 22 Dec 2026 — 1.3 Login brought up to plan v4
+
+- **AI generated:** native `bcrypt` with a queue in `auth/passwords.ts`, `cors.ts`, `matches/requireMatch.ts`, the check order on `/simulate`, and the tests, written before the code (7 failed first).
+- **The problem from 1.1, logins delaying a ball:** measured again with the old and the new version side by side in Linux containers with 512 MB and 0.1 CPU. A gap that is on time shows as about 2.8 s here, see "What broke".
+
+  | Longest gap between balls | Old | New |
+  |---|---|---|
+  | 5 logins at once | 4.7 s | 3.0 s |
+  | 20 logins at once | 11.3 s, and some logins failed | 3.1 s |
+
+- **What broke:** nothing in the code, but the first measurements showed gaps of 5 s in the new version too. The AI's first two explanations (too many database connections, then skipped ticks) were tested and both were wrong. The cause was the clock inside Docker Desktop, which runs about 10% slow and then jumps by a few seconds. Timing the same balls with the clock of Windows showed no late ball. The same clock caused the false alarm on 21 December.
+- **Also changed:** JSON bodies are now read after the login check, so broken JSON without a token is a 401, not a 400.
+- **To check by hand:**
+  - [ ] Explain the queue in `oneAtATime`, and why a failed job does not stop the next one
+  - [ ] Explain why `Access-Control-Allow-Origin: *` is safe here, and when it would not be
+  - [ ] Agree with decision A31
+- **Trade-offs:** accounts made with the old library still work, because both write the same format. There is still no limit on login attempts, so somebody could fill the queue on purpose.

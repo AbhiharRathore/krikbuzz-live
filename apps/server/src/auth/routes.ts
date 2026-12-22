@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { json, Router } from 'express';
 import type pg from 'pg';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
@@ -37,6 +37,7 @@ interface User {
 
 export function authRoutes({ pool, jwtSecret }: AppDeps): Router {
   const router = Router();
+  router.use(json());
   const session = (user: User) => ({ token: signToken(user, jwtSecret), user });
 
   router.post('/signup', async (req, res) => {

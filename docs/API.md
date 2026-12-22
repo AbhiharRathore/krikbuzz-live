@@ -2,6 +2,10 @@
 
 The full contract is the table in the [README](../README.md#api-contract). This page covers what exists today and anything the contract leaves open. Errors are always `{ "error": "<code>", "message": "<human text>" }`.
 
+If a request has several problems, the first of these decides the answer: no valid login (401), wrong role (403), unknown match (404), bad input (400), too many requests (429), then the rules of the game (409 or 422).
+
+Any website may call `/api` from the browser (`Access-Control-Allow-Origin: *`). That is safe because logins travel in the `Authorization` header, never in cookies.
+
 ## GET /api/matches
 
 ```json

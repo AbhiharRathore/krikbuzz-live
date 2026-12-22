@@ -22,12 +22,15 @@ beforeAll(async () => {
   app = createApp({ pool, jwtSecret: SECRET });
 });
 afterAll(() => drop());
-beforeEach(() => pool.query('TRUNCATE users CASCADE'));
+beforeEach(async () => {
+  await pool.query('TRUNCATE users, matches CASCADE');
+  await seed(pool, admin);
+});
 
 const signup = (body: object) => request(app).post('/api/auth/signup').send(body);
 const login = (body: object) => request(app).post('/api/auth/login').send(body);
-const simulate = (authorization?: string) => {
-  const req = request(app).post('/api/matches/demo/simulate').send({});
+const simulate = (authorization?: string, matchId = 'demo') => {
+  const req = request(app).post(`/api/matches/${matchId}/simulate`).send({});
   return authorization ? req.set('Authorization', authorization) : req;
 };
 const errorBody = (error: string) => ({ error, message: expect.any(String) });
@@ -144,10 +147,29 @@ describe('roles, on POST /simulate', () => {
   });
 
   it('lets the seeded admin through to the stub (501 until task 2.2)', async () => {
-    await seed(pool, admin);
     const { token, user } = (await login({ email: admin.adminEmail, password: 'admin-pass' })).body;
     expect(user.role).toBe('admin');
     expect((await simulate(`Bearer ${token}`)).status).toBe(501);
+  });
+
+  it('checks the login, then the role, then the match, then the body', async () => {
+    const fan = `Bearer ${(await signup(asha)).body.token}`;
+    const boss = sign({ role: 'admin' });
+    const send = (matchId: string, body: string, authorization?: string) => {
+      const req = request(app)
+        .post(`/api/matches/${matchId}/simulate`)
+        .set('Content-Type', 'application/json');
+      return (authorization ? req.set('Authorization', authorization) : req).send(body);
+    };
+    // Everything is wrong at first; each step then fixes one thing.
+    expect((await send('none', '{broken')).status).toBe(401);
+    expect((await send('none', '{broken', fan)).status).toBe(403);
+    const unknown = await send('none', '{broken', boss);
+    expect(unknown.status).toBe(404);
+    expect(unknown.body).toEqual(errorBody('match_not_found'));
+    const broken = await send('demo', '{broken', boss);
+    expect(broken.status).toBe(400);
+    expect(broken.body).toEqual(errorBody('invalid_request'));
   });
 
   it('issues tokens that last 7 days', async () => {
@@ -161,4 +183,23 @@ it('unknown API paths return 404 in our error format', async () => {
   const res = await request(app).get('/api/nope');
   expect(res.status).toBe(404);
   expect(res.body).toEqual(errorBody('not_found'));
+});
+
+describe('CORS, so a web page on another address can use the API', () => {
+  it.each(['/api/health', '/api/matches', '/api/nope'])('allows any origin on %s', async (url) => {
+    const res = await request(app).get(url).set('Origin', 'https://example.com');
+    expect(res.headers['access-control-allow-origin']).toBe('*');
+  });
+
+  it("answers the browser's preflight, allowing JSON bodies and Bearer tokens", async () => {
+    const res = await request(app)
+      .options('/api/matches/demo/simulate')
+      .set('Origin', 'https://example.com')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'authorization,content-type');
+    expect(res.status).toBe(204);
+    expect(res.headers['access-control-allow-origin']).toBe('*');
+    expect(res.headers['access-control-allow-methods']).toBe('GET, POST');
+    expect(res.headers['access-control-allow-headers']).toBe('Authorization, Content-Type');
+  });
 });
