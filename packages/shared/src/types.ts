@@ -74,5 +74,8 @@ export interface Ball extends Omit<Delivery, 'bowler'> {
   isLegal: boolean;
   freeHit: boolean;
   score: Scoreboard;
+  /** Null on a new ball: the text follows later, so that it never delays the ball. */
+  commentary: string | null;
+  commentarySource: 'ai' | 'template' | null;
   serverTs: number;
 }

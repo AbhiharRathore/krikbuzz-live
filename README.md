@@ -66,7 +66,7 @@ The server is a free Render web service and the database is a free Supabase Post
 | `POST /api/auth/signup` | – | `{email,password,name}` | `201 {token, user:{id,email,name,role}}` | 400 invalid, 409 email taken |
 | `POST /api/auth/login` | – | `{email,password}` | `200 {token, user}` | 401 bad credentials (same message for unknown email and wrong password) |
 | `GET /api/matches` | – | – | `200 {matches:[...]}`, includes `id:"demo"` | – |
-| `GET /api/matches/:id/balls?since=<seq>` | – | – | `200 {balls:[...]}`: every ball with `seq > since`, ascending | 404 unknown match, 400 bad `since` |
+| `GET /api/matches/:id/balls?since=<seq>` | – | – | `200 {balls:[...]}`: every ball with `seq > since`, ascending (the newest 2,000 are kept) | 404 unknown match, 400 bad `since` |
 | `WS /ws?matchId=<id>&since=<seq>` | – | – | Messages are JSON; every ball is `{"type":"ball","seq":<int>,...}` with seq strictly increasing | close 4404 unknown match, 4400 bad params |
 | `POST /api/matches/:id/predictions` | Bearer | `{innings, over, bucket}`, bucket ∈ `"0-5"`,`"6-10"`,`"11+"` | `201 {prediction}` | 400, 401, 409 `already_predicted`, 409 `over_locked` |
 | `GET /api/matches/:id/leaderboard` | – | – | `200 {leaderboard:[{rank,userId,name,points}]}` | 404 |

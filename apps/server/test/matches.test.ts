@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { migrate } from '../src/db/migrate';
 import { seed } from '../src/db/seed';
-import { bowl as bowlBalls, createTestDb } from './testDb';
+import { bowl as bowlBalls, createTestDb, fillHistory } from './testDb';
 
 let app: Express;
 let pool: pg.Pool;
@@ -128,6 +128,8 @@ describe('GET /api/matches/:id/balls', () => {
         target: null,
         requiredRate: null,
       },
+      commentary: null,
+      commentarySource: null,
       serverTs: expect.any(Number),
     });
     // From this server's clock, not the database's: Docker's clock drifts by seconds.
@@ -135,18 +137,43 @@ describe('GET /api/matches/:id/balls', () => {
     expect(ball.serverTs).toBeLessThanOrEqual(Date.now());
   });
 
-  it('returns at most 10,000 balls and says where to continue', async () => {
-    await pool.query(
-      `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, batter, non_striker,
-         bowler, is_legal, score)
-       SELECT 'demo', n, 1, 1, 0, 1, 'x', 'y', 'z', true, '{}' FROM generate_series(1, 10001) n`,
-    );
-    const first = (await getBalls('?since=0')).body;
-    expect(first.balls).toHaveLength(10_000);
-    expect(first).toMatchObject({ hasMore: true, nextSince: 10_000 });
-    const rest = (await getBalls(`?since=${first.nextSince}`)).body;
-    expect(seqs(rest)).toEqual([10_001]);
-    expect(rest).not.toHaveProperty('hasMore');
+  it('fills in the commentary of a ball once there is some', async () => {
+    await bowl(1);
+    await pool.query(`UPDATE balls SET commentary = 'Driven!', commentary_source = 'ai'`);
+    const [ball] = (await getBalls()).body.balls;
+    expect(ball).toMatchObject({ commentary: 'Driven!', commentarySource: 'ai' });
+  });
+
+  describe('when the match has run for a long time', () => {
+    beforeEach(() => fillHistory(pool, 2500));
+
+    it('since=0 returns the newest 2,000 balls, and says that older ones are missing', async () => {
+      const { body } = await getBalls('?since=0');
+      expect(body.balls).toHaveLength(2000);
+      expect(body.balls[0].seq).toBe(501);
+      expect(body.balls.at(-1).seq).toBe(2500);
+      expect(body.truncated).toBe(true);
+    });
+
+    it('since=0 keeps moving on with every new ball', async () => {
+      await bowl(1);
+      const { body } = await getBalls('?since=0');
+      expect(body.balls).toHaveLength(2000);
+      expect(body.balls.at(-1).seq).toBe(2501);
+    });
+
+    it.each([
+      [499, 2000, true], // ball 500 is gone
+      [500, 2000, false], // nothing is missing after ball 500
+      [2498, 2, false],
+      [2500, 0, false],
+      [9999, 0, false],
+    ])('since=%i returns %i balls, truncated: %s', async (since, count, truncated) => {
+      const { body } = await getBalls(`?since=${since}`);
+      expect(body.balls).toHaveLength(count);
+      // A complete answer is exactly {balls}, as in the contract.
+      expect(Object.keys(body)).toEqual(truncated ? ['balls', 'truncated'] : ['balls']);
+    });
   });
 
   it.each(['abc', '-1', '1.5', '', '1e3', '99999999999999999999'])(

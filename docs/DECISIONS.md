@@ -2,7 +2,7 @@
 
 ## From the plan
 
-From version 4 of the project's plan (22 Dec), which is kept as a private document. Not built yet: decision 11 (history length, task 1.5), and the parts about predictions (task 3.1).
+From version 4 of the project's plan (22 Dec), which is kept as a private document. Not built yet: the parts about predictions (task 3.1) and WebSockets (task 2.1).
 
 1. **Overs are 0-based** in the ball JSON and the prediction body. The brief does not say which to use. 0-based is the safer choice together with decision 4: if a client counts from 1, its "next over" is our next-but-one, which is still open. The other way round, a 0-based client would hit the over in progress and get a 409.
 2. **Cycles.** Each loop increments `cycle`. `seq` never resets. Predictions are unique per `(user, cycle, innings, over)`, and the server fills in the cycle.

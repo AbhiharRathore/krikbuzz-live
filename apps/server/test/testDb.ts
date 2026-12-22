@@ -40,3 +40,14 @@ export async function bowl(pool: pg.Pool, n: number): Promise<void> {
     if (!(await tick(pool, 'demo'))) throw new Error('no ball was due');
   }
 }
+
+/** Makes the demo match look as if it has already seen `n` balls. The next ball starts a new match. */
+export async function fillHistory(pool: pg.Pool, n: number): Promise<void> {
+  await pool.query(
+    `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, batter, non_striker,
+       bowler, is_legal, score)
+     SELECT 'demo', n, 1, 1, 0, 1, 'x', 'y', 'z', true, '{}' FROM generate_series(1, $1::int) n`,
+    [n],
+  );
+  await pool.query('UPDATE matches SET last_seq = $1', [n]);
+}

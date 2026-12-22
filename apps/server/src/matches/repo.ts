@@ -2,6 +2,9 @@ import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import type { MatchState, SimulatedBall } from '../simulator/engine';
 
+/** How many balls are kept and sent, about 67 minutes. */
+export const HISTORY_BALLS = 2000;
+
 export interface LockedMatch {
   lastSeq: number;
   cycle: number;
@@ -87,7 +90,15 @@ export async function saveBall(
       createdAt,
     ],
   );
-  return { type: 'ball', seq, matchId, ...ball, serverTs: createdAt.getTime() };
+  return {
+    type: 'ball',
+    seq,
+    matchId,
+    ...ball,
+    commentary: null,
+    commentarySource: null,
+    serverTs: createdAt.getTime(),
+  };
 }
 
 export interface Match {
@@ -113,24 +124,32 @@ export async function matchExists(pool: pg.Pool, matchId: string): Promise<boole
   return rowCount === 1;
 }
 
-/** Balls after `since`, oldest first, in the format described in docs/API.md. */
-export async function listBalls(
-  pool: pg.Pool,
-  matchId: string,
-  since: number,
-  limit: number,
-): Promise<Ball[]> {
+/** Balls after `since`, oldest first, but only from the newest HISTORY_BALLS (decision 11). */
+export async function listBalls(pool: pg.Pool, matchId: string, since: number): Promise<Ball[]> {
   const { rows } = await pool.query<Omit<Ball, 'type' | 'serverTs'> & { createdAt: Date }>(
     `SELECT seq, match_id AS "matchId", cycle, innings, over, ball_in_over AS "ballInOver",
        batter, non_striker AS "nonStriker", bowler, runs_bat AS "runsBat",
        extra_type AS "extraType", extra_runs AS "extraRuns", is_legal AS "isLegal",
-       free_hit AS "freeHit", wicket, score, created_at AS "createdAt"
-     FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq LIMIT $3`,
-    [matchId, since, limit],
+       free_hit AS "freeHit", wicket, score, commentary, commentary_source AS "commentarySource",
+       created_at AS "createdAt"
+     FROM balls
+     WHERE match_id = $1 AND seq > $2
+       AND seq > (SELECT last_seq - $3::int FROM matches WHERE id = $1)
+     ORDER BY seq`,
+    [matchId, since, HISTORY_BALLS],
   );
   return rows.map(({ createdAt, ...ball }) => ({
     type: 'ball',
     ...ball,
     serverTs: createdAt.getTime(),
   }));
+}
+
+/** Without this, the match would add about 43,000 balls a day to the database. */
+export async function deleteOldBalls(client: pg.ClientBase, matchId: string): Promise<void> {
+  await client.query(
+    `DELETE FROM balls
+     WHERE match_id = $1 AND seq <= (SELECT last_seq - $2::int FROM matches WHERE id = $1)`,
+    [matchId, HISTORY_BALLS],
+  );
 }

@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import { withTransaction } from '../db/pool';
-import { lockDueMatch, msUntilNextBall, saveBall } from '../matches/repo';
+import { deleteOldBalls, lockDueMatch, msUntilNextBall, saveBall } from '../matches/repo';
 import {
   continueMatch,
   type MatchState,
@@ -41,7 +41,10 @@ async function planNextOver(
 ): Promise<MatchState> {
   const state = continueMatch(saved);
   const { innings, legalBalls } = state.innings;
-  if (innings === 1 && legalBalls === 0) await createRolls(client, matchId, state.cycle);
+  if (innings === 1 && legalBalls === 0) {
+    await createRolls(client, matchId, state.cycle);
+    await deleteOldBalls(client, matchId);
+  }
   const over = { cycle: state.cycle, innings, over: overOf(state.innings) };
   return { ...state, planned: toDeliveries(state, await rollWithVotes(client, matchId, over)) };
 }

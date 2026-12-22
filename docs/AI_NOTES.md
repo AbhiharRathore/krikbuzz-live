@@ -184,3 +184,13 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - The live match started again from 0/0 with this deploy (A34).
   - The hashes are stored but no address shows them yet. That comes with predictions, when there are votes to protect.
   - Each server asks the database about 5 times per ball, so that a change of speed is noticed within half a second.
+
+## 22 Dec 2026 — 1.5 Matches and balls API brought up to plan v4
+
+- **AI generated:** the history limit and `truncated` flag in `matches/routes.ts`, the queries in `matches/repo.ts`, the clean-up in the ticker, and the tests, written before the code (6 failed first).
+- **What changed:** only the newest 2,000 balls are kept and sent. Before, an answer held the oldest 10,000, so `since=0` would have stopped moving after about 6 hours. Each ball also has `commentary` and `commentarySource`, still `null`.
+- **To check by hand:**
+  - [ ] Open `/api/matches/demo/balls?since=0` on the live link twice, and see that the last `seq` goes up
+  - [ ] Explain how `truncated` is worked out from the first ball alone
+- **What broke:** nothing.
+- **Trade-offs:** old rows of `over_rolls` are not deleted. They add about 2 MB a day, against a limit of 500 MB.

@@ -48,13 +48,15 @@ Returns `{ "balls": [...] }` with every ball after `since`, oldest first. Each b
     "runs": 132, "wickets": 4, "overs": "14.3", "legalBalls": 87,
     "runRate": 9.1, "target": 171, "requiredRate": 7.09
   },
+  "commentary": null, "commentarySource": null,
   "serverTs": 1766338200123
 }
 ```
 
-`over` counts from 0. `ballInOver` is the number of legal balls in the over after this one. `serverTs` is when the ball was bowled, in milliseconds.
+`over` counts from 0. `ballInOver` is the number of legal balls in the over after this one. `serverTs` is when the ball was bowled, in milliseconds. `commentary` is `null` on a new ball and is filled in a little later; `commentarySource` is then `"ai"` or `"template"`.
 
 
 - `since` is a whole number of 0 or more. Leaving it out means 0. Anything else is a 400.
-- One response holds at most 10,000 balls. If there are more, it also has `"hasMore": true` and `"nextSince": <seq>`; ask again with `since=<nextSince>`.
+- Only the newest 2,000 balls are kept, about 67 minutes. If balls after `since` are already gone, the answer starts at the oldest one left and also has `"truncated": true`. A client should then forget the balls it has and start again from this answer.
+- `since` above the latest ball gives an empty list.
 - An unknown match is a 404 `match_not_found`.

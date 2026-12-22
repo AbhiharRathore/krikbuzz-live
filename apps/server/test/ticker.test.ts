@@ -7,8 +7,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { migrate } from '../src/db/migrate';
 import { createPool } from '../src/db/pool';
 import { seed } from '../src/db/seed';
+import { listBalls } from '../src/matches/repo';
 import { startTicker, tick } from '../src/simulator/ticker';
-import { bowl, createTestDb } from './testDb';
+import { bowl, createTestDb, fillHistory } from './testDb';
 
 let pool: pg.Pool;
 let url: string;
@@ -40,6 +41,8 @@ describe('one tick', () => {
     await bowl(pool, 9);
     const ball = await tick(pool, 'demo');
     expect(ball).toMatchObject({ type: 'ball', seq: 10, matchId: 'demo', cycle: 1, innings: 1 });
+    // The same format as over REST, so a client cannot tell the difference.
+    expect(ball).toEqual((await listBalls(pool, 'demo', 9))[0]);
     expect(await seqs()).toEqual(upTo(10));
 
     const { last_seq, cycle, cur_innings, cur_over, state } = await match();
@@ -99,6 +102,16 @@ describe('one tick', () => {
   it('starts a new match if the saved one has the format of an older version', async () => {
     await setMatch(`last_seq = 500, cycle = 7, state = '{"innings": {}, "rng": 1}'`);
     expect(await tick(pool, 'demo')).toMatchObject({ seq: 501, cycle: 8, innings: 1, over: 0 });
+  });
+});
+
+describe('old balls', () => {
+  it('are deleted when a new match starts, keeping the newest 2,000', async () => {
+    await fillHistory(pool, 2600);
+    await bowl(pool, 1); // the first ball of a new match
+    expect(await seqs()).toEqual(upTo(2001).map((n) => n + 600)); // 2,000 old ones and the new one
+    await bowl(pool, 1);
+    expect(await seqs()).toHaveLength(2002); // not on every ball
   });
 });
 

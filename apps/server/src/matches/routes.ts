@@ -7,8 +7,6 @@ import { openOver } from './openOver';
 import { listBalls, listMatches, type Match } from './repo';
 import { requireMatch } from './requireMatch';
 
-const MAX_BALLS = 10_000;
-
 const EMPTY_SCOREBOARD: Scoreboard = {
   runs: 0,
   wickets: 0,
@@ -28,14 +26,10 @@ export function matchRoutes({ pool }: Pick<AppDeps, 'pool'>): Router {
 
   router.get('/:id/balls', requireMatch(pool), async (req, res) => {
     const since = parseSince(req.query.since);
-    // One more than the limit, to find out whether there are any left.
-    const found = await listBalls(pool, req.params.id, since, MAX_BALLS + 1);
-    if (found.length <= MAX_BALLS) {
-      res.json({ balls: found });
-      return;
-    }
-    const balls = found.slice(0, MAX_BALLS);
-    res.json({ balls, hasMore: true, nextSince: balls.at(-1)!.seq });
+    const balls = await listBalls(pool, req.params.id, since);
+    // seq has no gaps, so if the first ball is not the next one, older balls were deleted.
+    const truncated = balls.length > 0 && balls[0]!.seq > since + 1;
+    res.json(truncated ? { balls, truncated } : { balls });
   });
 
   return router;

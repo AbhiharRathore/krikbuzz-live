@@ -19,7 +19,10 @@ export interface MatchState {
 }
 
 /** A ball before it is stored, when it gets its seq and time. */
-export type SimulatedBall = Omit<Ball, 'type' | 'seq' | 'matchId' | 'serverTs'>;
+export type SimulatedBall = Omit<
+  Ball,
+  'type' | 'seq' | 'matchId' | 'commentary' | 'commentarySource' | 'serverTs'
+>;
 
 /** The teams take turns to bat first. */
 export function newMatch(cycle: number): MatchState {
