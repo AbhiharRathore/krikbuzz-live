@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-A live cricket match centre. `docs/PLAN.md` is the plan: before a task, read §0–§3 once, then only the section the task points to. `docs/DECISIONS.md` settles ambiguities. If neither does, stop and ask.
+A live cricket match centre. `docs/PLAN.md` is the plan. It is private: git ignores it, so never commit it or quote it in other files. Before a task, read §0–§3 once, then only the section the task points to. `docs/DECISIONS.md` settles ambiguities. If neither does, stop and ask.
 
 ## Commands
 

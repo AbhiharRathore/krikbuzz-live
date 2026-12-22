@@ -57,7 +57,7 @@ export interface Scoreboard {
   requiredRate: number | null;
 }
 
-/** Wire format of a ball, the same over REST and WebSocket (PLAN §4.3). */
+/** Wire format of a ball, the same over REST and WebSocket (docs/API.md). */
 export interface Ball extends Omit<Delivery, 'bowler'> {
   type: 'ball';
   seq: number;

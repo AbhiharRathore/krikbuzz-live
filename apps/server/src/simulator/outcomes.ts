@@ -4,7 +4,7 @@ import { keeperOf, type Team } from './roster';
 
 type Outcome = 0 | 1 | 2 | 3 | 4 | 6 | 'wicket' | 'wide' | 'noball' | 'bye' | 'legbye';
 
-/** T20 weights from PLAN task 1.3. They add up to 105.5; only their proportions matter. */
+/** Typical T20 weights. They add up to 105.5; only their proportions matter. */
 const OUTCOMES: [Outcome, number][] = [
   [0, 34],
   [1, 36],

@@ -90,7 +90,7 @@ describe('GET /api/matches/:id/balls', () => {
     expect((await getBalls('?since=999')).body).toEqual({ balls: [] });
   });
 
-  it('sends each ball in the wire format of PLAN §4.3', async () => {
+  it('sends each ball in the format of docs/API.md', async () => {
     const before = Date.now();
     await bowl(1);
     const [ball] = (await getBalls()).body.balls;

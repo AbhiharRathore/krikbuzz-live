@@ -1,6 +1,6 @@
 # API
 
-The required contract is in [PLAN.md](PLAN.md) §3. This page covers what exists today and anything the contract leaves open. Errors are always `{ "error": "<code>", "message": "<human text>" }`.
+The full contract is the table in the [README](../README.md#api-contract). This page covers what exists today and anything the contract leaves open. Errors are always `{ "error": "<code>", "message": "<human text>" }`.
 
 ## GET /api/matches
 
@@ -31,7 +31,25 @@ The required contract is in [PLAN.md](PLAN.md) §3. This page covers what exists
 
 ## GET /api/matches/:id/balls?since=&lt;seq&gt;
 
-Returns `{ "balls": [...] }` with every ball after `since`, oldest first. The ball format is in PLAN §4.3.
+Returns `{ "balls": [...] }` with every ball after `since`, oldest first. Each ball looks like this:
+
+```json
+{
+  "type": "ball", "seq": 1042, "matchId": "demo", "cycle": 3,
+  "innings": 2, "over": 14, "ballInOver": 3,
+  "batter": "R. Kale", "nonStriker": "A. Desai", "bowler": "H. Nagar",
+  "runsBat": 4, "extraType": null, "extraRuns": 0,
+  "isLegal": true, "freeHit": false, "wicket": null,
+  "score": {
+    "runs": 132, "wickets": 4, "overs": "14.3", "legalBalls": 87,
+    "runRate": 9.1, "target": 171, "requiredRate": 7.09
+  },
+  "serverTs": 1766338200123
+}
+```
+
+`over` counts from 0. `ballInOver` is the number of legal balls in the over after this one. `serverTs` is when the ball was bowled, in milliseconds.
+
 
 - `since` is a whole number of 0 or more. Leaving it out means 0. Anything else is a 400.
 - One response holds at most 10,000 balls. If there are more, it also has `"hasMore": true` and `"nextSince": <seq>`; ask again with `since=<nextSince>`.

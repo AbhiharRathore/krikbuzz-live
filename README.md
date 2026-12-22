@@ -18,14 +18,12 @@ Fans want every ball within a second, no gaps after their connection drops, and 
 | Web | React + Vite |
 | Tests | Vitest + Supertest |
 
-The reasons for each choice are in [docs/PLAN.md](docs/PLAN.md) §2.
-
 ## Layout
 
 - `packages/shared`: pure TypeScript (types, scoring, prediction buckets) used by the server and the web app
 - `apps/server`: API, WebSocket hub and match simulator
 - `apps/web`: React app (placeholder for now)
-- `docs`: plan, decisions and AI notes
+- `docs`: API, decisions and AI notes
 
 ## How to run
 

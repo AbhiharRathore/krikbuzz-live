@@ -14,7 +14,7 @@ export function createApp(deps: AppDeps): express.Express {
   const app = express();
   app.use(express.json());
 
-  // Contract (PLAN §3): the body is exactly this, with no extra fields.
+  // Contract (see README): the body is exactly this, with no extra fields.
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });

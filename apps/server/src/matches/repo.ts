@@ -98,7 +98,7 @@ export async function matchExists(pool: pg.Pool, matchId: string): Promise<boole
   return rowCount === 1;
 }
 
-/** Balls after `since`, oldest first, in the wire format of PLAN §4.3. */
+/** Balls after `since`, oldest first, in the format described in docs/API.md. */
 export async function listBalls(
   pool: pg.Pool,
   matchId: string,

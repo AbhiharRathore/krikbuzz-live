@@ -106,3 +106,10 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Install Node 24 on my machine, so it matches CI and the live server
 - **What broke:** nothing in the code. The plan changed: v4 replaces Railway with Render and changes the simulator, prediction window and history length, so parts of tasks 1.2–1.5 will be reworked.
 - **Where I did NOT use AI:** nothing yet. `buckets.ts` is meant to be written by hand, but the version in the repo was written by AI on 21 Dec. That claim becomes true only after I rewrite it myself.
+
+## 22 Dec 2026 — Planning notes moved out of the repo
+
+- **What changed:** my planning notes were committed to the repo at first. I decided to keep them private, and I had them removed from the earlier commits too, before anything was deployed. Code, commit messages, authors and dates are unchanged; only the commit IDs are different.
+- **AI generated:** the clean-up itself, and the fixed links in the README, `API.md`, `DECISIONS.md` and code comments.
+- **To check by hand:**
+  - [ ] The commit list on GitHub still shows the commits of 21 December with their original times
