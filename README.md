@@ -6,6 +6,8 @@ A live cricket companion: a ball-by-ball match feed that fans can follow in real
 
 Fans want every ball within a second, no gaps after their connection drops, and AI answers they can trust. This project is built around those three things. The match is simulated and all players are fictional.
 
+**Live:** https://krikbuzz-live-mpre.onrender.com ([health](https://krikbuzz-live-mpre.onrender.com/api/health), [current match](https://krikbuzz-live-mpre.onrender.com/api/matches)). There is no web page yet, only the API.
+
 > **Status:** early build. The contract below is the target; see [Progress](#progress) for what exists today.
 
 ## Stack
@@ -43,6 +45,18 @@ Check it with `curl localhost:3000/api/health`, which returns `{"status":"ok"}`.
 npm test                 # needs Postgres running; each test file uses its own temporary database
 npm run lint             # ESLint, Prettier and the TypeScript compiler
 ```
+
+## How it is deployed
+
+The server is a free Render web service and the database is a free Supabase Postgres. The reasons and limits are in [decision A29](docs/DECISIONS.md).
+
+| Setting | Value |
+|---|---|
+| Build | `npm ci --include=dev && npm run build --if-present` |
+| Start | `npm run migrate && npm run start` |
+| Health check | `/api/health` |
+| `DATABASE_URL` | Supabase's **session pooler** address (port 5432) plus `?sslmode=no-verify` |
+| `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | set in Render's dashboard, never in git |
 
 ## API contract
 

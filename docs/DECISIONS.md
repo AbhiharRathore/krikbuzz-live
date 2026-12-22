@@ -37,7 +37,7 @@ From version 4 of the project's plan (22 Dec), which is kept as a private docume
 
 ## Added while building
 
-Numbered A15 to A27. Notes written before 22 Dec call them 15 to 27.
+Numbered from A15. Notes written before 22 Dec call them 15 to 27.
 
 - **A15. Free hits carry over (21 Dec).** A free hit lasts until a legal ball is bowled, so a wide does not use it up. This is the ICC playing condition for T20s; the MCC Laws have no free hit.
 - **A16. Byes run off a no-ball (21 Dec).** They count as extras, but the bowler is charged only the 1-run penalty plus runs off the bat, as in the MCC Laws. On a wide, everything is charged to the bowler.
@@ -53,3 +53,9 @@ Numbered A15 to A27. Notes written before 22 Dec call them 15 to 27.
 - **A26. The prediction window during the last over of innings 2 (21 Dec).** Decision 4 covers the end of innings 1 but not of innings 2. Following "the next over that has not started", the open over is then innings 1, over 0 of the next cycle, so there is always something to predict. **Plan v4 changes this:** any over that has not started can be predicted (decision 4). The window is still the over the UI offers.
 - **A27. `GET /balls` without `since` (21 Dec)** means `since=0`. A `since` that is present but empty, negative or not a whole number is a 400.
 - **A28. Node 24, not 20 (22 Dec).** Node 20 stopped getting security fixes in April 2026. Node 24 gets them until April 2028.
+- **A29. Free hosting: Render's free web service with a free Supabase Postgres (22 Dec).** Render's own free Postgres is deleted after 30 days, and Neon's free compute hours would run out in about 17 days with a match that never stops. What this costs us:
+  - Render can restart a free service at any time. No ball is lost, because the match is in the database, but bowling stops until the server is back.
+  - The service sleeps after 15 minutes without requests, so an uptime monitor has to call `/api/health` every 5 minutes.
+  - Only one instance can run, and the free database has no backups.
+  - The CPU share is very small. See the login measurement in the AI notes for 22 Dec, task 1.1.
+  - `sslmode=no-verify` encrypts the database connection but does not check the server's certificate.

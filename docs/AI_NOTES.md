@@ -113,3 +113,15 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **AI generated:** the clean-up itself, and the fixed links in the README, `API.md`, `DECISIONS.md` and code comments.
 - **To check by hand:**
   - [ ] The commit list on GitHub still shows the commits of 21 December with their original times
+
+## 22 Dec 2026 — 1.1 First deploy
+
+- **AI generated:** the build and start commands (tried first in a clean Node 24 Linux container), the README's deploy section, decision A29, and the scripts that checked the live server. I set up Render and Supabase myself.
+- **Checked live:** health is exactly `{"status":"ok"}`; 270 balls with no gap or duplicate in `seq`; the error codes for a bad `since`, an unknown match, a wrong login, a bad signup and `/simulate` without a token. A request that uses the database takes about 2 ms longer than one that does not (110 ms against 108 ms from India), so the server and database are close together.
+- **What broke:** two things.
+  - `npm audit` reported 7 vulnerabilities, 2 of them critical. All were in Vitest and its helpers, which the server never loads (`npm audit --omit=dev` found 0). Upgrading Vitest from 3 to 4 cleared them, with no test changed.
+  - **Logins can delay a ball. Not fixed yet.** Balls normally come 2.50 s apart. With 5 logins at the same moment, each login took up to 3 s and one ball came 4.1 s after the one before, over the 3 s limit. Password hashing (`bcryptjs`) runs on the same thread as the simulator, and the free server has very little CPU. Task 1.3 replaces it with native `bcrypt`; the same measurement has to be repeated then, because a different library does not add CPU.
+- **To check by hand:**
+  - [ ] Render: the health check path is `/api/health` and it deploys only after CI passes
+  - [ ] The uptime monitor is running
+  - [ ] Explain why hashing a password can hold up a ball
