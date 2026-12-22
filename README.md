@@ -35,7 +35,7 @@ Needs Node 24 and Docker.
 npm install
 cp .env.example .env     # then fill in JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD
 docker compose up -d     # local Postgres 16
-npm run migrate          # creates the tables, the demo match and the admin; safe to repeat
+npm run migrate          # creates the tables, the demo match and the test accounts; safe to repeat
 npm run dev              # server on http://localhost:3000; starts bowling at once, a ball every 2.5 s
 ```
 
@@ -56,7 +56,7 @@ The server is a free Render web service and the database is a free Supabase Post
 | Start | `npm run migrate && npm run start` |
 | Health check | `/api/health` |
 | `DATABASE_URL` | Supabase's **session pooler** address (port 5432) plus `?sslmode=no-verify` |
-| `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | set in Render's dashboard, never in git |
+| `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEMO_FAN_EMAIL`, `DEMO_FAN_PASSWORD` | set in Render's dashboard |
 
 ## API contract
 

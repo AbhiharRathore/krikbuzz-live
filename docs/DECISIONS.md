@@ -59,3 +59,4 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - Only one instance can run, and the free database has no backups.
   - The CPU share is very small. See the login measurement in the AI notes for 22 Dec, task 1.1.
   - `sslmode=no-verify` encrypts the database connection but does not check the server's certificate.
+- **A30. The demo fan is optional (22 Dec).** `DEMO_FAN_EMAIL` and `DEMO_FAN_PASSWORD` create a public test login with the normal fan role. The server starts without them, so a missing test login can never take the live match down; `npm run migrate` prints a line saying so. Setting only one of them, or using the admin's email, is an error. As with the admin (A20), every deploy sets the password and role again.

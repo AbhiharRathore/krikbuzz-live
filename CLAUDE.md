@@ -6,7 +6,7 @@ A live cricket match centre. `docs/PLAN.md` is the plan. It is private: git igno
 
 ```bash
 docker compose up -d    # local Postgres; the tests need it
-npm run migrate         # tables, demo match, admin
+npm run migrate         # tables, demo match, admin, demo fan
 npm run dev             # http://localhost:3000
 npm test
 npm run lint            # ESLint, Prettier and tsc

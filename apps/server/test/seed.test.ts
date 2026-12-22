@@ -5,7 +5,12 @@ import { migrate } from '../src/db/migrate';
 import { seed } from '../src/db/seed';
 import { createTestDb } from './testDb';
 
-const admin = { adminEmail: 'admin@example.com', adminPassword: 'first-password' };
+const admin = {
+  adminEmail: 'admin@example.com',
+  adminPassword: 'first-password',
+  demoFan: null,
+};
+const withFan = { ...admin, demoFan: { email: 'fan@example.com', password: 'fan-password' } };
 let pool: pg.Pool;
 let drop: () => Promise<void>;
 
@@ -63,6 +68,26 @@ it('takes over the admin email if a fan signed up with it, so their password sto
   const user = await one('SELECT role, password_hash FROM users');
   expect(user.role).toBe('admin');
   expect(await compare('first-password', user.password_hash)).toBe(true);
+});
+
+it('creates the demo fan as a normal fan, next to the admin', async () => {
+  await seed(pool, withFan);
+  const { rows } = await pool.query('SELECT email, role, password_hash FROM users ORDER BY email');
+  expect(rows.map((r) => [r.email, r.role])).toEqual([
+    ['admin@example.com', 'admin'],
+    ['fan@example.com', 'fan'],
+  ]);
+  expect(await compare('fan-password', rows[1].password_hash)).toBe(true);
+});
+
+it('resets the demo fan to the environment on every deploy, keeping the same account', async () => {
+  await seed(pool, withFan);
+  const before = await one(`SELECT id FROM users WHERE email = 'fan@example.com'`);
+  await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'fan@example.com'`);
+  await seed(pool, { ...admin, demoFan: { email: 'fan@example.com', password: 'new-password' } });
+  const after = await one(`SELECT * FROM users WHERE email = 'fan@example.com'`);
+  expect(after).toMatchObject({ id: before.id, role: 'fan' });
+  expect(await compare('new-password', after.password_hash)).toBe(true);
 });
 
 it('the database allows one prediction per fan per over, and another in the next cycle', async () => {

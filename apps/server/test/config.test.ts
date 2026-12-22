@@ -15,6 +15,7 @@ it('reads the environment, lower-cases the admin email and defaults the port', (
     jwtSecret: env.JWT_SECRET,
     adminEmail: 'admin@example.com',
     adminPassword: 'long-enough',
+    demoFan: null,
     simIntervalMs: 2500,
   });
   expect(parseConfig({ ...env, PORT: '8080' }).port).toBe(8080);
@@ -26,6 +27,23 @@ it.each(['DATABASE_URL', 'JWT_SECRET', 'ADMIN_EMAIL', 'ADMIN_PASSWORD'])(
     expect(() => parseConfig({ ...env, [name]: '' })).toThrow(name);
   },
 );
+
+it('reads the demo fan when both variables are set', () => {
+  const fan = { DEMO_FAN_EMAIL: 'Fan@Example.com', DEMO_FAN_PASSWORD: 'fan-password' };
+  expect(parseConfig({ ...env, ...fan }).demoFan).toEqual({
+    email: 'fan@example.com',
+    password: 'fan-password',
+  });
+});
+
+it.each([
+  { DEMO_FAN_EMAIL: 'fan@example.com' },
+  { DEMO_FAN_PASSWORD: 'fan-password' },
+  // The same address would turn the admin into a fan.
+  { DEMO_FAN_EMAIL: 'ADMIN@example.com', DEMO_FAN_PASSWORD: 'fan-password' },
+])('rejects half a demo fan, or one with the admin email: %j', (fan) => {
+  expect(() => parseConfig({ ...env, ...fan })).toThrow('DEMO_FAN_EMAIL');
+});
 
 it('never prints a rejected password', () => {
   let message = '';

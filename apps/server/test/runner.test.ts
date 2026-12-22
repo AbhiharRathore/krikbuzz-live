@@ -15,7 +15,7 @@ beforeAll(async () => {
 afterAll(() => drop());
 beforeEach(async () => {
   await pool.query('TRUNCATE matches, users CASCADE');
-  await seed(pool, { adminEmail: 'admin@example.com', adminPassword: 'admin-pass' });
+  await seed(pool, { adminEmail: 'admin@example.com', adminPassword: 'admin-pass', demoFan: null });
 });
 afterEach(() => vi.restoreAllMocks());
 

@@ -125,3 +125,16 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Render: the health check path is `/api/health` and it deploys only after CI passes
   - [ ] The uptime monitor is running
   - [ ] Explain why hashing a password can hold up a ball
+
+## 22 Dec 2026 — 1.2 Schema and seed brought up to plan v4
+
+- **AI generated:** `002_rolls_limits_push.sql`, the demo fan in `config.ts` and `seed.ts`, and the tests, written before the code (10 failed first).
+- **Why a second file:** `001_init.sql` has already run on the live database, and an applied migration never runs again. The new file only adds columns and tables, so the previous version keeps working during a deploy.
+- **Checked:** a rehearsal on a temporary database. The old version kept bowling while the new one migrated, both ran together for a moment, then the old one was stopped: 33 balls, no gap or duplicate in `seq`.
+- **Result from the 1.1 redeploy on Render:** no ball lost or repeated, no failed request, and never more than about 2.5 s between balls.
+- **To check by hand:**
+  - [ ] Explain why migrations add columns but never rename or drop them
+  - [ ] Set the two `DEMO_FAN_` variables in Render, then log in as the demo fan on the live link
+  - [ ] Agree with decision A30
+- **What broke:** three older tests did not compile, because the seed now needs the demo fan setting. The tests still passed; only the type check in `npm run lint` caught it.
+- **Trade-offs:** nothing uses the new columns and tables yet. `cur_innings`, `cur_over`, `interval_ms` and `next_ball_at` keep their default values until the new ticker (task 1.4).

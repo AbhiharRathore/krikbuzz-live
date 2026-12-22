@@ -37,7 +37,8 @@ async function main(): Promise<void> {
     const applied = await migrate(pool);
     console.log(applied.length ? `Applied: ${applied.join(', ')}` : 'No new migrations');
     await seed(pool, config);
-    console.log('Seeded the demo match and the admin account');
+    console.log(`Seeded the demo match and the admin${config.demoFan ? ' and demo fan' : ''}`);
+    if (!config.demoFan) console.log('No demo fan: DEMO_FAN_EMAIL is not set');
   } finally {
     await pool.end();
   }

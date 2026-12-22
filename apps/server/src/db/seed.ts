@@ -1,25 +1,41 @@
 import type pg from 'pg';
 import { hashPassword } from '../auth/passwords';
+import type { Role } from '../auth/tokens';
 import type { Config } from '../config';
 import { TEAMS } from '../simulator/roster';
 
+type SeedConfig = Pick<Config, 'adminEmail' | 'adminPassword' | 'demoFan'>;
+
 /** Safe to run on every deploy: it never resets a match that is in progress. */
-export async function seed(
-  pool: pg.Pool,
-  { adminEmail, adminPassword }: Pick<Config, 'adminEmail' | 'adminPassword'>,
-): Promise<void> {
+export async function seed(pool: pg.Pool, config: SeedConfig): Promise<void> {
   await pool.query(
     `INSERT INTO matches (id, title, team_a, team_b)
      VALUES ('demo', $1, $2, $3)
      ON CONFLICT (id) DO NOTHING`,
     [`${TEAMS.a.name} v ${TEAMS.b.name}`, TEAMS.a.name, TEAMS.b.name],
   );
-  // The environment decides the admin password. If a fan already signed up with this email,
-  // replacing their password stops them from becoming an admin.
+  await setAccount(pool, config.adminEmail, config.adminPassword, 'Admin', 'admin');
+  if (config.demoFan) {
+    await setAccount(pool, config.demoFan.email, config.demoFan.password, 'Demo Fan', 'fan');
+  }
+}
+
+/**
+ * The environment decides these accounts' passwords and roles. If somebody already signed up
+ * with the admin email, replacing their password stops them from becoming an admin.
+ */
+async function setAccount(
+  pool: pg.Pool,
+  email: string,
+  password: string,
+  name: string,
+  role: Role,
+): Promise<void> {
   await pool.query(
     `INSERT INTO users (email, password_hash, name, role)
-     VALUES ($1, $2, 'Admin', 'admin')
-     ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, role = 'admin'`,
-    [adminEmail, await hashPassword(adminPassword)],
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (email) DO UPDATE
+       SET password_hash = EXCLUDED.password_hash, role = EXCLUDED.role`,
+    [email, await hashPassword(password), name, role],
   );
 }

@@ -10,7 +10,7 @@ import { createTestDb } from './testDb';
 
 const SECRET = 'test-secret-that-is-32-characters';
 const asha = { email: 'asha@example.com', password: 'secret-pass', name: 'Asha' };
-const admin = { adminEmail: 'admin@example.com', adminPassword: 'admin-pass' };
+const admin = { adminEmail: 'admin@example.com', adminPassword: 'admin-pass', demoFan: null };
 
 let app: Express;
 let pool: pg.Pool;
