@@ -1,56 +1,25 @@
+import type { Outcome } from '@krikbuzz/shared/roll';
 import { describe, expect, it } from 'vitest';
 import {
+  continueMatch,
   type MatchState,
   newMatch,
   nextDelivery,
   type SimulatedBall,
+  toDeliveries,
 } from '../src/simulator/engine';
-import { createRng } from '../src/simulator/rng';
 import { bowlersOf, keeperOf, TEAMS } from '../src/simulator/roster';
+import { overs, playMatch } from './simulate';
 
-/** Plays one whole match (both innings). */
-function playMatch(seed: number): { balls: SimulatedBall[]; end: MatchState } {
-  let state = newMatch(1, seed);
-  const balls: SimulatedBall[] = [];
-  while (!(state.innings.innings === 2 && state.innings.complete)) {
-    const next = nextDelivery(state);
-    balls.push(next.ball);
-    state = next.state;
-  }
-  return { balls, end: state };
-}
-
-const matches = Array.from({ length: 200 }, (_, seed) => playMatch(seed));
+const matches = Array.from({ length: 1000 }, (_, i) => playMatch(i + 1));
 const inningsOf = (balls: SimulatedBall[], n: 1 | 2) => balls.filter((b) => b.innings === n);
 const groupByOver = (balls: SimulatedBall[]) => {
   const overs: SimulatedBall[][] = [];
   for (const ball of balls) (overs[ball.over] ??= []).push(ball);
   return overs;
 };
-/** Every innings of 200 matches, as a list of balls. */
+/** Every innings of 1,000 matches, as a list of balls. */
 const allInnings = matches.flatMap(({ balls }) => [inningsOf(balls, 1), inningsOf(balls, 2)]);
-
-describe('random numbers', () => {
-  it('are the same for the same seed, different for another, and between 0 and 1', () => {
-    const take = (seed: number) => {
-      const rng = createRng(seed);
-      return Array.from({ length: 1000 }, () => rng.next());
-    };
-    expect(take(7)).toEqual(take(7));
-    expect(take(7)).not.toEqual(take(8));
-    expect(take(7).every((n) => n >= 0 && n < 1)).toBe(true);
-    const mean = take(7).reduce((a, b) => a + b) / 1000;
-    expect(mean).toBeGreaterThan(0.45);
-    expect(mean).toBeLessThan(0.55);
-  });
-
-  it('continue from a saved state', () => {
-    const rng = createRng(7);
-    rng.next();
-    const resumed = createRng(rng.state());
-    expect(resumed.next()).toBe(rng.next());
-  });
-});
 
 describe('the roster', () => {
   it('has 11 players and 6 bowlers a side, a keeper who does not bowl, and no shared names', () => {
@@ -64,28 +33,54 @@ describe('the roster', () => {
   });
 });
 
-describe('repeatability', () => {
-  it('the same seed gives the same match, another seed a different one', () => {
-    expect(playMatch(42)).toEqual(playMatch(42));
-    expect(playMatch(42).balls).not.toEqual(playMatch(43).balls);
+describe('an over that has been rolled', () => {
+  const dot: Outcome = { runsBat: 0, extraType: null, extraRuns: 0, wicket: false, detail: 0 };
+  const plan = (state: MatchState, outcomes: Outcome[]) => ({
+    ...state,
+    planned: toDeliveries(state, outcomes),
   });
 
-  it('a match saved as JSON mid-over continues exactly as it would have', () => {
-    let state = newMatch(1, 42);
-    for (let i = 0; i < 33; i++) state = nextDelivery(state).state;
+  it('is bowled ball by ball, exactly as rolled', () => {
+    for (const outcomes of overs.slice(0, 50)) {
+      let state = plan(newMatch(1), outcomes);
+      for (const { runsBat, extraType, extraRuns, wicket } of outcomes) {
+        const next = nextDelivery(state);
+        expect(next.ball).toMatchObject({ runsBat, extraType, extraRuns });
+        expect(next.ball.wicket !== null).toBe(wicket);
+        state = next.state;
+      }
+      expect(state.planned).toEqual([]);
+    }
+  });
+
+  it('must be rolled before its first ball', () => {
+    expect(() => nextDelivery(newMatch(1))).toThrow(/rolled/);
+  });
+
+  it('continues exactly the same after being saved as JSON halfway', () => {
+    const state = nextDelivery(plan(newMatch(1), overs[0]!)).state;
     const saved = JSON.parse(JSON.stringify(state)) as MatchState;
     expect(nextDelivery(saved)).toEqual(nextDelivery(state));
   });
 
+  it('is cut short when the innings ends', () => {
+    const { end } = playMatch(1);
+    const chase = continueMatch({ ...end, innings: { ...end.innings, innings: 1, runs: 5 } });
+    expect(chase.innings.target).toBe(6);
+    const six = { ...dot, runsBat: 6 };
+    expect(toDeliveries(chase, [dot, six, dot, dot, dot, dot])).toHaveLength(2);
+  });
+
   it('does not change the state passed in', () => {
-    const state = newMatch(1, 42);
+    const state = plan(newMatch(1), overs[0]!);
     const copy = structuredClone(state);
     nextDelivery(state);
+    toDeliveries(state, overs[1]!);
     expect(state).toEqual(copy);
   });
 });
 
-describe('in 200 simulated matches', () => {
+describe('in 1,000 simulated matches', () => {
   it('every completed over has exactly 6 legal balls, and no over has more', () => {
     for (const innings of allInnings) {
       const legal = groupByOver(innings).map((over) => over.filter((b) => b.isLegal).length);
@@ -114,7 +109,10 @@ describe('in 200 simulated matches', () => {
       for (const ball of innings) {
         runs += ball.runsBat + ball.extraRuns;
         if (ball.wicket) wickets += 1;
-        expect(ball.score).toMatchObject({ runs, wickets });
+        // Comparing first keeps this fast: expect() is slow for 250,000 balls.
+        if (ball.score.runs !== runs || ball.score.wickets !== wickets) {
+          expect(ball.score).toMatchObject({ runs, wickets });
+        }
       }
     }
   });
@@ -167,70 +165,60 @@ describe('in 200 simulated matches', () => {
     }
   });
 
-  it('marks the free hit after a no-ball, and only a run out can dismiss on it', () => {
+  it('marks the free hit after a no-ball, and nobody is out on one', () => {
     let freeHits = 0;
     for (const innings of allInnings) {
-      innings.forEach((ball, i) => {
+      const expected = innings.map((_, i) => {
         const previous = innings[i - 1];
-        const expected =
-          previous?.extraType === 'noball' || Boolean(previous?.freeHit && !previous.isLegal);
-        expect(ball.freeHit).toBe(expected);
-        if (!ball.freeHit) return;
-        freeHits += 1;
-        if (ball.wicket) expect(ball.wicket.kind).toBe('runout');
+        return previous?.extraType === 'noball' || !!(previous?.freeHit && !previous.isLegal);
       });
+      expect(innings.map((ball) => ball.freeHit)).toEqual(expected);
+      const onFreeHit = innings.filter((ball) => ball.freeHit);
+      expect(onFreeHit.some((ball) => ball.wicket)).toBe(false);
+      freeHits += onFreeHit.length;
     }
-    expect(freeHits).toBeGreaterThan(100);
+    expect(freeHits).toBeGreaterThan(1000);
   });
 
-  it('every kind of outcome happens, about as often as planned', () => {
-    const balls = matches.flatMap((m) => m.balls);
-    const share = (test: (b: SimulatedBall) => boolean) => balls.filter(test).length / balls.length;
-    const plain = (runs: number) => (b: SimulatedBall) =>
-      !b.extraType && !b.wicket && b.runsBat === runs;
-    // The plan's weights add up to 105.5, so each share is weight / 105.5.
-    const planned: [(b: SimulatedBall) => boolean, number][] = [
-      [plain(0), 34],
-      [plain(1), 36],
-      [plain(2), 8],
-      [plain(3), 1],
-      [plain(4), 11],
-      [plain(6), 5],
-      [(b) => b.wicket !== null, 4.5],
-      [(b) => b.extraType === 'wide', 3],
-      [(b) => b.extraType === 'noball', 1],
-      [(b) => b.extraType === 'bye' || b.extraType === 'legbye', 2],
-    ];
-    for (const [test, weight] of planned) {
-      expect(Math.abs(share(test) - weight / 105.5)).toBeLessThan(0.01);
+  it('uses every kind of dismissal, crediting the keeper with stumpings', () => {
+    const wickets = matches.flatMap((m) => m.balls.flatMap((b) => b.wicket ?? []));
+    const share = (kind: string) => wickets.filter((w) => w.kind === kind).length / wickets.length;
+    const planned = { caught: 0.6, bowled: 0.18, lbw: 0.09, runout: 0.09, stumped: 0.04 };
+    for (const [kind, expected] of Object.entries(planned)) {
+      expect(Math.abs(share(kind) - expected), kind).toBeLessThan(0.03);
     }
-    const kinds = new Set(balls.flatMap((b) => b.wicket?.kind ?? []));
-    expect([...kinds].sort()).toEqual(['bowled', 'caught', 'lbw', 'runout', 'stumped']);
+    const keepers = [keeperOf(TEAMS.a), keeperOf(TEAMS.b)];
+    for (const { kind, fielder } of wickets) {
+      if (kind === 'stumped') expect(keepers).toContain(fielder);
+      if (kind === 'bowled' || kind === 'lbw') expect(fielder).toBeUndefined();
+    }
+  });
+
+  it('gives realistic totals: about 159 runs and 5 wickets an innings', () => {
+    const first = matches.map(({ balls }) => inningsOf(balls, 1).at(-1)!.score);
+    const mean = (pickNumber: (s: (typeof first)[0]) => number) =>
+      first.reduce((sum, score) => sum + pickNumber(score), 0) / first.length;
+    expect(mean((s) => s.runs)).toBeGreaterThan(150);
+    expect(mean((s) => s.runs)).toBeLessThan(168);
+    expect(mean((s) => s.wickets)).toBeGreaterThan(4.5);
+    expect(mean((s) => s.wickets)).toBeLessThan(6);
   });
 });
 
 describe('looping', () => {
-  it('innings 2 starts on the very next ball after innings 1', () => {
+  it('innings 2 starts on the very next ball after innings 1, with no over left behind', () => {
     const { balls } = playMatch(42);
     const i = balls.findIndex((b) => b.innings === 2);
-    expect(balls[i]).toMatchObject({ over: 0, cycle: 1 });
+    expect(balls[i]).toMatchObject({ over: 0, cycle: 42 });
     expect(balls[i - 1]!.innings).toBe(1);
   });
 
-  it('a new, different match with the next cycle number starts on the very next ball', () => {
+  it('a new match with the next cycle number follows, and the other team bats first', () => {
     const { balls, end } = playMatch(42);
-    const { ball, state } = nextDelivery(end);
-    expect(ball).toMatchObject({ cycle: 2, innings: 1, over: 0 });
-    expect(ball.score.target).toBeNull();
-    expect(state.cycle).toBe(2);
-    let next = state;
-    const second = [ball];
-    while (second.length < 30) {
-      const step = nextDelivery(next);
-      second.push(step.ball);
-      next = step.state;
-    }
-    const runs = (list: SimulatedBall[]) => list.map((b) => b.runsBat);
-    expect(runs(second)).not.toEqual(runs(balls.slice(0, 30)));
+    const next = continueMatch(end);
+    expect(next).toEqual(newMatch(43));
+    expect(next.innings).toMatchObject({ innings: 1, target: null, legalBalls: 0 });
+    expect(next.innings.striker).toBe(playMatch(43).balls[0]!.batter);
+    expect(next.innings.striker).not.toBe(balls[0]!.batter);
   });
 });

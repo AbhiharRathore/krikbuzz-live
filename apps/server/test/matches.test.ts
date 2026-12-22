@@ -5,8 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { migrate } from '../src/db/migrate';
 import { seed } from '../src/db/seed';
-import { bowlNextBall } from '../src/simulator/runner';
-import { createTestDb } from './testDb';
+import { bowl as bowlBalls, createTestDb } from './testDb';
 
 let app: Express;
 let pool: pg.Pool;
@@ -23,9 +22,7 @@ beforeEach(async () => {
   await seed(pool, { adminEmail: 'admin@example.com', adminPassword: 'admin-pass', demoFan: null });
 });
 
-const bowl = async (n: number) => {
-  for (let i = 0; i < n; i++) await bowlNextBall(pool, 'demo');
-};
+const bowl = (n: number) => bowlBalls(pool, n);
 const getBalls = (query = '') => request(app).get(`/api/matches/demo/balls${query}`);
 const seqs = (body: { balls: { seq: number }[] }) => body.balls.map((b) => b.seq);
 
@@ -67,6 +64,17 @@ describe('GET /api/matches', () => {
     expect(['Konkan Comets', 'Malwa Meteors']).toContain(match.battingTeam);
     expect(match.predictionWindow).toEqual({ innings: 1, over: 1 });
   });
+});
+
+it('no public response contains a secret seed or the rest of the over', async () => {
+  await bowl(9);
+  const { rows } = await pool.query('SELECT seed FROM over_rolls');
+  expect(rows).toHaveLength(40);
+  for (const url of ['/api/matches', '/api/matches/demo/balls']) {
+    const { text } = await request(app).get(url);
+    expect(rows.filter(({ seed }) => text.includes(seed))).toEqual([]);
+    expect(text).not.toMatch(/planned|seed|detail/);
+  }
 });
 
 describe('GET /api/matches/:id/balls', () => {

@@ -1,12 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { createPool } from '../src/db/pool';
+import { tick } from '../src/simulator/ticker';
 
 const BASE_URL =
   process.env.TEST_DATABASE_URL ?? 'postgres://krikbuzz:krikbuzz@localhost:5432/krikbuzz';
 
 /** A new, empty database for one test file, so tests never touch development data. */
-export async function createTestDb(): Promise<{ pool: pg.Pool; drop: () => Promise<void> }> {
+export async function createTestDb(): Promise<{
+  pool: pg.Pool;
+  url: string;
+  drop: () => Promise<void>;
+}> {
   const name = `krikbuzz_test_${randomUUID().replaceAll('-', '')}`;
   await runOnServer(`CREATE DATABASE ${name}`);
   const url = new URL(BASE_URL);
@@ -16,7 +21,7 @@ export async function createTestDb(): Promise<{ pool: pg.Pool; drop: () => Promi
     await pool.end();
     await runOnServer(`DROP DATABASE ${name}`);
   };
-  return { pool, drop };
+  return { pool, url: url.toString(), drop };
 }
 
 async function runOnServer(sql: string): Promise<void> {
@@ -25,5 +30,13 @@ async function runOnServer(sql: string): Promise<void> {
     await server.query(sql);
   } finally {
     await server.end();
+  }
+}
+
+/** Bowls `n` balls at once: with an interval of 0, the next ball is always due. */
+export async function bowl(pool: pg.Pool, n: number): Promise<void> {
+  await pool.query('UPDATE matches SET interval_ms = 0');
+  for (let i = 0; i < n; i++) {
+    if (!(await tick(pool, 'demo'))) throw new Error('no ball was due');
   }
 }

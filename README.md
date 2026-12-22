@@ -36,7 +36,7 @@ npm install
 cp .env.example .env     # then fill in JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD
 docker compose up -d     # local Postgres 16
 npm run migrate          # creates the tables, the demo match and the test accounts; safe to repeat
-npm run dev              # server on http://localhost:3000; starts bowling at once, a ball every 2.5 s
+npm run dev              # server on http://localhost:3000; starts bowling at once, a ball every 2 s
 ```
 
 Check it with `curl localhost:3000/api/health`, which returns `{"status":"ok"}`.

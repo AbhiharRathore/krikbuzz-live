@@ -67,11 +67,20 @@ export function applyBall(state: InningsState, delivery: Delivery): InningsState
   }
   if (legal && next.legalBalls % BALLS_PER_OVER === 0) swapStrike(next);
 
-  next.complete =
-    next.wickets === MAX_WICKETS ||
-    next.legalBalls === BALLS_PER_INNINGS ||
-    (next.target !== null && next.runs >= next.target);
+  next.complete = isInningsOver(next);
   return next;
+}
+
+/** 10 wickets, 20 overs, or the target reached. */
+export function isInningsOver(
+  score: Pick<Scoreboard, 'runs' | 'wickets' | 'legalBalls' | 'target'>,
+): boolean {
+  const { runs, wickets, legalBalls, target } = score;
+  return (
+    wickets === MAX_WICKETS ||
+    legalBalls === BALLS_PER_INNINGS ||
+    (target !== null && runs >= target)
+  );
 }
 
 /** Who won, seen from innings 2. Null until innings 2 has ended. */

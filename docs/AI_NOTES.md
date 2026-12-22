@@ -164,3 +164,23 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **To check by hand:**
   - [ ] Explain why there is no swap for an odd run when a wicket falls on the same ball
 - **Trade-off:** nothing uses `matchResult` yet. It is here so that the rule and its tests sit with the other scoring rules.
+
+## 22 Dec 2026 — 1.4 Ticker and crowd roll
+
+- **AI generated:** `shared/roll.ts`, `simulator/ticker.ts`, `rolls.ts`, `dismissal.ts`, the reworked `engine.ts`, the ball queries in `matches/repo.ts`, and the tests, written before the code. `runner.ts` and `outcomes.ts` are gone.
+- **How it works:** every server asks the database when the next ball is due. The first one to lock the match row bowls it; the others find that the clock has already moved on. At the first ball of an over, the votes are counted and the whole over is rolled from the secret seed and those votes.
+- **Checked:**
+  - Two servers bowling, one killed without warning, a third one joining: 120 balls, no gap or duplicate in `seq`, and never faster than one server.
+  - Every finished over of a whole match passes `verifyOver`, and 1,000 simulated matches follow the rules of cricket.
+  - A Python program that only knows the description in A32 gives the same over.
+  - Four mistakes made on purpose. Three were caught. The test for secrets in the log was not, because its error never contained one, so that test was rewritten.
+- **What broke:** nothing.
+- **To check by hand:**
+  - [ ] Explain `lockDueMatch`: what the second server sees after waiting for the lock
+  - [ ] Explain why the server cannot swap the dice after publishing the hash, and what the check does not prove (decision 6)
+  - [ ] Read `rollOver` aloud, line by line
+  - [ ] Agree with decisions A24 to A26 and A32 to A34
+- **Trade-offs:**
+  - The live match started again from 0/0 with this deploy (A34).
+  - The hashes are stored but no address shows them yet. That comes with predictions, when there are votes to protect.
+  - Each server asks the database about 5 times per ball, so that a change of speed is noticed within half a second.

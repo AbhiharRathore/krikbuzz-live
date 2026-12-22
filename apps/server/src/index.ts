@@ -1,7 +1,7 @@
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
-import { startSimulator } from './simulator/runner';
+import { startTicker } from './simulator/ticker';
 
 function main(): void {
   const config = loadConfig();
@@ -10,7 +10,7 @@ function main(): void {
 
   const server = app.listen(config.port, () => {
     console.log(`Server listening on http://localhost:${config.port}`);
-    startSimulator(pool, 'demo', config.simIntervalMs);
+    startTicker(pool, 'demo');
   });
   server.on('error', fail);
 }

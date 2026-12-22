@@ -16,7 +16,6 @@ it('reads the environment, lower-cases the admin email and defaults the port', (
     adminEmail: 'admin@example.com',
     adminPassword: 'long-enough',
     demoFan: null,
-    simIntervalMs: 2500,
   });
   expect(parseConfig({ ...env, PORT: '8080' }).port).toBe(8080);
 });
@@ -58,8 +57,4 @@ it('never prints a rejected password', () => {
 
 it('rejects a JWT secret short enough to guess', () => {
   expect(() => parseConfig({ ...env, JWT_SECRET: 'x'.repeat(31) })).toThrow('JWT_SECRET');
-});
-
-it.each(['499', '3001', 'fast'])('rejects a simulator interval of %s', (value) => {
-  expect(() => parseConfig({ ...env, SIM_INTERVAL_MS: value })).toThrow('SIM_INTERVAL_MS');
 });

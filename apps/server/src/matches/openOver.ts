@@ -9,9 +9,9 @@ export interface OpenOver {
 }
 
 /** The one over fans may predict now: the next one that has not started (decision 4). */
-export function openOver({ cycle, innings, overInProgress }: MatchState): OpenOver {
+export function openOver({ cycle, innings, planned }: MatchState): OpenOver {
   const completedOvers = Math.floor(innings.legalBalls / 6);
-  const over = overInProgress ? completedOvers + 1 : completedOvers;
+  const over = planned.length > 0 ? completedOvers + 1 : completedOvers;
   if (!innings.complete && over < OVERS_PER_INNINGS) {
     return { cycle, innings: innings.innings, over };
   }

@@ -3,52 +3,66 @@ import type pg from 'pg';
 import type { MatchState, SimulatedBall } from '../simulator/engine';
 
 export interface LockedMatch {
-  seq: number;
+  lastSeq: number;
   cycle: number;
-  /** Null until the first ball of a new match row. */
+  /** Null before the first ball, or if an older version of the server saved it. */
   state: MatchState | null;
 }
 
+/** 0 or less when the next ball is due. Uses the database's clock, which all servers share. */
+export async function msUntilNextBall(pool: pg.Pool, matchId: string): Promise<number> {
+  const { rows } = await pool.query<{ ms: number }>(
+    `SELECT ceil(extract(epoch FROM next_ball_at - clock_timestamp()) * 1000)::int AS ms
+     FROM matches WHERE id = $1`,
+    [matchId],
+  );
+  if (!rows[0]) throw new Error(`There is no match "${matchId}"`);
+  return rows[0].ms;
+}
+
 /**
- * Takes the next seq. The UPDATE also locks the match row until the transaction ends, so only
- * one ball at a time can be bowled, and predictions can take the same lock (decision 5).
+ * Locks the match row until the transaction ends, so only one ball at a time can be bowled, and
+ * predictions can take the same lock (decision 5). Null if the next ball is not due.
  */
-export async function takeNextSeq(client: pg.ClientBase, matchId: string): Promise<LockedMatch> {
-  const { rows } = await client.query<{ last_seq: number; cycle: number; state: object }>(
-    `UPDATE matches SET last_seq = last_seq + 1 WHERE id = $1 RETURNING last_seq, cycle, state`,
+export async function lockDueMatch(
+  client: pg.ClientBase,
+  matchId: string,
+): Promise<LockedMatch | null> {
+  const { rows } = await client.query<Omit<LockedMatch, 'state'> & { state: object }>(
+    `SELECT last_seq AS "lastSeq", cycle, state FROM matches
+     WHERE id = $1 AND next_ball_at <= now() FOR UPDATE`,
     [matchId],
   );
   const row = rows[0];
-  if (!row) throw new Error(`There is no match "${matchId}"`);
-  return { seq: row.last_seq, cycle: row.cycle, state: parseState(row.state) };
+  return row ? { ...row, state: parseState(row.state) } : null;
 }
 
-/** A new match row has the state '{}' until its first ball. */
+/** A new match row has the state '{}', and older versions had no `planned`. */
 function parseState(state: object): MatchState | null {
-  return 'innings' in state ? (state as MatchState) : null;
+  return 'planned' in state ? (state as MatchState) : null;
 }
 
-export async function saveMatchState(
-  client: pg.ClientBase,
-  matchId: string,
-  state: MatchState,
-): Promise<void> {
-  await client.query('UPDATE matches SET state = $2, cycle = $3 WHERE id = $1', [
-    matchId,
-    state,
-    state.cycle,
-  ]);
-}
-
-export async function insertBall(
+/** Stores the ball, saves the match after it, and sets the time of the next ball. */
+export async function saveBall(
   client: pg.ClientBase,
   matchId: string,
   seq: number,
   ball: SimulatedBall,
-): Promise<void> {
+  state: MatchState,
+): Promise<Ball> {
   // This server's clock, not the database's now(): it becomes serverTs, which clients compare
   // with other times from this server.
   const createdAt = new Date();
+  // Normally the clock moves by exactly one interval, so a late ball does not delay the next.
+  // After a long stop it starts again from now, so there is no burst of balls to catch up.
+  await client.query(
+    `UPDATE matches SET last_seq = $2, cycle = $3, cur_innings = $4, cur_over = $5, state = $6,
+       next_ball_at = interval_ms * interval '1 ms' +
+         CASE WHEN next_ball_at < now() - interval_ms * interval '1 ms' THEN now()
+              ELSE next_ball_at END
+     WHERE id = $1`,
+    [matchId, seq, ball.cycle, ball.innings, ball.over, state],
+  );
   await client.query(
     `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, batter, non_striker,
        bowler, runs_bat, extra_type, extra_runs, is_legal, free_hit, wicket, score, created_at)
@@ -73,6 +87,7 @@ export async function insertBall(
       createdAt,
     ],
   );
+  return { type: 'ball', seq, matchId, ...ball, serverTs: createdAt.getTime() };
 }
 
 export interface Match {

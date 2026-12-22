@@ -13,8 +13,6 @@ const envSchema = z
     ADMIN_PASSWORD: z.string().min(8),
     DEMO_FAN_EMAIL: email.optional(),
     DEMO_FAN_PASSWORD: z.string().min(8).optional(),
-    // Up to 3 s, because the contract promises a ball at least every 3 seconds.
-    SIM_INTERVAL_MS: z.coerce.number().int().min(500).max(3000).default(2500),
   })
   .refine((e) => !e.DEMO_FAN_EMAIL === !e.DEMO_FAN_PASSWORD, {
     path: ['DEMO_FAN_EMAIL'],
@@ -33,7 +31,6 @@ export interface Config {
   adminPassword: string;
   /** The public test login. Null when it is not configured. */
   demoFan: { email: string; password: string } | null;
-  simIntervalMs: number;
 }
 
 export function parseConfig(env: NodeJS.ProcessEnv): Config {
@@ -56,7 +53,6 @@ export function parseConfig(env: NodeJS.ProcessEnv): Config {
       e.DEMO_FAN_EMAIL && e.DEMO_FAN_PASSWORD
         ? { email: e.DEMO_FAN_EMAIL, password: e.DEMO_FAN_PASSWORD }
         : null,
-    simIntervalMs: e.SIM_INTERVAL_MS,
   };
 }
 
