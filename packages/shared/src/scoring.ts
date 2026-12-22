@@ -61,11 +61,10 @@ export function applyBall(state: InningsState, delivery: Delivery): InningsState
 
   if (wicket) {
     next.wickets += 1;
-    replaceBatter(next, wicket.playerOut);
+    bringInNewBatter(next, wicket.playerOut);
+  } else if (completedRuns(delivery) % 2 === 1) {
+    swapStrike(next);
   }
-
-  // The order matters: new batter in, then the runs completed, then the end of the over.
-  if (completedRuns(delivery) % 2 === 1) swapStrike(next);
   if (legal && next.legalBalls % BALLS_PER_OVER === 0) swapStrike(next);
 
   next.complete =
@@ -73,6 +72,14 @@ export function applyBall(state: InningsState, delivery: Delivery): InningsState
     next.legalBalls === BALLS_PER_INNINGS ||
     (next.target !== null && next.runs >= next.target);
   return next;
+}
+
+/** Who won, seen from innings 2. Null until innings 2 has ended. */
+export function matchResult(innings2: InningsState): 'chasing' | 'defending' | 'tie' | null {
+  const { target, runs, complete } = innings2;
+  if (target === null || !complete) return null;
+  if (runs >= target) return 'chasing';
+  return runs === target - 1 ? 'tie' : 'defending'; // the target is one more than innings 1 made
 }
 
 export function deriveScoreboard(state: InningsState): Scoreboard {
@@ -133,13 +140,13 @@ function swapStrike(state: InningsState): void {
   [state.striker, state.nonStriker] = [state.nonStriker, state.striker];
 }
 
-/** The next batter takes the place of the one who is out. After the 10th wicket nobody is left. */
-function replaceBatter(state: InningsState, playerOut: string): void {
+/** The next batter always takes the striker's end. After the 10th wicket nobody is left. */
+function bringInNewBatter(state: InningsState, playerOut: string): void {
   const incoming = state.yetToBat.shift();
   if (!incoming) return;
   state.batting[incoming] = { runs: 0, balls: 0 };
-  if (state.striker === playerOut) state.striker = incoming;
-  else state.nonStriker = incoming;
+  state.nonStriker = state.striker === playerOut ? state.nonStriker : state.striker;
+  state.striker = incoming;
 }
 
 function assertValidRuns({ runsBat, extraType, extraRuns }: Delivery): void {

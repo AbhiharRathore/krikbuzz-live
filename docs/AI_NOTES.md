@@ -156,3 +156,11 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain why `Access-Control-Allow-Origin: *` is safe here, and when it would not be
   - [ ] Agree with decision A31
 - **Trade-offs:** accounts made with the old library still work, because both write the same format. There is still no limit on login attempts, so somebody could fill the queue on purpose.
+
+## 22 Dec 2026 — 0.3 Scoring rules brought up to plan v4
+
+- **AI generated:** both changes in `scoring.ts` and their tests, written first (7 failed).
+- **What changed:** a new batter always takes the striker's end, also after a run out, and `matchResult` says who won, with level scores as a tie.
+- **To check by hand:**
+  - [ ] Explain why there is no swap for an odd run when a wicket falls on the same ball
+- **Trade-off:** nothing uses `matchResult` yet. It is here so that the rule and its tests sit with the other scoring rules.

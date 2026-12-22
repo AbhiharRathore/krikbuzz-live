@@ -3,6 +3,7 @@ import {
   applyBall,
   deriveScoreboard,
   formatOvers,
+  matchResult,
   requiredRate,
   runRate,
   runsInOver,
@@ -123,6 +124,26 @@ describe('end of an innings', () => {
 
   it('refuses another ball after the innings has ended', () => {
     expect(() => applyBall(play(chase(0), bat(1)), dot)).toThrow(/complete/);
+  });
+});
+
+describe('result of the match', () => {
+  it('is a win for the chasing team when they reach the target', () => {
+    expect(matchResult(play(chase(5), bat(6)))).toBe('chasing');
+  });
+
+  it('is a win for the defending team when the chase ends short', () => {
+    expect(matchResult(play(chase(5), ...repeat(120, dot)))).toBe('defending');
+  });
+
+  it('is a tie when the scores are level, also when all out', () => {
+    expect(matchResult(play(chase(4), bat(4), ...repeat(119, dot)))).toBe('tie');
+    expect(matchResult(loseWickets(play(chase(4), bat(4)), 10))).toBe('tie');
+  });
+
+  it('is null until innings 2 has ended', () => {
+    expect(matchResult(play(chase(4), bat(4)))).toBeNull();
+    expect(matchResult(loseWickets(newInnings(), 10))).toBeNull();
   });
 });
 

@@ -169,20 +169,21 @@ describe('dismissals', () => {
     expect(ends(play(newInnings(), out('bowled', 'P1')))).toEqual(['P3', 'P2']);
   });
 
-  it('replaces the non-striker when the non-striker is run out', () => {
-    expect(ends(play(newInnings(), out('runout', 'P2')))).toEqual(['P1', 'P3']);
+  it('puts the new batter on strike when the non-striker is run out too', () => {
+    expect(ends(play(newInnings(), out('runout', 'P2')))).toEqual(['P3', 'P1']);
   });
 
-  it('keeps the completed runs on a run out', () => {
+  it('keeps the completed runs on a run out, with the new batter still on strike', () => {
     const s = play(newInnings(), out('runout', 'P1', bat(1)));
     expect(s.runs).toBe(1);
     expect(s.batting.P1?.runs).toBe(1);
-    expect(ends(s)).toEqual(['P2', 'P3']);
+    expect(ends(s)).toEqual(['P3', 'P2']);
   });
 
   it('puts the new batter at the other end after a wicket on the last ball of an over', () => {
-    const s = play(newInnings(), ...repeat(5, dot), out('bowled', 'P1'));
-    expect(ends(s)).toEqual(['P2', 'P3']);
+    for (const wicket of [out('bowled', 'P1'), out('runout', 'P1', bat(1))]) {
+      expect(ends(play(newInnings(), ...repeat(5, dot), wicket))).toEqual(['P2', 'P3']);
+    }
   });
 
   it('rejects dismissing someone who is not batting, or a non-striker bowled', () => {
