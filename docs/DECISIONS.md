@@ -1,34 +1,55 @@
-# Decisions on ambiguities
+# Decisions
 
-Copied from §5 of [PLAN.md](PLAN.md). New decisions are added at the end as they come up.
+## From the plan
 
-1. **Over numbering is 0-based**, the same in the ball JSON and the prediction body. The first over is `over: 0` and the scoreboard shows `"0.1"` after its first legal ball. `GET /api/matches` and the WS `hello` expose `predictionWindow: {innings, over}` so no client ever has to guess.
-2. **Looping and cycles.** Every loop of the demo match increments `matches.cycle`. `seq` is **never reset**, and predictions are unique per `(user, cycle, innings, over)`. The API body stays `{innings, over, bucket}` and the server fills in the current cycle. Without this, "one prediction per over" would block fans in the second loop.
-3. **No break between innings or matches.** The brief requires a ball at least every 3 seconds, forever. The simulator ticks every **2.5 s** and starts innings 2 or a new cycle on the very next tick.
-4. **Prediction window.** Fans may predict exactly one over: the next over that has not started yet. While over N is in progress, the open over is N+1 (or innings 2 over 0 during the last over of innings 1). Anything else returns 409 `over_locked`, or 400 if it is not the open over at all.
-5. **Locking without races.** The simulator's insert transaction runs `UPDATE matches SET last_seq = last_seq + 1 ... RETURNING` first, which takes the match row lock. The prediction insert transaction runs `SELECT ... FROM matches WHERE id=$1 FOR UPDATE` and checks that the over hasn't started. Both take the same lock, so "lock when the over starts" is exact.
-6. **Scoring.** After the over's last ball, runs in the over = Σ(`runs_bat + extra_runs`) over all its deliveries. Buckets map to an index: `0-5`=0, `6-10`=1, `11+`=2. An exact match scores 10 points, an adjacent bucket (distance 1, on either side) scores 3, otherwise 0. If an innings ends mid-over, that partial over is scored on its runs. Predictions for an over that never starts become `void` with 0 points. Scoring is idempotent: `UPDATE ... WHERE status='pending'`.
-7. **Leaderboard** = sum of points per user for the match, across all cycles. Order: points desc, then exact hits desc, then earliest signup.
-8. **Admins** are created only by a seed from env vars `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Signup ignores any `role` field, so nobody can make themselves an admin.
-9. **WS needs no token.** The contract URL has none, and score data is public. Chat and predictions go through authenticated REST, and chat is broadcast over WS.
-10. **`/simulate` body:** `{}` or `{"action":"step"}` bowls one extra ball now. `{"action":"speed","intervalMs":500..3000}` changes the pace. `{"action":"new_match"}` starts a new cycle. There is no "pause", because the match must stay live.
-11. **`GET /balls` size cap.** After weeks of looping there will be about 1M balls. A response returns at most 10,000 balls, plus `hasMore` and `nextSince` when it is capped. Document this trade-off. Typical replays are tiny.
-12. **Chat moderation fails open to the blocklist.** If the LLM is down or times out, the deterministic blocklist alone decides, so obvious abuse is still a guaranteed 422 and chat never stalls.
-13. **Rate limit order for chat:** auth → validate → rate limit (every attempt counts, blocked ones included) → moderation → store → broadcast. The limit is 5 messages per sliding 10 s per user. The 6th gets 429 with a `retryAfterMs` field.
-14. **Commentary may be AI or template.** Each line records its `source`. Templates are used when no one is watching, when the LLM fails, or when the daily budget is spent (§7.1). Say this openly in the README.
+Copied from §5 of [PLAN.md](PLAN.md), version 4 (22 Dec). The code still follows the first version of the plan for decision 3 (pace), 4 (which overs), 6 (crowd roll) and 11 (history length). Tasks 1.4, 1.5 and 3.1 change that.
+
+1. **Overs are 0-based** in the ball JSON and the prediction body. The brief does not say which to use. 0-based is the safer choice together with decision 4: if a client counts from 1, its "next over" is our next-but-one, which is still open. The other way round, a 0-based client would hit the over in progress and get a 409.
+2. **Cycles.** Each loop increments `cycle`. `seq` never resets. Predictions are unique per `(user, cycle, innings, over)`, and the server fills in the cycle.
+3. **Pace: one ball every 2.0 s,** no breaks. The brief's limit is 3 s, so this leaves a full second for database or network delay. The next innings or cycle starts on the very next tick.
+4. **Which overs can be predicted: any over of the current match that has not started,** not only the next one. A client cannot always be sure which over is next, and rejecting a future over would have no benefit. The UI still offers only the next over.
+   - `over` outside 0–19, or `innings` not 1 or 2 → 400.
+   - Over already started or finished → 409 `over_locked`.
+   - Innings 2 overs are open during innings 1.
+5. **Exact lock.** The ball transaction and the prediction transaction both take the match row lock, so a prediction is stored either before the over starts or not at all.
+6. **The crowd rolls the dice** (verifiable overs).
+   - **Before:** at the start of a cycle, create a random 32-byte secret `seed` for each of the 40 overs and publish only `commit = sha256(seed)`.
+   - **At the lock:** in the transaction that bowls the over's first ball, count the predictions per bucket, freeze them (`"12-30-7"`), and roll the over from `HMAC(seed, "cycle.innings.over.12-30-7")`. One more vote gives a completely different over.
+   - **After:** publish the `seed`. The fan's own browser checks `sha256(seed) === commit`, rolls the over again with the same shared code, and compares it with the balls that were bowled.
+   - **Interface** (`packages/shared/roll.ts`, runs in Node and in the browser through `crypto.subtle`): `rollOver(seed, ctx): Promise<Outcome[]>` rolls until 6 legal balls; `verifyOver(seed, commit, ctx, balls): Promise<boolean>`. The balls must match the *start* of the roll, because an innings can end mid-over. A `W` rolled on a free hit counts as a dot, in both the engine and the check.
+   - **Prototype result:** same inputs give the same over; one extra vote changes it; a tampered seed fails; 20,000 rolled overs match the odds in §4.1; 0.3 ms per over.
+   - **What it does not prove, stated openly:** the server knows the seed, so its operator could work out the over for a given set of votes, or cast a vote of their own. It proves the dice were not swapped after they were announced.
+   - Never send an unrevealed `seed` or planned deliveries anywhere: not in API responses, WS messages, `/status` or logs. A test searches all public responses for them.
+   - `GET /api/matches/:id/rolls` returns the current and previous match: `commit` for every over, plus `seed` and `counts` for finished ones, so a check still works after a page reload.
+7. **Scoring.** Over runs = Σ(`runs_bat + extra_runs`). Exact bucket 10 points, adjacent 3, otherwise 0. A partial over that ends the innings is scored on its runs. Overs that never start are `void`, 0 points. Scoring is idempotent (`WHERE status='pending'`) and runs **in the same transaction as the over's last ball**, so a crash cannot skip it.
+8. **Leaderboard** = total points across all cycles; ties by exact hits, then earliest signup. The UI also shows a "This match" view through `?scope=match`, so a newcomer can compete. The default response stays as the contract says.
+9. **Admins** come only from the seed (`ADMIN_EMAIL` / `ADMIN_PASSWORD`). Signup ignores `role`. The README must list **test logins, so it publishes one fan and one admin demo login.** Both use throwaway passwords I use nowhere else. The admin can only call `/simulate`, so a stranger can do little harm: `new_match` is limited to once every 30 s and `speed` resets by itself.
+10. **`/simulate`:** `step` bowls one ball now; `speed` accepts `intervalMs` 500–2500 and returns to 2000 after 10 minutes; `new_match` starts a new cycle. No pause, because the match must stay live.
+11. **History keeps the newest 2,000 balls** (about 67 minutes, 8 matches). Older rows are deleted at the start of each cycle. REST and WS apply the same floor, `last_seq − 2000`.
+    - Why: a cap that returns the *oldest* balls freezes `GET /balls?since=0` once the cap is reached, so it looks as if the match has stopped. An unlimited WS replay would send hundreds of MB after two weeks.
+    - If `since` is below the floor, send from the floor and set `truncated: true`. The client then resets instead of reconnecting forever.
+    - If `since` is above `latestSeq`, treat it as live only.
+12. **Chat moderation fails open to the blocklist.** Known abuse is always 422; an LLM failure never blocks chat.
+13. **Chat limit:** 5 attempts per sliding 10 s per user, blocked attempts included; the 6th is 429 with `retryAfterMs`. The LLM check has a **700 ms timeout**. With a 2 s timeout, six slow messages would take longer than 10 s and the 6th would wrongly pass.
+14. **The LLM never blocks a message as "spam".** Repeating "test message" is normal; the rate limit handles flooding.
+15. **Commentary is AI or template,** and each line says which.
+16. **WS needs no token.** Scores are public; writes go through authenticated REST.
 
 ## Added while building
 
-15. **Free hits carry over (21 Dec).** A free hit lasts until a legal ball is bowled, so a wide does not use it up. This is the ICC playing condition for T20s; the MCC Laws have no free hit.
-16. **Byes run off a no-ball (21 Dec).** They count as extras, but the bowler is charged only the 1-run penalty plus runs off the bat, as in the MCC Laws. On a wide, everything is charged to the bowler.
-17. **Who is on strike after a wicket (21 Dec).** The new batter takes the place of the batter who is out. Then strike rotates for odd completed runs, and again if the over ended. On a run out this is a simplification: the real Laws look at which end the wicket was broken, and our ball data does not record that.
-18. **Required rate at the edges (21 Dec).** `0` once the target is reached, `null` if runs are still needed with no balls left, and `null` throughout innings 1.
-19. **The sample ball in PLAN §4.3 has a wrong `requiredRate` (21 Dec).** It shows 11.30, but 39 runs from 33 balls is 7.09 by the formula in §4.1. The code follows the formula.
-20. **The environment owns the admin account (21 Dec).** Every `npm run migrate` sets the admin's password from `ADMIN_PASSWORD`. If a fan already signed up with `ADMIN_EMAIL`, that account becomes the admin and the fan's password stops working. Changing `ADMIN_EMAIL` later does not demote the old admin.
-21. **Signup limits (21 Dec).** Passwords are 6 characters to 72 bytes (bcrypt ignores anything longer), and names are 1 to 50 characters. The contract gives no numbers, so the minimum is on the low side to avoid rejecting a reasonable test account.
-22. **Login with a missing field is 400, not 401 (21 Dec).** §3 lists only 401 for login, but §1 rule 5 says every body is validated. A login that is complete but wrong is always 401, including when the email is not a valid address.
-23. **The role is read from the token (21 Dec).** This saves a database query on every request. The cost is that a token keeps its role until it expires after 7 days, and changing a password does not cancel old tokens. Changing `JWT_SECRET` cancels all of them.
-24. **Simulator details the plan leaves open (21 Dec).** The toss is random for each cycle. The kinds of dismissal, runs added to a wide, runs off a no-ball and number of byes use rough T20 proportions, listed in `simulator/outcomes.ts`. On a free hit, a dismissal other than a run out becomes a dot ball.
-25. **The random seed is part of the saved match state (21 Dec).** So the engine is called as `nextDelivery(state)`, not `nextDelivery(state, rng)` as in PLAN §6.1. A restart then continues exactly the match that would have been played.
-26. **The prediction window during the last over of innings 2 (21 Dec).** Decision 4 covers the end of innings 1 but not of innings 2. Following "the next over that has not started", the open over is then innings 1, over 0 of the next cycle, so there is always something to predict.
-27. **`GET /balls` without `since` (21 Dec)** means `since=0`. A `since` that is present but empty, negative or not a whole number is a 400.
+Numbered A15 to A27. Notes written before 22 Dec call them 15 to 27.
+
+- **A15. Free hits carry over (21 Dec).** A free hit lasts until a legal ball is bowled, so a wide does not use it up. This is the ICC playing condition for T20s; the MCC Laws have no free hit.
+- **A16. Byes run off a no-ball (21 Dec).** They count as extras, but the bowler is charged only the 1-run penalty plus runs off the bat, as in the MCC Laws. On a wide, everything is charged to the bowler.
+- **A17. Who is on strike after a wicket (21 Dec).** The new batter takes the place of the batter who is out. Then strike rotates for odd completed runs, and again if the over ended. On a run out this is a simplification: the real Laws look at which end the wicket was broken, and our ball data does not record that. **Plan v4 changes this:** the new batter always takes the striker's end. The code follows once task 0.3 is brought up to v4.
+- **A18. Required rate at the edges (21 Dec).** `0` once the target is reached, `null` if runs are still needed with no balls left, and `null` throughout innings 1.
+- **A19. The sample ball in PLAN §4.3 has a wrong `requiredRate` (21 Dec).** It shows 11.30, but 39 runs from 33 balls is 7.09 by the formula in §4.1. The code follows the formula.
+- **A20. The environment owns the admin account (21 Dec).** Every `npm run migrate` sets the admin's password from `ADMIN_PASSWORD`. If a fan already signed up with `ADMIN_EMAIL`, that account becomes the admin and the fan's password stops working. Changing `ADMIN_EMAIL` later does not demote the old admin.
+- **A21. Signup limits (21 Dec).** Passwords are 6 characters to 72 bytes (bcrypt ignores anything longer), and names are 1 to 50 characters. The contract gives no numbers, so the minimum is on the low side to avoid rejecting a reasonable test account.
+- **A22. Login with a missing field is 400, not 401 (21 Dec).** §3 lists only 401 for login, but §1 rule 5 says every body is validated. A login that is complete but wrong is always 401, including when the email is not a valid address.
+- **A23. The role is read from the token (21 Dec).** This saves a database query on every request. The cost is that a token keeps its role until it expires after 7 days, and changing a password does not cancel old tokens. Changing `JWT_SECRET` cancels all of them.
+- **A24. Simulator details the plan leaves open (21 Dec).** The toss is random for each cycle. The kinds of dismissal, runs added to a wide, runs off a no-ball and number of byes use rough T20 proportions, listed in `simulator/outcomes.ts`. On a free hit, a dismissal other than a run out becomes a dot ball. **Plan v4 changes this:** wides, byes and no-balls are always exactly 1 run. The code follows with task 1.4.
+- **A25. The random seed is part of the saved match state (21 Dec).** So the engine is called as `nextDelivery(state)`, not `nextDelivery(state, rng)` as in PLAN §6.1. A restart then continues exactly the match that would have been played. **Plan v4 changes this:** randomness comes from the over's roll (decision 6). The code follows with task 1.4.
+- **A26. The prediction window during the last over of innings 2 (21 Dec).** Decision 4 covers the end of innings 1 but not of innings 2. Following "the next over that has not started", the open over is then innings 1, over 0 of the next cycle, so there is always something to predict. **Plan v4 changes this:** any over that has not started can be predicted (decision 4). The window is still the over the UI offers.
+- **A27. `GET /balls` without `since` (21 Dec)** means `since=0`. A `since` that is present but empty, negative or not a whole number is a 400.
+- **A28. Node 24, not 20 (22 Dec).** Node 20 stopped getting security fixes in April 2026. Node 24 gets them until April 2028.

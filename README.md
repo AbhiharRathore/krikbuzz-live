@@ -12,7 +12,7 @@ Fans want every ball within a second, no gaps after their connection drops, and 
 
 | Layer | Choice |
 |---|---|
-| Language | TypeScript (strict), Node 20 |
+| Language | TypeScript (strict), Node 24 |
 | Server | Express + plain WebSockets (`ws`) |
 | Database | PostgreSQL 16, plain SQL |
 | Web | React + Vite |
@@ -29,7 +29,7 @@ The reasons for each choice are in [docs/PLAN.md](docs/PLAN.md) §2.
 
 ## How to run
 
-Needs Node 20.12+ and Docker.
+Needs Node 24 and Docker.
 
 ```bash
 npm install
@@ -66,9 +66,10 @@ Auth header: `Authorization: Bearer <jwt>`. A missing or invalid token gives 401
 
 ## Progress
 
-- [x] Phase 0 (21 Dec): foundation
-- [ ] Phase 1 (22 Dec): data, auth, simulator, first deploy
-- [ ] Phase 2 (23 Dec): realtime, load test, first UI
-- [ ] Phase 3 (24 Dec): predictions and chat
-- [ ] Phase 4 (25 Dec): AI features and UX polish
-- [ ] Phase 5 (26 Dec): hardening, extras, submission
+- [ ] Phase 0 (21–22 Dec): foundation and CI
+- [ ] Phase 1 (22 Dec): live on Render, auth, simulator
+- [ ] Phase 2 (23 Dec): realtime, proven on the live link
+- [ ] Phase 3 (24 Dec): predictions, chat, live contract checker
+- [ ] Phase 4 (25 Dec): AI features and polish
+- [ ] Phase 5 (26 Dec): bonus features, scale-out, evals, final docs
+- [ ] Phase 6 (27 Dec): small extras, if the deadline allows
