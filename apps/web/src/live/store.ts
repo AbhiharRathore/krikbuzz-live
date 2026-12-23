@@ -1,12 +1,13 @@
 import type { Ball } from '@krikbuzz/shared/types';
-import { fetchMatch, type MatchInfo, openSocket } from './api';
+import { fetchBalls, fetchMatch, type MatchInfo, openSocket } from './api';
 import { chat } from './chat';
 import { missedText } from './describe';
 import { fan } from './fan';
 import { followMatch, type Following, type FollowOptions, type News, type Status } from './socket';
 import { createState, useStore } from './state';
 
-const KEEP = 30;
+/** More than a match has. */
+const KEEP = 300;
 const NOTICE_MS = 6000;
 
 /** Everything the page shows. */
@@ -25,6 +26,7 @@ export interface State {
 interface StoreOptions {
   follow(events: Omit<FollowOptions, 'connect'>): Following;
   fetchMatch(): Promise<MatchInfo>;
+  fetchBalls(since: number): Promise<Ball[]>;
   /** How long the ground needs until the bat meets the ball, in ms. 0 if it is not playing. */
   drawDelay(): number;
   /** Everything about guesses, the ranking and the chat. */
@@ -32,7 +34,8 @@ interface StoreOptions {
 }
 
 /** Collects what the server sends. Balls that are caught up appear together, not one by one. */
-export function createStore({ follow, fetchMatch, drawDelay, onNews }: StoreOptions) {
+export function createStore(options: StoreOptions) {
+  const { follow, fetchMatch, fetchBalls, drawDelay, onNews } = options;
   const { getState, update, subscribe } = createState<State>({
     ...{ status: 'connecting', balls: [], liveBall: null, match: null, notice: null },
   });
@@ -102,9 +105,23 @@ export function createStore({ follow, fetchMatch, drawDelay, onNews }: StoreOpti
     checkTeams();
   }
 
+  /** Gets the balls from this one up to those that the page has already. */
+  async function loadFrom(seq: number): Promise<void> {
+    const older = await fetchBalls(seq - 1).catch(() => []);
+    const complete = (list: Ball[]) => {
+      const first = list[0]?.seq ?? 0;
+      const before = older.filter((ball) => ball.seq < first);
+      const isGapless = before.at(-1)?.seq === first - 1;
+      return isGapless ? [...before, ...list] : list;
+    };
+    balls = complete(balls);
+    update({ balls: complete(getState().balls) });
+  }
+
   return {
     getState,
     subscribe,
+    loadFrom,
     start: () =>
       follow({
         newestSeq: async () => (await loadMatch()).latestSeq,
@@ -121,6 +138,7 @@ let drawDelay = () => 0;
 const store = createStore({
   follow: (events) => followMatch({ connect: openSocket, ...events }),
   fetchMatch,
+  fetchBalls,
   drawDelay: () => drawDelay(),
   onNews(news) {
     fan.onNews(news);
@@ -132,6 +150,8 @@ const store = createStore({
 export function setDrawDelay(ask: () => number): void {
   drawDelay = ask;
 }
+
+export const loadBallsFrom = store.loadFrom;
 
 /** Reads one part of the store, and draws the component again when that part changes. */
 export function useLive<T>(pick: (state: State) => T): T {

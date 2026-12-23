@@ -75,6 +75,35 @@ Returns `{ "balls": [...] }` with every ball after `since`, oldest first. Each b
 - `since` above the latest ball gives an empty list.
 - An unknown match is a 404 `match_not_found`.
 
+## GET /api/matches/:id/scorecard
+
+The batting and bowling of the current match. It needs no login.
+
+```json
+{
+  "asOfSeq": 1042, "firstSeq": 911,
+  "innings": [
+    {
+      "innings": 1, "battingTeam": "Konkan Comets",
+      "score": { "runs": 132, "wickets": 4, "...": "as in GET /api/matches" },
+      "extras": 6,
+      "batting": [
+        {
+          "name": "R. Kale", "runs": 36, "balls": 22,
+          "out": { "kind": "caught", "fielder": "O. Parmar", "bowler": "H. Nagar" }
+        },
+        { "name": "A. Desai", "runs": 27, "balls": 12, "out": null }
+      ],
+      "bowling": [{ "name": "H. Nagar", "overs": "3.2", "runs": 17, "wickets": 3 }]
+    }
+  ]
+}
+```
+
+- `innings` has only what has begun, so it is empty before the first ball. The batters are in the order in which they came in.
+- `kind` is `bowled`, `caught`, `lbw`, `stumped` or `runout`. A run out is not a wicket for the bowler. `fielder` is left out if there is none.
+- `asOfSeq` is the ball after which the card was made. `firstSeq` is the first ball of this match, so `GET /balls?since=<firstSeq - 1>` has all of them.
+
 ## WS /ws?matchId=&lt;id&gt;&since=&lt;seq&gt;
 
 The live feed. It needs no login, and every message is JSON. After connecting, a client gets:

@@ -87,6 +87,33 @@ export interface Ball extends Omit<Delivery, 'bowler'> {
   serverTs: number;
 }
 
+/** How a batter was out. The bowler gets no wicket for a run out. */
+export interface HowOut {
+  kind: WicketKind;
+  bowler: string;
+  fielder?: string;
+}
+
+/** One team's batting, and the bowling of the other. */
+export interface InningsCard {
+  innings: 1 | 2;
+  battingTeam: string;
+  score: Scoreboard;
+  extras: number;
+  /** In the order in which they came in. `out` is null for those who are not out. */
+  batting: (BatterFigures & { name: string; out: HowOut | null })[];
+  bowling: { name: string; overs: string; runs: number; wickets: number }[];
+}
+
+/** The current match, from GET /api/matches/:id/scorecard. */
+export interface Scorecard {
+  /** The ball after which it was made. Like `firstSeq`, it is 0 before the first ball. */
+  asOfSeq: number;
+  /** The first ball of this match. */
+  firstSeq: number;
+  innings: InningsCard[];
+}
+
 /** The first WebSocket message on every connection. */
 export interface Hello {
   type: 'hello';

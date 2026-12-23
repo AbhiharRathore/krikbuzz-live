@@ -10,7 +10,7 @@ const STATUS: Record<Status, string> = {
   reconnecting: 'Reconnecting…',
 };
 
-export function Scoreboard() {
+export function Scoreboard({ onHelp }: { onHelp(): void }) {
   const status = useLive((state) => state.status);
   const latest = useLive((state) => state.balls.at(-1));
   const match = useLive((state) => state.match);
@@ -23,9 +23,14 @@ export function Scoreboard() {
   return (
     <div className="board">
       <h1 className="unseen">{match ? `${match.title}, live` : 'Live cricket'}</h1>
-      <p className={`status ${status}`} role="status">
-        {STATUS[status]}
-      </p>
+      <div className="top">
+        <p className={`status ${status}`} role="status">
+          {STATUS[status]}
+        </p>
+        <button type="button" className="help" onClick={onHelp}>
+          New to cricket?
+        </button>
+      </div>
       <div className="teams">
         <Row team={teams?.batting} score={score} isBatting />
         <Row team={teams?.bowling} score={match?.firstInnings ?? null} />

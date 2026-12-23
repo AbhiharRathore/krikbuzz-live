@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeBall } from '../../server/test/balls';
-import { ballLabel, chipLabel, commentary, goalText, thisOver } from '../src/live/describe';
+import { ballLabel, chipLabel, commentary, goalText, howOut, thisOver } from '../src/live/describe';
 
 const names = { batter: 'R. Kale', nonStriker: 'A. Desai', bowler: 'H. Nagar' };
 const ball = (change: Parameters<typeof fakeBall>[1]) => fakeBall(1, { ...names, ...change });
@@ -8,6 +8,16 @@ const wicket = (kind: 'bowled' | 'caught' | 'lbw' | 'stumped' | 'runout', fielde
   ball({ wicket: { kind, playerOut: 'R. Kale', fielder } });
 const extra = (extraType: 'wide' | 'noball', extraRuns: number, runsBat = 0) =>
   ball({ extraType, extraRuns, runsBat, isLegal: false });
+
+it('says on the scorecard how a batter was out, or that they were not', () => {
+  const finished = { runs: 150, wickets: 6, legalBalls: 120, target: null };
+  const batting = { ...finished, legalBalls: 119 };
+  const caught = { kind: 'caught', fielder: 'O. Parmar', bowler: 'H. Nagar' } as const;
+  expect(howOut(caught, batting)).toBe('caught by Parmar, off Nagar');
+  expect(howOut({ kind: 'runout', bowler: 'H. Nagar' }, batting)).toBe('run out');
+  expect(howOut(null, batting)).toBe('batting');
+  expect(howOut(null, finished)).toBe('not out');
+});
 
 describe('a ball in words that need no cricket knowledge', () => {
   it.each([

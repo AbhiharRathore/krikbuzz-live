@@ -156,12 +156,24 @@ button:disabled {
   padding: 14px 18px 40px;
   background: linear-gradient(rgb(9 13 42 / 94%), rgb(9 13 42 / 86%) 72%, transparent);
 }
+.top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 0.9375rem;
+}
+/* Easy to hit with a thumb, but no higher than the line it is in. */
+.help {
+  margin: -12px 0;
+  padding: 12px 0;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .status {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-bottom: 4px;
-  font-size: 0.9375rem;
 }
 .status::before {
   width: 9px;
@@ -321,6 +333,7 @@ button:disabled {
 }
 .question,
 .standing,
+.total,
 .sheet-head {
   display: flex;
   flex-wrap: wrap;
@@ -384,6 +397,7 @@ button:disabled {
 }
 
 .standing b,
+.total b,
 .ranking b {
   font:
     600 1.75rem/1 'Barlow Condensed',
@@ -412,7 +426,7 @@ button:disabled {
 }
 
 /* The messages scroll, and the box to write stays below them. */
-.on-chat .content {
+:is(.on-chat, .on-ask) .content {
   display: flex;
   flex-direction: column;
   padding: 0 18px 10px;
@@ -449,13 +463,17 @@ button:disabled {
   display: block;
   font-size: 0.875rem;
 }
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+}
 .write {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0 8px;
+  gap: 8px;
 }
-.write .problem {
-  grid-column: 1 / -1;
+.log + .problem {
   min-height: 0;
   margin: 0 0 8px;
 }
@@ -515,6 +533,41 @@ input {
 }
 .primary:is(:disabled, [aria-disabled='true']) {
   opacity: 0.6;
+}
+
+table {
+  width: 100%;
+  margin-bottom: 20px;
+  border-collapse: collapse;
+}
+:is(th, td) {
+  padding: 8px 0 8px 10px;
+  border-bottom: 1px solid var(--line);
+  font-weight: inherit;
+  text-align: right;
+  vertical-align: top;
+}
+:is(th, td):first-child {
+  width: 99%; /* the numbers take only the room they need */
+  padding-left: 0;
+  text-align: left;
+}
+thead th,
+td small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+td small {
+  display: block;
+  line-height: 1.2;
+}
+h3 {
+  margin-top: 14px;
+  font-size: 1rem;
+}
+dt {
+  margin-top: 12px;
+  font-weight: 700;
 }
 
 .last-balls {
@@ -584,7 +637,7 @@ input {
     padding: 26px 34px 60px;
     background: linear-gradient(rgb(9 13 42 / 90%), rgb(9 13 42 / 70%) 60%, transparent);
   }
-  .status {
+  .top {
     grid-column: 1 / -1;
   }
   .row {

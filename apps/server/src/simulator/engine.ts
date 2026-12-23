@@ -86,6 +86,10 @@ export function overOf({ legalBalls }: InningsState): number {
   return Math.floor(legalBalls / BALLS_PER_OVER);
 }
 
+export function battingTeam({ innings, battingFirst }: MatchState): Team {
+  return TEAMS[innings.innings === 1 ? battingFirst : otherSide(battingFirst)];
+}
+
 function fieldingTeam({ innings, battingFirst }: MatchState): Team {
   return TEAMS[innings.innings === 1 ? otherSide(battingFirst) : battingFirst];
 }

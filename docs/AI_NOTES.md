@@ -388,3 +388,24 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain how the guess goes on after the login
   - [ ] Agree with decision A50
 - **Trade-offs:** no test draws the page, so mistakes in the components are only found in a browser. Old messages show no time. Not tried on a real phone. On an iPhone the keyboard probably moves the page up instead of making it smaller, so the score may scroll out while typing.
+
+## 23 Dec 2026 — F5 Scorecard, Ask screen and cricket help
+
+- **AI generated:** `GET /scorecard`, the Scorecard and Ask tabs, "Cricket in 30 seconds", and the tests, which were written first and failed first.
+- **How it works:**
+  - `buildScorecard` takes the balls of the match and runs them through `applyBall` again. The figures for batters and bowlers come out of the engine. Only how somebody was out is looked up in the balls.
+  - `loadFrom` in `store.ts` puts the older balls of the match in front of those the page has. It does so only if no ball is missing between them.
+  - Chat and Ask share two parts: the list of bubbles (`Log.tsx`) and the box to write in (`WriteBox.tsx`).
+- **Checked:**
+  - 60 whole matches: the runs, balls faced, wickets and overs of every player are counted a second way in the test, and compared.
+  - In real Chrome during a second innings: card and scoreboard always agree, "every ball" has exactly as many rows as the server has balls, and new ones are added.
+  - With 3 seconds of delay on the network, the card still comes and still changes.
+  - At 360×640, nothing is too wide, no text is under 13 px, and no button is under 44 px. The help closes with Escape, and the focus goes back to the link.
+  - 24 mistakes made on purpose in the new code; all are caught by a test.
+- **What broke:** loading older balls crashed if the page had none at that moment. I found it by reading the code again; now there is a test for it.
+- **To check by hand:**
+  - [ ] Compare the scorecard with the balls of one over
+  - [ ] Let somebody who does not know cricket read "Cricket in 30 seconds"
+  - [ ] Explain why the server bowls the match again instead of storing the card
+  - [ ] Agree with decision A51
+- **Trade-offs:** the card asks the server every 2 seconds while the tab is open. The page now keeps up to 300 balls instead of 30. Until the call is connected, every question gets "Ask opens on Friday."

@@ -3,7 +3,9 @@ import { Ground } from './ground/Ground';
 import { Notice } from './parts/Notice';
 import { Scoreboard } from './parts/Scoreboard';
 import { type Tab, Tabs } from './parts/Tabs';
+import { Help } from './sheets/Help';
 import { Login } from './sheets/Login';
+import { Ask } from './tabs/Ask';
 import { Chat } from './tabs/Chat';
 import { Match } from './tabs/Match';
 import { Ranking } from './tabs/Ranking';
@@ -13,18 +15,19 @@ const CONTENT: Record<Tab, ReactNode> = {
   match: <Match />,
   scorecard: <Scorecard />,
   chat: <Chat />,
-  ask: <p>Soon you can ask anything about this match here.</p>,
+  ask: <Ask />,
   ranking: <Ranking />,
 };
 
 /** The ground with the scoreboard on it, and the panel. Styles.css puts them side by side. */
 export function App() {
   const [tab, setTab] = useState<Tab>('match');
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   return (
     <div className={`app on-${tab}`}>
       <header className="stage">
         <Ground />
-        <Scoreboard />
+        <Scoreboard onHelp={() => setIsHelpOpen(true)} />
         <Notice />
       </header>
       <main className="panel">
@@ -34,6 +37,7 @@ export function App() {
         </div>
       </main>
       <Login />
+      <Help isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
     </div>
   );
 }

@@ -1,4 +1,10 @@
-import type { ChatMessage, LeaderboardEntry, Scoreboard } from '@krikbuzz/shared/types';
+import type {
+  Ball,
+  ChatMessage,
+  LeaderboardEntry,
+  Scoreboard,
+  Scorecard,
+} from '@krikbuzz/shared/types';
 import type { Guess } from './guess';
 import type { ConnectionEvents } from './socket';
 
@@ -60,6 +66,7 @@ const SENTENCES: Record<string, string> = {
   unauthorized: 'Please log in again.',
   bad_credentials: 'Wrong email or password.',
   name_blocked: 'Please choose another name. Everyone sees it.',
+  not_open: 'Ask opens on Friday.',
   email_taken: 'This email already has an account. Log in instead.',
   invalid_request: 'Please check what you typed. The password needs 6 to 72 characters.',
 };
@@ -105,6 +112,18 @@ export async function fetchMessages(): Promise<ChatMessage[]> {
 export async function sendMessage(token: string, text: string): Promise<ChatMessage> {
   return (await ask<{ message: ChatMessage }>(`${MATCH}/chat`, token, { text })).message;
 }
+
+/** The balls after `since`, the oldest first. */
+export async function fetchBalls(since: number): Promise<Ball[]> {
+  return (await ask<{ balls: Ball[] }>(`${MATCH}/balls?since=${since}`)).balls;
+}
+
+export const fetchScorecard = () => ask<Scorecard>(`${MATCH}/scorecard`);
+
+/** The server cannot answer questions yet. */
+export const askMatch: (question: string) => Promise<string> = async () => {
+  throw new ApiError('not_open');
+};
 
 export async function fetchMatch(): Promise<MatchInfo> {
   const { matches } = await ask<{ matches: MatchInfo[] }>('matches');

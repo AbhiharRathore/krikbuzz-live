@@ -1,5 +1,5 @@
 import { isInningsOver } from '@krikbuzz/shared/scoring';
-import type { Ball, Scoreboard, Wicket } from '@krikbuzz/shared/types';
+import type { Ball, HowOut, Scoreboard } from '@krikbuzz/shared/types';
 
 // Everything the page says about the cricket, in words that somebody new to it understands.
 
@@ -50,8 +50,9 @@ function headOf({ runsBat, extraType, extraRuns, wicket }: Ball): string {
   return `${count(runs, 'run')}.`;
 }
 
-function restOf({ batter, bowler, extraType, extraRuns, freeHit, wicket }: Ball): string {
-  if (wicket) return dismissal(wicket, bowler);
+function restOf(ball: Ball): string {
+  const { batter, bowler, extraType, extraRuns, freeHit, wicket, score } = ball;
+  if (wicket) return `${last(wicket.playerOut)} is ${howOut({ ...wicket, bowler }, score)}.`;
   const who = `${last(bowler)} to ${last(batter)}`;
   if (extraType === 'wide') {
     const more = extraRuns === 1 ? 'An extra run and' : 'They also get';
@@ -61,19 +62,17 @@ function restOf({ batter, bowler, extraType, extraRuns, freeHit, wicket }: Ball)
   return freeHit ? `${who}, off a free hit.` : `${who}.`;
 }
 
-function dismissal({ kind, playerOut, fielder }: Wicket, bowler: string): string {
-  const out = `${last(playerOut)} is`;
-  switch (kind) {
-    case 'bowled':
-      return `${out} bowled by ${last(bowler)}.`;
-    case 'lbw':
-      return `${out} out leg before wicket to ${last(bowler)}.`;
-    case 'runout':
-      return fielder ? `${out} run out by ${last(fielder)}.` : `${out} run out.`;
-  }
-  if (!fielder) return `${out} ${kind}, off ${last(bowler)}.`;
-  if (fielder === bowler) return `${out} ${kind} by the bowler, ${last(bowler)}.`;
-  return `${out} ${kind} by ${last(fielder)}, off ${last(bowler)}.`;
+/** "caught by Parmar, off Nagar", or "batting" for somebody who is still in. */
+export function howOut(out: HowOut | null, score: Parameters<typeof isInningsOver>[0]): string {
+  if (!out) return isInningsOver(score) ? 'not out' : 'batting';
+  const { kind, fielder } = out;
+  const bowler = last(out.bowler);
+  if (kind === 'bowled') return `bowled by ${bowler}`;
+  if (kind === 'lbw') return `out leg before wicket to ${bowler}`;
+  if (kind === 'runout') return fielder ? `run out by ${last(fielder)}` : 'run out';
+  if (!fielder) return `${kind}, off ${bowler}`;
+  if (fielder === out.bowler) return `${kind} by the bowler, ${bowler}`;
+  return `${kind} by ${last(fielder)}, off ${bowler}`;
 }
 
 /** "14.5" is ball 5 of over 15. A wide has the number of the ball that is bowled again. */

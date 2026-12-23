@@ -2,11 +2,13 @@ import { deriveScoreboard, EMPTY_SCOREBOARD } from '@krikbuzz/shared/scoring';
 import { Router } from 'express';
 import type { AppDeps } from '../app';
 import { HttpError } from '../errors';
+import { battingTeam } from '../simulator/engine';
 import { TEAMS } from '../simulator/roster';
 import { openOver } from './openOver';
 import { parseSince } from './parseSince';
 import { listMatches, type Match } from './repo';
 import { requireMatch } from './requireMatch';
+import { scorecardOf } from './scorecard';
 
 export function matchRoutes({ pool, ring }: AppDeps): Router {
   const router = Router();
@@ -26,6 +28,11 @@ export function matchRoutes({ pool, ring }: AppDeps): Router {
     res.type('json').send(`{"balls":[${list}]${truncated ? ',"truncated":true' : ''}}`);
   });
 
+  const scorecard = scorecardOf(ring);
+  router.get('/:id/scorecard', requireMatch(pool), (_req, res) => {
+    res.type('json').send(scorecard());
+  });
+
   return router;
 }
 
@@ -37,19 +44,11 @@ function describeMatch({ state, currentOver, firstInnings, ...match }: Match) {
     ...match,
     teams: [TEAMS.a, TEAMS.b].map(({ name, shortName, color }) => ({ name, shortName, color })),
     innings,
-    battingTeam: state ? battingTeam(match, state) : null,
+    battingTeam: state ? battingTeam(state).name : null,
     scoreboard,
     firstInnings: innings === 2 ? firstInnings : null,
     predictionWindow: openOver(
       state ? { cycle: match.cycle, innings, over: currentOver, score: scoreboard } : undefined,
     ),
   };
-}
-
-function battingTeam(
-  { teamA, teamB }: Pick<Match, 'teamA' | 'teamB'>,
-  { battingFirst, innings }: NonNullable<Match['state']>,
-): string {
-  const teamABats = (battingFirst === 'a') === (innings.innings === 1);
-  return teamABats ? teamA : teamB;
 }

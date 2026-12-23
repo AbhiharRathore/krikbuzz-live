@@ -16,11 +16,13 @@ function open({ drawDelay = 0 } = {}) {
   let events!: Required<Omit<FollowOptions, 'connect'>>;
   let server = info();
   const fetchMatch = vi.fn(async () => server);
+  const fetchBalls = vi.fn<(since: number) => Promise<Ball[]>>(async () => []);
   const onNews = vi.fn();
   const store = createStore({
     onNews,
     follow: (given) => ((events = given as typeof events), { wake() {}, stop() {} }),
     fetchMatch,
+    fetchBalls,
     drawDelay: () => drawDelay,
   });
   const changes = vi.fn();
@@ -35,6 +37,7 @@ function open({ drawDelay = 0 } = {}) {
     events,
     onNews,
     fetchMatch,
+    fetchBalls,
     replay,
     state: store.getState,
     seqs: () => store.getState().balls.map((ball) => ball.seq),
@@ -52,8 +55,46 @@ describe('the balls', () => {
     expect(seqs()).toEqual(range(1, 30));
     expect(state()).toMatchObject({ status: 'live', liveBall: null }); // nothing to play yet
     events.onBall(fakeBall(31), true);
-    expect(seqs()).toEqual(range(2, 31));
+    expect(seqs()).toEqual(range(1, 31));
     expect(state().liveBall?.seq).toBe(31);
+  });
+
+  it('can be completed with the older ones of this match', async () => {
+    const { events, fetchBalls, replay, seqs, store } = open({ drawDelay: 700 });
+    replay(11, 40);
+    events.onStatus('live');
+    fetchBalls.mockImplementationOnce(async () => {
+      events.onBall(fakeBall(41), true); // on its way to the bat when the answer comes
+      return range(1, 41).map((seq) => fakeBall(seq));
+    });
+    await store.loadFrom(1);
+    expect(fetchBalls).toHaveBeenCalledWith(0);
+    expect(seqs()).toEqual(range(1, 40));
+    vi.advanceTimersByTime(700);
+    expect(seqs()).toEqual(range(1, 41));
+  });
+
+  it('never get a hole, or lost, by asking for the older ones', async () => {
+    const { events, fetchBalls, replay, seqs, store } = open();
+    replay(11, 40);
+    events.onStatus('live');
+    fetchBalls.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await store.loadFrom(1);
+    expect(seqs()).toEqual(range(11, 40));
+    fetchBalls.mockImplementationOnce(async () => {
+      events.onReset(); // the page had to start fresh in the meantime
+      replay(5001, 5030);
+      events.onStatus('live');
+      return range(1, 40).map((seq) => fakeBall(seq));
+    });
+    await store.loadFrom(1);
+    expect(seqs()).toEqual(range(5001, 5030));
+    fetchBalls.mockImplementationOnce(async () => {
+      events.onReset(); // and this time nothing has arrived yet
+      return range(1, 40).map((seq) => fakeBall(seq));
+    });
+    await store.loadFrom(5000);
+    expect(seqs()).toEqual(range(5001, 5030));
   });
 
   it('keeps the score on the page while it reconnects, also when it has to start fresh', () => {
@@ -91,12 +132,12 @@ describe('the balls', () => {
     expect(seqs()).toEqual(range(5001, 5003));
   });
 
-  it('keeps only the newest balls, so that a page can stay open all day', () => {
+  it('keeps a whole match and no more, so that a page can stay open all day', () => {
     const { events, replay, seqs } = open();
     replay(1, 900);
     events.onStatus('live');
     events.onBall(fakeBall(901), true);
-    expect(seqs()).toEqual(range(872, 901));
+    expect(seqs()).toEqual(range(602, 901));
   });
 });
 

@@ -6,7 +6,7 @@ A live cricket companion: a ball-by-ball match feed that fans can follow in real
 
 Fans want every ball within a second, no gaps after their connection drops, and AI answers they can trust. This project is built around those three things. The match is simulated and all players are fictional.
 
-**Live:** https://krikbuzz-live-mpre.onrender.com ([health](https://krikbuzz-live-mpre.onrender.com/api/health), [current match](https://krikbuzz-live-mpre.onrender.com/api/matches)). The page shows every ball on a 3D ground, with the live score, the current over and the latest balls. With an account, fans guess the runs of the next over, see how the others have voted, climb the ranking, and chat with each other.
+**Live:** https://krikbuzz-live-mpre.onrender.com ([health](https://krikbuzz-live-mpre.onrender.com/api/health), [current match](https://krikbuzz-live-mpre.onrender.com/api/matches)). The page shows every ball on a 3D ground, with the live score, the current over, the scorecard, and the basics for people who are new to cricket. With an account, fans guess the runs of the next over, see how the others have voted, climb the ranking, and chat with each other.
 
 > **Status:** early build. The contract below is the target; see [Progress](#progress) for what exists today.
 

@@ -132,3 +132,10 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - The page asks for the chat only while somebody has it open. It keeps the newest 50 messages, as many as the server sends, so none can be missing in the middle after a lost connection.
   - On a laptop, a chat message waits like the score until the bat has met the ball (A47), so "SIX!" is never there before the six.
   - Names are checked with the same blocklist as the chat, at sign-up only. This is a 400, because the contract has no 422 there. A real name that is also an insult, such as "Lund", is refused too.
+- **A51. Scorecard, Ask screen and help (23 Dec).**
+  - The server makes the scorecard by bowling the match again through the engine that keeps the score. So the two can never disagree, and there is only one place with the rules of cricket.
+  - It uses the balls in memory and not the database. The card is made once for every ball, in about 7 ms on my computer, and all visitors get the same text.
+  - The page asks for the card again after every ball while the tab is open. It never adds anything up itself.
+  - The page has the balls since it was opened, plus the 30 before. "Show every ball of this match" loads the rest, up to about 250 balls. They are not loaded without asking, because that is about 100 KB.
+  - The scorecard says "caught by Parmar, off Nagar" and not "c Parmar b Nagar", so that nobody has to learn it first.
+  - Until the server can answer questions, the Ask screen says "Ask opens on Friday." It never shows an answer that it does not have, and it does not ask for a login just to say so.
