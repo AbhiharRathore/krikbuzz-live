@@ -30,6 +30,8 @@ interface Loss {
   how: string;
   /** The time since this fan's latest ball. */
   silentMs: number;
+  /** From that ball to the next one, so with the time it takes to reconnect. */
+  waitMs: number;
 }
 
 /** Connections that were lost within 5 seconds of each other probably have the same cause. */
@@ -38,8 +40,9 @@ function lossesTogether(fans: Fan[]): Loss[][] {
     events.flatMap(({ at, what }, i): Loss[] => {
       const how = /^lost: (.*)/.exec(what)?.[1];
       if (!how || events[i - 1]?.what === 'dropped by the test') return [];
-      const latest = arrivals.filter((ball) => ball.at <= at).at(-1);
-      return [{ at, how, silentMs: at - (latest?.at ?? at) }];
+      const latest = arrivals.filter((ball) => ball.at <= at).at(-1)?.at ?? at;
+      const next = arrivals.find((ball) => ball.at > at)?.at ?? at;
+      return [{ at, how, silentMs: at - latest, waitMs: next - latest }];
     }),
   );
   const groups: Loss[][] = [];
@@ -99,11 +102,12 @@ The delay is accurate to ${ms(clock.uncertainMs)}. The server's clock was ${ms(c
 
   console.log('\nLost connections, apart from the ones the test dropped:');
   for (const group of losses) {
-    const silent = group.map((loss) => loss.silentMs);
-    const range = `${ms(Math.min(...silent))} to ${ms(Math.max(...silent))}`;
+    const range = (of: number[]) => `${ms(Math.min(...of))} to ${ms(Math.max(...of))}`;
     console.log(
       `  ${since(group[0]!.at)} to ${since(group.at(-1)!.at)}: ${group.length} fans,`,
-      `${[...new Set(group.map((loss) => loss.how))].join(' or ')}, last ball ${range} before`,
+      `${[...new Set(group.map((loss) => loss.how))].join(' or ')},`,
+      `last ball ${range(group.map((loss) => loss.silentMs))} before,`,
+      `${range(group.map((loss) => loss.waitMs))} from that ball to the next`,
     );
   }
 
