@@ -292,6 +292,7 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **What broke:**
   - An over with a wide has seven circles. They needed a second line, and the ground above became smaller. The panel now always has room for that line.
   - `bus.test.ts` ran out of time in two full test runs, but never alone. Deleting a test database makes Postgres write everything to disk first, and the first test file to finish waits for the data of all the others: twice almost 5 s, with a limit of 10 s. The limit is now 30 s.
+  - A phone can say "online" a moment before the network really works. Then the first try fails, and the page waited as long as after many failures: 8 to 15 s in Chrome. Now it starts with short waits again, and is back after about half a second. The AI first blamed this for a slow page in another test, but that page was only in the background, where the page does not react to "online".
 - **To check by hand:**
   - [ ] On my phone: Wi-Fi off for 20 s, then compare the score with `/api/matches`
   - [ ] Explain `store.ts` and `socket.ts` without notes

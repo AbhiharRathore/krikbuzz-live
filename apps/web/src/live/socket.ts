@@ -130,6 +130,7 @@ export function followMatch(options: FollowOptions): Following {
   return {
     wake() {
       if (retry === undefined && !isSilent()) return;
+      failures = 0; // things have changed: if this try fails, the next one comes soon
       onStatus('reconnecting');
       void open();
     },

@@ -195,6 +195,17 @@ describe('when the connection is lost', () => {
     expect(statuses.at(-1)).toBe('live');
     expect(shown).toEqual(range(71, server.newest));
   });
+
+  it('is back within a second of "online", also if the network needs a moment more', async () => {
+    server.online = false;
+    lose();
+    await wait(20); // by now it waits 8 to 10 seconds between two tries
+    following.wake(); // this try still fails
+    await wait(0.2);
+    server.online = true;
+    await wait(0.8);
+    expect(statuses.at(-1)).toBe('live');
+  });
 });
 
 describe('when the connection goes silent', () => {
