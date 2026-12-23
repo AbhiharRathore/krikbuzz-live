@@ -1,12 +1,16 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Ball } from '@krikbuzz/shared/types';
+import type { Ball, CrowdSplit, OverScored, PredictionWindow } from '@krikbuzz/shared/types';
 import pg from 'pg';
+
+/** What happens in the transaction of a ball. */
+export type BusMessage = Ball | CrowdSplit | OverScored | PredictionWindow;
 
 /** Carries every new ball to all servers, whichever of them bowled it. */
 export interface Bus {
   /** Part of the transaction that stores the ball: it is announced if, and only if, it is stored. */
-  publish(client: pg.ClientBase, ball: Ball): Promise<void>;
-  subscribe(listener: (ball: Ball) => void): void;
+  publish(client: pg.ClientBase, message: BusMessage): Promise<void>;
+  /** Messages of one transaction arrive in the order they were published. */
+  subscribe(listener: (message: BusMessage) => void): void;
   stop(): Promise<void>;
 }
 
@@ -16,7 +20,7 @@ const LONGEST_RETRY_MS = 10_000;
 
 /** Uses Postgres LISTEN/NOTIFY. Listening needs a connection of its own, outside the pool. */
 export function createPgBus(databaseUrl: string): Bus {
-  const listeners: ((ball: Ball) => void)[] = [];
+  const listeners: ((message: BusMessage) => void)[] = [];
   const stopping = new AbortController();
   let connection: pg.Client | undefined;
 
@@ -30,8 +34,8 @@ export function createPgBus(databaseUrl: string): Bus {
     const lost = new Promise<void>((resolve) => connection!.once('end', resolve));
     connection.on('error', (err) => console.error('Bus connection lost:', err.message));
     connection.on('notification', ({ payload }) => {
-      const ball = JSON.parse(payload!) as Ball;
-      for (const listener of listeners) listener(ball);
+      const message = JSON.parse(payload!) as BusMessage;
+      for (const listener of listeners) listener(message);
     });
     await connection.connect();
     await connection.query(`LISTEN ${CHANNEL}`);
@@ -54,8 +58,8 @@ export function createPgBus(databaseUrl: string): Bus {
   const finished = keepListening();
 
   return {
-    async publish(client, ball) {
-      await client.query('SELECT pg_notify($1, $2)', [CHANNEL, JSON.stringify(ball)]);
+    async publish(client, message) {
+      await client.query('SELECT pg_notify($1, $2)', [CHANNEL, JSON.stringify(message)]);
     },
     subscribe(listener) {
       listeners.push(listener);

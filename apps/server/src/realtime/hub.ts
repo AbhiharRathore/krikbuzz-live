@@ -18,6 +18,10 @@ export interface Hub {
   /** From this moment on, no new ball can pass this client by. */
   add(socket: WebSocket): Client;
   sendBall(ball: StoredBall): void;
+  /** For everything that is not a ball. It has no place in the order, so nobody waits for it. */
+  sendNews(text: string): void;
+  /** The latest votes, for everybody who joins between two changes. */
+  latestSplit: string | null;
   size(): number;
   /**
    * Tells everybody to reconnect, spread over `spreadMs` so they do not all return at once.
@@ -40,6 +44,8 @@ export function createHub({ pingEveryMs = 25_000 } = {}): Hub {
   }, pingEveryMs);
 
   return {
+    latestSplit: null,
+
     add(socket) {
       const client: Client = { socket, replaying: true, waiting: [], alive: true };
       clients.add(client);
@@ -55,6 +61,10 @@ export function createHub({ pingEveryMs = 25_000 } = {}): Hub {
         else if (client.socket.bufferedAmount > MOST_UNSENT_BYTES) client.socket.terminate();
         else client.socket.send(ball.text);
       }
+    },
+
+    sendNews(text) {
+      for (const { socket } of clients) socket.send(text);
     },
 
     size: () => clients.size,

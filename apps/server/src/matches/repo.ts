@@ -1,6 +1,8 @@
+import { deriveScoreboard } from '@krikbuzz/shared/scoring';
 import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import type { MatchState, SimulatedBall } from '../simulator/engine';
+import type { Position } from './openOver';
 
 /** How many balls are kept and sent, about 67 minutes. */
 export const HISTORY_BALLS = 2000;
@@ -40,6 +42,24 @@ export async function lockDueMatch(
   );
   const row = rows[0];
   return row ? { ...row, state: parseState(row.state) } : null;
+}
+
+/**
+ * Where the match stands after its latest ball, undefined before the first one. This also locks
+ * the match row, so no ball can be bowled until the transaction ends.
+ */
+export async function lockPosition(
+  client: pg.ClientBase,
+  matchId: string,
+): Promise<Position | undefined> {
+  const { rows } = await client.query<Omit<Position, 'score'> & { state: object }>(
+    `SELECT cycle, cur_innings AS innings, cur_over AS over, state FROM matches
+     WHERE id = $1 FOR UPDATE`,
+    [matchId],
+  );
+  const { state, ...over } = rows[0]!;
+  const innings = parseState(state)?.innings;
+  return innings && { ...over, score: deriveScoreboard(innings) };
 }
 
 /** A new match row has the state '{}', and older versions had no `planned`. */

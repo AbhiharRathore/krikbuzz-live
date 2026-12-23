@@ -259,3 +259,21 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain why messages from an old connection must be ignored
   - [ ] Agree with decisions A41 to A43
 - **Trade-offs:** a reload starts with the last 30 balls. The score is not kept for a start without a network yet; that comes with the offline scorecard.
+
+## 23 Dec 2026 — 3.1 Predictions
+
+- **AI generated:** `apps/server/src/predictions/`, the parts of the ticker that lock and score an over, `GET /rolls`, and the tests, which were written first and failed first. `buckets.ts` is still the AI's version of 21 Dec.
+- **How it works:** a prediction and a ball both lock the row of the match, so one of them always comes first. If it is the prediction, it counts; if it is the ball, the answer is 409. The ball that starts an over also counts the votes and rolls the dice; the ball that ends it gives the points and shows the seed. All of that is one transaction.
+- **Checked:**
+  - 300 races between four fans and the first ball of an over. About 700 predictions were accepted and 500 refused, and the votes that rolled the dice were always exactly the accepted ones.
+  - 23 mistakes made on purpose in the locking, scoring and messages. 22 are caught by a test. The last one changes nothing: it voids predictions that already have their points.
+  - Bursts of predictions on 0.1 CPU, like Render's free plan. 100 at the same moment made the next ball up to 3.4 s late, because it queued behind them for a database connection. The ticker now has its own connection (A36), and the same burst makes it at most 1.5 s late.
+- **What broke:**
+  - Rewriting the race test, the AI deleted the leaderboard tests that stood below it. All tests were green, and only the mistakes made on purpose showed that something was missing.
+  - The first race test proved little: the ball nearly always won, because a request over HTTP takes longer to get to the database.
+- **To check by hand:**
+  - [ ] Replace `buckets.ts` with my own version
+  - [ ] Explain why `SELECT … FOR UPDATE` on the match is enough, and what goes wrong without it
+  - [ ] Explain why the next match's seeds are chosen before anybody can vote
+  - [ ] Agree with decisions A44 to A46
+- **Trade-offs:** the votes are counted once a second, so the split can be a second old. Every prediction waits for a lock that all others need, too; that is fine for a hundred at a time, not for thousands.

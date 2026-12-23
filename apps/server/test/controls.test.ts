@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Ball } from '@krikbuzz/shared/types';
+import type { BusMessage } from '../src/realtime/bus';
 import type { Express } from 'express';
 import type pg from 'pg';
 import request from 'supertest';
@@ -33,7 +34,9 @@ beforeAll(async () => {
   ({ pool, url, drop } = await createTestDb());
   await migrate(pool);
   otherPool = createPool(url);
-  const publish = async (_client: unknown, ball: Ball) => void announced.push(ball);
+  const publish = async (_client: unknown, message: BusMessage) => {
+    if (message.type === 'ball') announced.push(message);
+  };
   const bus = { ...noBus, publish };
   const deps = { jwtSecret: SECRET, ring: new RingBuffer(), bus };
   app = createApp({ ...deps, pool });

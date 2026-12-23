@@ -7,6 +7,7 @@ import { createApp } from '../src/app';
 import { migrate } from '../src/db/migrate';
 import { createPool } from '../src/db/pool';
 import { seed } from '../src/db/seed';
+import { startNews } from '../src/predictions/news';
 import { createPgBus } from '../src/realtime/bus';
 import { startFeed } from '../src/realtime/feed';
 import { createHub } from '../src/realtime/hub';
@@ -25,9 +26,10 @@ async function startServer(url: string) {
   const server = createServer(createApp({ pool, jwtSecret: 'x'.repeat(32), ring: feed.ring, bus }));
   acceptWebSockets(server, { matchId: 'demo', ring: feed.ring, hub });
   await new Promise<void>((resolve) => server.listen(0, resolve));
-  const ticker = startTicker(pool, bus, 'demo');
+  const news = startNews({ pool, bus, hub, ring: feed.ring, matchId: 'demo' });
+  const ticker = startTicker(url, bus, 'demo');
   const address = `localhost:${(server.address() as AddressInfo).port}`;
-  return { pool, bus, hub, feed, server, ticker, address };
+  return { pool, bus, hub, feed, news, server, ticker, address };
 }
 
 /** The website's own code, on the server at `first`, and on `next` once that one goes away. */

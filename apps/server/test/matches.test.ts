@@ -55,7 +55,7 @@ describe('GET /api/matches', () => {
             target: null,
             requiredRate: null,
           },
-          predictionWindow: { innings: 1, over: 0 },
+          predictionWindow: { cycle: 1, innings: 1, over: 0 },
         },
       ],
     });
@@ -67,7 +67,7 @@ describe('GET /api/matches', () => {
     const last = (await getBalls()).body.balls.at(-1);
     expect(match).toMatchObject({ latestSeq: 3, innings: 1, scoreboard: last.score });
     expect(['Konkan Comets', 'Malwa Meteors']).toContain(match.battingTeam);
-    expect(match.predictionWindow).toEqual({ innings: 1, over: 1 });
+    expect(match.predictionWindow).toEqual({ cycle: 1, innings: 1, over: 1 });
   });
 });
 

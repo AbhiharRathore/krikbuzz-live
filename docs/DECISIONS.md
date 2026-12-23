@@ -2,7 +2,7 @@
 
 ## From the plan
 
-From version 4 of the project's plan (22 Dec), which is kept as a private document. Not built yet: the parts about predictions (task 3.1) and WebSockets (task 2.1).
+From version 4 of the project's plan (22 Dec), which is kept as a private document.
 
 1. **Overs are 0-based** in the ball JSON and the prediction body. The brief does not say which to use. 0-based is the safer choice together with decision 4: if a client counts from 1, its "next over" is our next-but-one, which is still open. The other way round, a 0-based client would hit the over in progress and get a 409.
 2. **Cycles.** Each loop increments `cycle`. `seq` never resets. Predictions are unique per `(user, cycle, innings, over)`, and the server fills in the cycle.
@@ -50,7 +50,7 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
 - **A23. The role is read from the token (21 Dec).** This saves a database query on every request. The cost is that a token keeps its role until it expires after 7 days, and changing a password does not cancel old tokens. Changing `JWT_SECRET` cancels all of them.
 - **A24. Simulator details the plan leaves open (changed 22 Dec).** The two teams take turns to bat first, and the 6 bowlers of a team take turns to bowl, always in the same order. So nobody bowls two overs in a row or more than 4, and neither needs a random number that fans could not check. The kinds of dismissal use rough T20 proportions, listed in `simulator/dismissal.ts`.
 - **A25. The rest of the over is part of the saved match state (changed 22 Dec).** An over is rolled at its first ball and stored in `matches.state`, so after a restart exactly the same balls follow. That makes `state` a secret: it must never be sent to a client or written to a log.
-- **A26. The over the UI offers during the last over of innings 2 (21 Dec).** It is innings 1, over 0 of the next match, so there is always something to show. Which overs can really be predicted is decision 4, and follows with task 3.1.
+- **A26. The over the UI offers during the last over of innings 2 (21 Dec).** It is innings 1, over 0 of the next match, so there is always something to show. Which overs can really be predicted is decision 4, with A44 for this case.
 - **A27. `GET /balls` without `since` (21 Dec)** means `since=0`. A `since` that is present but empty, negative or not a whole number is a 400.
 - **A28. Node 24, not 20 (22 Dec).** Node 20 stopped getting security fixes in April 2026. Node 24 gets them until April 2028.
 - **A29. Free hosting: Render's free web service with a free Supabase Postgres (22 Dec).** Render's own free Postgres is deleted after 30 days, and Neon's free compute hours would run out in about 17 days with a match that never stops. What this costs us:
@@ -65,7 +65,7 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
 - **A33. "A wicket on a free hit is a dot" is part of the roll (22 Dec).** An over ends only with a legal ball, which also uses up a free hit, so a free hit never carries into the next over. The roll therefore knows everything it needs, and the rule exists in one place.
 - **A34. A match saved by an older version is not continued (22 Dec).** If a deploy changes the format of the saved match, the next ball starts a new match with the next cycle number. `seq` goes on without a gap. Converting a match halfway would be code that runs only once.
 - **A35. Old balls come from memory, also over REST (22 Dec).** Each server keeps the newest 2,000 balls as ready-made JSON, so `GET /balls` and a reconnect never touch the database. Before, 20 visitors asking for the full history at the same moment delayed the next ball to 3.3 s. The cost: a server can answer with a ball less for a moment, until the bus or the watchdog has brought it the newest one.
-- **A36. At most 5 database connections per server, plus one for the bus (22 Dec).** The free database allows about 15 in total, and during a deploy two servers run at the same time.
+- **A36. At most 6 database connections per server (22 Dec, changed on 23 Dec): 4 for visitors, one for the bus, one for the ticker.** The free database allows about 15 in total, and during a deploy two servers run at the same time. The ticker has its own since a rush of predictions made the ball queue behind them: with 100 at the same moment on 0.1 CPU, the longest wait between two balls went from 4.1–5.4 s to 2.1–3.5 s. With 50 it is 2.3 s.
 - **A37. Render starts Node directly, not through `npm run start` (22 Dec).** Tested in a Linux container: npm keeps the stop signal to itself, so the server was killed without saying goodbye to anybody. Started directly, it closes 20 clients over 5 s with code 1012 and exits by itself.
 - **A38. Details of the admin controls (22 Dec).**
   - After a `step`, the next ball comes one full interval later. If the extra ball were simply added to the schedule, fans would then wait almost 4 s.
@@ -91,3 +91,14 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - The ball on the field goes as far as the result says, but its direction is made up: the match has no such data. It depends only on `seq`, so everybody sees the same. The page says so at the bottom.
   - A wide or no-ball has the number of the ball that is bowled again: after 14.4, a wide is 14.5.
   - Visitors who ask their device for less motion see the ball at its final place, without the flight.
+- **A44. Predictions around the end of a match (23 Dec).**
+  - Once no over of a match is left, a prediction for innings 1 counts for the next match. Innings 2 still means the one being bowled, so it is locked. The answer contains the `cycle`, so a client can see which match it is for.
+  - The 40 seeds of the next match are chosen, and their hashes published, at that same moment, before anybody can vote. Seeds chosen after the first votes would prove nothing.
+  - An early win also locks the over that was open until then. Its predictions become void at once, not only when the next match starts.
+- **A45. News about predictions (23 Dec).**
+  - Everything a ball causes happens in the transaction that stores the ball: locking the votes, giving the points, showing the seed. So a crash cannot leave an over bowled but not scored.
+  - The server counts the votes of the open over once a second, and sends them only if they have changed. That is cheaper than a message for every vote, and it includes votes that arrived at another server during a deploy.
+  - Only balls have a `seq` and are repeated after a lost connection. A client that was away asks `GET /leaderboard` and `GET /rolls` again. The current votes come right after `hello`.
+  - `prediction_window` has no field for "open" or "closed": there is always exactly one over to offer (A26), and the message says which.
+  - The live leaderboard has the top 20, and is sent only after an over that somebody predicted. `GET /leaderboard` has everybody.
+- **A46. What `/rolls` says about an over (23 Dec).** `upcoming`, `live`, `finished`, `abandoned` (cut off by a new match, A39) or `not_played` (the innings ended before it). Only a finished over has a `seed`. The next match appears in the list as soon as it can be predicted.

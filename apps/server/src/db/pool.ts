@@ -3,12 +3,12 @@ import pg from 'pg';
 // Postgres sends BIGINT as a string. Our ids and seq stay far below 2^53, so numbers are safe.
 pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 
-export function createPool(databaseUrl: string): pg.Pool {
+export function createPool(databaseUrl: string, max = 4): pg.Pool {
   const pool = new pg.Pool({
     connectionString: databaseUrl,
     // Supabase's free plan allows about 15 connections. During a deploy two servers share them,
-    // and each also needs one for the bus.
-    max: 5,
+    // and each also needs one for the bus and one for the ticker.
+    max,
     // Without these, one lost connection could leave the simulator waiting forever.
     connectionTimeoutMillis: 5_000,
     query_timeout: 10_000,

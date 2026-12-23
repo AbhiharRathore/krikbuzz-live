@@ -38,7 +38,7 @@ function describeMatch({ state, currentOver, ...match }: Match) {
     battingTeam: state ? battingTeam(match, state) : null,
     scoreboard,
     predictionWindow: openOver(
-      state ? { innings, over: currentOver, score: scoreboard } : undefined,
+      state ? { cycle: match.cycle, innings, over: currentOver, score: scoreboard } : undefined,
     ),
   };
 }

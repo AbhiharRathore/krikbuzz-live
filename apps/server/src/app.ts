@@ -5,6 +5,7 @@ import { authRoutes } from './auth/routes';
 import { allowAnyOrigin } from './cors';
 import { errorHandler, notFound } from './errors';
 import { matchRoutes } from './matches/routes';
+import { predictionRoutes } from './predictions/routes';
 import type { Bus } from './realtime/bus';
 import type { RingBuffer } from './realtime/ringBuffer';
 
@@ -35,6 +36,7 @@ export function createApp(deps: AppDeps): express.Express {
 
   app.use('/api/auth', authRoutes(deps));
   app.use('/api/matches', matchRoutes(deps));
+  app.use('/api/matches', predictionRoutes(deps));
   app.use('/api/matches', adminRoutes(deps));
 
   app.use('/api', notFound);

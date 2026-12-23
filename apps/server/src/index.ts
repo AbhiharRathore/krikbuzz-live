@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
+import { startNews } from './predictions/news';
 import { createPgBus } from './realtime/bus';
 import { startFeed } from './realtime/feed';
 import { createHub } from './realtime/hub';
@@ -20,6 +21,7 @@ async function main(): Promise<void> {
   const bus = createPgBus(config.databaseUrl);
   const hub = createHub();
   const feed = await startFeed(pool, bus, MATCH_ID, hub.sendBall);
+  const news = startNews({ pool, bus, hub, ring: feed.ring, matchId: MATCH_ID });
 
   // The port opens only now, so no visitor ever reaches a server without its balls.
   const server = createServer(
@@ -29,13 +31,13 @@ async function main(): Promise<void> {
   acceptWebSockets(server, { matchId: MATCH_ID, ring: feed.ring, hub });
   await new Promise<void>((resolve) => server.listen(config.port, resolve));
   console.log(`Server listening on http://localhost:${config.port}`);
-  const ticker = startTicker(pool, bus, MATCH_ID);
+  const ticker = startTicker(config.databaseUrl, bus, MATCH_ID);
 
   const stop = (signal: NodeJS.Signals) => {
     // If this line is missing in Render's log after a deploy, the signal never arrived.
     console.log(`${signal} received, ${hub.size()} clients are connected`);
     setTimeout(() => process.exit(1), LONGEST_SHUTDOWN_MS).unref();
-    shutDown({ server, ticker, hub, feed, bus, pool }).then(() => process.exit(0), fail);
+    shutDown({ server, ticker, hub, feed, news, bus, pool }).then(() => process.exit(0), fail);
   };
   process.once('SIGTERM', stop); // from Render
   process.once('SIGINT', stop); // Ctrl+C

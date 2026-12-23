@@ -8,6 +8,13 @@ export interface Wicket {
   fielder?: string;
 }
 
+/** One over of one match. Overs count from 0, and `cycle` is the number of the match. */
+export interface OverId {
+  cycle: number;
+  innings: 1 | 2;
+  over: number;
+}
+
 /** What happened on one delivery. The engine works out everything else. */
 export interface Delivery {
   bowler: string;
@@ -88,7 +95,8 @@ export interface Hello {
   /** The oldest ball that can still be replayed. Both are 0 before the first ball. */
   oldestSeq: number;
   scoreboard: Scoreboard;
-  predictionWindow: { innings: 1 | 2; over: number };
+  /** The next over that has not started. */
+  predictionWindow: OverId;
 }
 
 /** Sent after the replayed balls. Every ball after it is live. */
@@ -98,4 +106,66 @@ export interface ReplayDone {
   lastSeq: number;
   /** True if balls between `since` and the first replayed ball are gone. */
   truncated: boolean;
+}
+
+export interface Prediction extends OverId {
+  id: number;
+  matchId: string;
+  userId: number;
+  bucket: Bucket;
+  /** `void`: the over never took place, or was cut off. It counts 0 points. */
+  status: 'pending' | 'scored' | 'void';
+  actualRuns: number | null;
+  points: number | null;
+  createdAt: number;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: number;
+  name: string;
+  points: number;
+}
+
+/** The dice of one over, from GET /api/matches/:id/rolls. */
+export interface Roll extends OverId {
+  /** `abandoned`: cut off by a new match, so it can never be checked. */
+  status: 'upcoming' | 'live' | 'finished' | 'abandoned' | 'not_played';
+  commit: string;
+  /** The votes per bucket, such as "12-30-7". Null until the over starts. */
+  counts: string | null;
+  /** Null until the over is finished. */
+  seed: string | null;
+}
+
+// The other WebSocket messages. Unlike balls they are not numbered and not repeated later: a
+// client that was away asks the REST addresses again.
+
+/** An over has started, so this next one is now the open one. */
+export interface PredictionWindow extends OverId {
+  type: 'prediction_window';
+  commit: string;
+}
+
+/** The votes per bucket, such as "12-30-7". Once `locked`, these are the ones that were rolled. */
+export interface CrowdSplit extends OverId {
+  type: 'crowd_split';
+  counts: string;
+  locked: boolean;
+}
+
+/** An over is finished. With `seed`, anyone can now check it. */
+export interface OverScored extends OverId {
+  type: 'over_scored';
+  actualRuns: number;
+  bucket: Bucket;
+  seed: string;
+  commit: string;
+  counts: string;
+}
+
+/** The first 20 places, after an over with votes. */
+export interface LeaderboardNews {
+  type: 'leaderboard';
+  leaderboard: LeaderboardEntry[];
 }

@@ -28,13 +28,13 @@ Any website may call `/api` from the browser (`Access-Control-Allow-Origin: *`).
         "runs": 132, "wickets": 4, "overs": "14.3", "legalBalls": 87,
         "runRate": 9.1, "target": null, "requiredRate": null
       },
-      "predictionWindow": { "innings": 1, "over": 15 }
+      "predictionWindow": { "cycle": 1, "innings": 1, "over": 15 }
     }
   ]
 }
 ```
 
-- `predictionWindow` is the only over that can be predicted now. Overs count from 0.
+- `predictionWindow` is the next over that has not started, the one a page should offer. Overs count from 0. During the last over of a match it is the first over of the next one, so `cycle` is one higher.
 - `battingTeam` is `null` until the first ball.
 
 ## GET /api/matches/:id/balls?since=&lt;seq&gt;
@@ -75,13 +75,13 @@ The live feed. It needs no login, and every message is JSON. After connecting, a
    {
      "type": "hello", "matchId": "demo", "latestSeq": 1042, "oldestSeq": 1,
      "scoreboard": { "runs": 132, "wickets": 4, "...": "as in GET /api/matches" },
-     "predictionWindow": { "innings": 1, "over": 15 }
+     "predictionWindow": { "cycle": 1, "innings": 1, "over": 15 }
    }
    ```
 
 2. Every ball after `since`, oldest first, in the same format as above.
 3. One `{ "type": "replay_done", "lastSeq": 1042, "truncated": false }`. `truncated` has the same meaning as in `GET /balls`: some balls after `since` are gone, so forget the older ones you have.
-4. From then on, every new ball the moment it is bowled.
+4. From then on, every new ball the moment it is bowled, and the news about predictions below.
 
 `seq` goes up by exactly 1 from ball to ball, also from step 2 to step 4. To reconnect without a gap or a repeat, connect again with the last `seq` you received as `since`.
 
@@ -95,6 +95,66 @@ The live feed. It needs no login, and every message is JSON. After connecting, a
   | 1012 | the server is restarting | reconnect with your last `seq` |
 
 - The connection is also dropped, without a code, if a client does not answer two pings in a row (25 s apart), falls more than 1 MB behind, or sends a message over 1 KB. Clients never need to send anything.
+
+### News about predictions
+
+These messages have no `seq` and are not repeated after a reconnect: ask `GET /leaderboard` and `GET /rolls` instead. `cycle`, `innings` and `over` always say which over is meant.
+
+| `type` | Other fields | When |
+|---|---|---|
+| `crowd_split` | `counts`, `locked` | right after `hello`, and when the votes for the open over have changed, at most once a second; with `"locked": true` once, when that over starts |
+| `prediction_window` | `commit` | another over can be predicted now |
+| `over_scored` | `actualRuns`, `bucket`, `counts`, `seed`, `commit` | right after the last ball of an over |
+| `leaderboard` | `leaderboard` | after an over that somebody predicted; the top 20, as in `GET /leaderboard` |
+
+- `counts` is the number of votes for `0-5`, `6-10` and `11+`, such as `"12-30-7"`.
+- `commit` is the SHA-256 hash of the `seed`. With both and the `counts`, anybody can roll the over again and compare it with the balls: `verifyOver` in `packages/shared/src/roll.ts`.
+
+## POST /api/matches/:id/predictions
+
+Needs a login. The body is `{ "innings": 1, "over": 15, "bucket": "6-10" }`, and `bucket` is `"0-5"`, `"6-10"` or `"11+"`. The answer is a 201:
+
+```json
+{
+  "prediction": {
+    "id": 7, "matchId": "demo", "userId": 3, "cycle": 1, "innings": 1, "over": 15,
+    "bucket": "6-10", "status": "pending", "actualRuns": null, "points": null,
+    "createdAt": 1766338200123
+  }
+}
+```
+
+- Every over that has not started can be predicted, also one of innings 2 during innings 1.
+- During the last over of a match, innings 1 is the one of the next match. The `cycle` in the answer says so.
+- An over that has started is a 409 `over_locked`. A second prediction for the same over is a 409 `already_predicted`.
+- `status` is `pending`, then `scored`, or `void` with 0 points if the over never started or was cut off by a new match. The right bucket gets 10 points, the one next to it 3.
+
+## GET /api/matches/:id/leaderboard
+
+`{ "leaderboard": [{ "rank": 1, "userId": 3, "name": "Asha", "points": 23 }] }` with everybody who has predicted something, best first. Equal points: more exact hits come first, then the earlier signup. With `?scope=match`, only the current match counts.
+
+## GET /api/matches/:id/rolls
+
+The dice behind the overs of this match and the one before, and of the next one as soon as it can be predicted:
+
+```json
+{
+  "rolls": [
+    {
+      "cycle": 1, "innings": 1, "over": 0, "status": "finished",
+      "commit": "9f86d0…", "counts": "12-30-7", "seed": "5e8848…"
+    }
+  ]
+}
+```
+
+| `status` | Meaning | `counts` | `seed` |
+|---|---|---|---|
+| `upcoming` | not started | `null` | `null` |
+| `live` | being bowled | yes | `null` |
+| `finished` | can be checked | yes | yes |
+| `abandoned` | cut off by a new match | yes | `null` |
+| `not_played` | the innings ended before it | `null` | `null` |
 
 ## POST /api/matches/:id/simulate
 

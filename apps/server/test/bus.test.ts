@@ -19,7 +19,7 @@ afterAll(() => drop());
 beforeEach(async () => {
   received = [];
   bus = createPgBus(url);
-  bus.subscribe((ball) => received.push(ball));
+  bus.subscribe((message) => received.push(message as Ball));
   await isListening();
 });
 afterEach(async () => {

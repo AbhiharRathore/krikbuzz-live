@@ -7,7 +7,12 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { migrate } from '../src/db/migrate';
 import { createTestDb } from './testDb';
 
-const ALL_FILES = ['001_init.sql', '002_rolls_limits_push.sql', '003_admin_controls.sql'];
+const ALL_FILES = [
+  '001_init.sql',
+  '002_rolls_limits_push.sql',
+  '003_admin_controls.sql',
+  '004_predictions.sql',
+];
 
 let pool: pg.Pool;
 let drop: () => Promise<void>;

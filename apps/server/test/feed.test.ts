@@ -17,6 +17,7 @@ let deliver: (seq: number) => boolean;
 let listener: Parameters<Bus['subscribe']>[0];
 const lossyBus: Bus = {
   async publish(_client, ball) {
+    if (ball.type !== 'ball') return;
     // Like NOTIFY: after the commit. Two turns of the event loop are enough in this test.
     if (deliver(ball.seq)) setTimeout(() => listener(ball), 20);
   },

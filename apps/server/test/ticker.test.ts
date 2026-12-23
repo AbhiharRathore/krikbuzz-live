@@ -8,7 +8,9 @@ import { migrate } from '../src/db/migrate';
 import { createPool } from '../src/db/pool';
 import { seed } from '../src/db/seed';
 import { listBalls } from '../src/matches/repo';
+import type { BusMessage } from '../src/realtime/bus';
 import { startTicker, tick } from '../src/simulator/ticker';
+import { range } from './balls';
 import { bowl, createTestDb, fillHistory, noBus } from './testDb';
 
 let pool: pg.Pool;
@@ -60,10 +62,12 @@ describe('one tick', () => {
     const stored: (number | null)[] = [];
     const bus = {
       ...noBus,
-      async publish(client: pg.ClientBase, { seq }: { seq: number }) {
+      async publish(client: pg.ClientBase, message: BusMessage) {
+        if (message.type !== 'ball') return;
         // Until it is committed, only its own transaction can see the ball.
         for (const db of [client, pool]) {
-          stored.push((await db.query('SELECT 1 FROM balls WHERE seq = $1', [seq])).rowCount);
+          const { rowCount } = await db.query('SELECT 1 FROM balls WHERE seq = $1', [message.seq]);
+          stored.push(rowCount);
         }
       },
     };
@@ -202,14 +206,14 @@ describe('the roll behind every over', () => {
 describe('the ticker', () => {
   it('keeps bowling, stops when told, and a restart continues the match', async () => {
     await setMatch('interval_ms = 20');
-    const first = startTicker(pool, noBus, 'demo');
+    const first = startTicker(url, noBus, 'demo');
     await waitForBalls(5);
     await first.stop();
     const stoppedAt = (await balls()).length;
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(await balls()).toHaveLength(stoppedAt);
 
-    const second = startTicker(pool, noBus, 'demo');
+    const second = startTicker(url, noBus, 'demo');
     await waitForBalls(stoppedAt + 3);
     await second.stop();
     const all = await balls();
@@ -218,12 +222,27 @@ describe('the ticker', () => {
     expect(all.at(-1).score.legalBalls).toBe(legal);
   });
 
+  it('bowls on time while visitors use every connection of the server', async () => {
+    await setMatch('interval_ms = 20');
+    const visitors = await Promise.all(range(1, pool.options.max!).map(() => pool.connect()));
+    const ticker = startTicker(url, noBus, 'demo');
+    try {
+      await vi.waitFor(async () => {
+        const { rows } = await visitors[0]!.query('SELECT last_seq FROM matches');
+        expect(rows[0].last_seq).toBeGreaterThan(5);
+      }, 3000);
+    } finally {
+      for (const visitor of visitors) visitor.release();
+      await ticker.stop();
+    }
+  });
+
   it('carries on after an error, without printing secret seeds', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     await setMatch('interval_ms = 20');
     // Postgres then rejects the new seeds, and puts the whole rejected row in the error.
     await pool.query('ALTER TABLE over_rolls ADD CONSTRAINT broken CHECK (cycle < 0)');
-    const ticker = startTicker(pool, noBus, 'demo');
+    const ticker = startTicker(url, noBus, 'demo');
     await vi.waitFor(() => expect(logged).toHaveBeenCalled(), 5000);
     await pool.query('ALTER TABLE over_rolls DROP CONSTRAINT broken');
     await waitForBalls(2);

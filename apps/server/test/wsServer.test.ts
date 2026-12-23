@@ -56,7 +56,7 @@ describe('connecting', () => {
         latestSeq: 5,
         oldestSeq: 1,
         scoreboard: fakeBall(5).score,
-        predictionWindow: { innings: 1, over: 1 },
+        predictionWindow: { cycle: 1, innings: 1, over: 1 },
       },
       fakeBall(4),
       fakeBall(5),
