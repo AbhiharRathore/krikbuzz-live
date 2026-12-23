@@ -5,10 +5,13 @@ import { authRoutes } from './auth/routes';
 import { allowAnyOrigin } from './cors';
 import { errorHandler, notFound } from './errors';
 import { matchRoutes } from './matches/routes';
+import type { RingBuffer } from './realtime/ringBuffer';
 
 export interface AppDeps {
   pool: pg.Pool;
   jwtSecret: string;
+  /** The newest balls of the demo match. */
+  ring: RingBuffer;
 }
 
 export function createApp(deps: AppDeps): express.Express {

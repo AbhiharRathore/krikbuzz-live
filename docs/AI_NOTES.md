@@ -194,3 +194,21 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain how `truncated` is worked out from the first ball alone
 - **What broke:** nothing.
 - **Trade-offs:** old rows of `over_rolls` are not deleted. They add about 2 MB a day, against a limit of 500 MB.
+
+## 23 Dec 2026 — 2.1 Live feed over WebSocket
+
+- **AI generated:** everything in `realtime/`, `shutdown.ts`, `matches/parseSince.ts`, the change that serves `GET /balls` from memory, and all the tests.
+- **`replay.ts` was written by Claude Code too.** I had planned to write it by hand, and changed my mind on 23 Dec. I gave the six steps and their order; the AI wrote the code and the comments.
+- **Where I did NOT use AI:** still nothing. `buckets.ts` is the only file left that I want to write myself, and the version in the repo is the AI's.
+- **How it works:** the transaction that stores a ball also announces it through Postgres, so all servers hear of it and none hears of a ball that was not stored. Each server keeps the newest 2,000 balls in memory and sends new ones to its clients. Once a second it compares itself with the database, so a lost announcement is a short delay, not a missing ball.
+- **Checked:**
+  - 300 clients connect with different `since` values while balls keep coming: everybody gets every ball exactly once.
+  - Two servers, 20 fans, and one server stops in the middle of the match: nobody misses a ball.
+  - 27 mistakes made on purpose, 12 of them in `replay.ts`. Four were not caught at first: a ball announced outside its transaction, a `since` from the future, and two ways to pause while a client goes live. Now there are tests that catch them.
+- **What broke:** the stop signal never reached the server when it was started with `npm run start`, so a deploy would have cut everybody off without a word. All tests passed; only a try in a Linux container showed it. The start command is now a different one (A37).
+- **To check by hand:**
+  - [ ] Explain why a client is added to the hub before the old balls are read
+  - [ ] Read `replay.ts` aloud, step by step, and say what goes wrong with an `await` in step 2 or step 6
+  - [ ] Explain what happens to a ball when the bus loses it
+  - [ ] Agree with decisions A35 to A37
+- **Trade-offs:** if a server is more than 1 MB behind with a client, it drops that client, who then reconnects and catches up.

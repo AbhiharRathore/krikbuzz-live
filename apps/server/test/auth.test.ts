@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { migrate } from '../src/db/migrate';
 import { seed } from '../src/db/seed';
+import { RingBuffer } from '../src/realtime/ringBuffer';
 import { createTestDb } from './testDb';
 
 const SECRET = 'test-secret-that-is-32-characters';
@@ -19,7 +20,7 @@ let drop: () => Promise<void>;
 beforeAll(async () => {
   ({ pool, drop } = await createTestDb());
   await migrate(pool);
-  app = createApp({ pool, jwtSecret: SECRET });
+  app = createApp({ pool, jwtSecret: SECRET, ring: new RingBuffer() });
 });
 afterAll(() => drop());
 beforeEach(async () => {

@@ -9,7 +9,7 @@ import { createPool } from '../src/db/pool';
 import { seed } from '../src/db/seed';
 import { listBalls } from '../src/matches/repo';
 import { startTicker, tick } from '../src/simulator/ticker';
-import { bowl, createTestDb, fillHistory } from './testDb';
+import { bowl, createTestDb, fillHistory, noBus } from './testDb';
 
 let pool: pg.Pool;
 let url: string;
@@ -39,7 +39,7 @@ const waitForBalls = (n: number) =>
 describe('one tick', () => {
   it('stores a ball, returns it, and saves the match with it', async () => {
     await bowl(pool, 9);
-    const ball = await tick(pool, 'demo');
+    const ball = await tick(pool, noBus, 'demo');
     expect(ball).toMatchObject({ type: 'ball', seq: 10, matchId: 'demo', cycle: 1, innings: 1 });
     // The same format as over REST, so a client cannot tell the difference.
     expect(ball).toEqual((await listBalls(pool, 'demo', 9))[0]);
@@ -56,15 +56,32 @@ describe('one tick', () => {
     expect((await balls()).at(-1).score).toMatchObject({ runs, wickets, legalBalls });
   });
 
+  it('announces a ball in the transaction that stores it, so nobody hears of a lost ball', async () => {
+    const stored: (number | null)[] = [];
+    const bus = {
+      ...noBus,
+      async publish(client: pg.ClientBase, { seq }: { seq: number }) {
+        // Until it is committed, only its own transaction can see the ball.
+        for (const db of [client, pool]) {
+          stored.push((await db.query('SELECT 1 FROM balls WHERE seq = $1', [seq])).rowCount);
+        }
+      },
+    };
+    await tick(pool, bus, 'demo');
+    expect(stored).toEqual([1, 0]);
+  });
+
   it('does nothing before the next ball is due', async () => {
-    expect(await tick(pool, 'demo')).not.toBeNull();
-    expect(await tick(pool, 'demo')).toBeNull();
+    expect(await tick(pool, noBus, 'demo')).not.toBeNull();
+    expect(await tick(pool, noBus, 'demo')).toBeNull();
     expect(await seqs()).toEqual([1]);
   });
 
   it('bowls one ball when many servers try at the same moment', async () => {
     const other = createPool(url);
-    const results = await Promise.all(upTo(8).map((i) => tick(i % 2 ? pool : other, 'demo')));
+    const results = await Promise.all(
+      upTo(8).map((i) => tick(i % 2 ? pool : other, noBus, 'demo')),
+    );
     await other.end();
     expect(results.filter((ball) => ball !== null)).toHaveLength(1);
     expect(await seqs()).toEqual([1]);
@@ -73,14 +90,14 @@ describe('one tick', () => {
   it('keeps its rhythm when a ball is a little late', async () => {
     await setMatch(`next_ball_at = now() - interval '900 ms'`);
     const due = (await match()).next_ball_at.getTime();
-    await tick(pool, 'demo');
+    await tick(pool, noBus, 'demo');
     expect((await match()).next_ball_at.getTime() - due).toBe(2000);
   });
 
   it('bowls one ball after a long stop, not a burst to catch up', async () => {
     await setMatch(`next_ball_at = now() - interval '1 hour'`);
-    expect(await tick(pool, 'demo')).not.toBeNull();
-    expect(await tick(pool, 'demo')).toBeNull();
+    expect(await tick(pool, noBus, 'demo')).not.toBeNull();
+    expect(await tick(pool, noBus, 'demo')).toBeNull();
   });
 
   it('changes nothing if storing the ball fails, so seq has no gaps', async () => {
@@ -91,17 +108,22 @@ describe('one tick', () => {
       `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, batter, non_striker,
          bowler, is_legal, score) VALUES ('demo', 2, 1, 1, 0, 1, 'x', 'y', 'z', true, '{}')`,
     );
-    await expect(tick(pool, 'demo')).rejects.toMatchObject({ code: '23505' });
+    await expect(tick(pool, noBus, 'demo')).rejects.toMatchObject({ code: '23505' });
     expect(await match()).toEqual(before);
 
     await pool.query('DELETE FROM balls WHERE seq = 2');
-    await tick(pool, 'demo');
+    await tick(pool, noBus, 'demo');
     expect(await seqs()).toEqual([1, 2]);
   });
 
   it('starts a new match if the saved one has the format of an older version', async () => {
     await setMatch(`last_seq = 500, cycle = 7, state = '{"innings": {}, "rng": 1}'`);
-    expect(await tick(pool, 'demo')).toMatchObject({ seq: 501, cycle: 8, innings: 1, over: 0 });
+    expect(await tick(pool, noBus, 'demo')).toMatchObject({
+      seq: 501,
+      cycle: 8,
+      innings: 1,
+      over: 0,
+    });
   });
 });
 
@@ -180,14 +202,14 @@ describe('the roll behind every over', () => {
 describe('the ticker', () => {
   it('keeps bowling, stops when told, and a restart continues the match', async () => {
     await setMatch('interval_ms = 20');
-    const first = startTicker(pool, 'demo');
+    const first = startTicker(pool, noBus, 'demo');
     await waitForBalls(5);
     await first.stop();
     const stoppedAt = (await balls()).length;
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(await balls()).toHaveLength(stoppedAt);
 
-    const second = startTicker(pool, 'demo');
+    const second = startTicker(pool, noBus, 'demo');
     await waitForBalls(stoppedAt + 3);
     await second.stop();
     const all = await balls();
@@ -201,7 +223,7 @@ describe('the ticker', () => {
     await setMatch('interval_ms = 20');
     // Postgres then rejects the new seeds, and puts the whole rejected row in the error.
     await pool.query('ALTER TABLE over_rolls ADD CONSTRAINT broken CHECK (cycle < 0)');
-    const ticker = startTicker(pool, 'demo');
+    const ticker = startTicker(pool, noBus, 'demo');
     await vi.waitFor(() => expect(logged).toHaveBeenCalled(), 5000);
     await pool.query('ALTER TABLE over_rolls DROP CONSTRAINT broken');
     await waitForBalls(2);

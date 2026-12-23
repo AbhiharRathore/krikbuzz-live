@@ -6,6 +6,9 @@ pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 export function createPool(databaseUrl: string): pg.Pool {
   const pool = new pg.Pool({
     connectionString: databaseUrl,
+    // Supabase's free plan allows about 15 connections. During a deploy two servers share them,
+    // and each also needs one for the bus.
+    max: 5,
     // Without these, one lost connection could leave the simulator waiting forever.
     connectionTimeoutMillis: 5_000,
     query_timeout: 10_000,

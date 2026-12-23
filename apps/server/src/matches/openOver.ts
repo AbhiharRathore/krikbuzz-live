@@ -1,22 +1,21 @@
-import type { MatchState } from '../simulator/engine';
+import { isInningsOver } from '@krikbuzz/shared/scoring';
+import type { Ball } from '@krikbuzz/shared/types';
 
 const OVERS_PER_INNINGS = 20;
 
 export interface OpenOver {
-  cycle: number;
   innings: 1 | 2;
   over: number;
 }
 
-/** The one over fans may predict now: the next one that has not started (decision 4). */
-export function openOver({ cycle, innings, planned }: MatchState): OpenOver {
-  const completedOvers = Math.floor(innings.legalBalls / 6);
-  const over = planned.length > 0 ? completedOvers + 1 : completedOvers;
-  if (!innings.complete && over < OVERS_PER_INNINGS) {
-    return { cycle, innings: innings.innings, over };
-  }
+/**
+ * The next over that has not started, seen from the latest ball. The over of that ball has
+ * started, so it is always the one after it. Pass undefined before the first ball.
+ */
+export function openOver(latest?: Pick<Ball, 'innings' | 'over' | 'score'>): OpenOver {
+  if (!latest) return { innings: 1, over: 0 };
+  const { innings, over, score } = latest;
+  if (over + 1 < OVERS_PER_INNINGS && !isInningsOver(score)) return { innings, over: over + 1 };
   // Nothing is left in this innings, so it is the first over of the next one.
-  return innings.innings === 1
-    ? { cycle, innings: 2, over: 0 }
-    : { cycle: cycle + 1, innings: 1, over: 0 };
+  return { innings: innings === 1 ? 2 : 1, over: 0 };
 }

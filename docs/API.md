@@ -60,3 +60,34 @@ Returns `{ "balls": [...] }` with every ball after `since`, oldest first. Each b
 - Only the newest 2,000 balls are kept, about 67 minutes. If balls after `since` are already gone, the answer starts at the oldest one left and also has `"truncated": true`. A client should then forget the balls it has and start again from this answer.
 - `since` above the latest ball gives an empty list.
 - An unknown match is a 404 `match_not_found`.
+
+## WS /ws?matchId=&lt;id&gt;&since=&lt;seq&gt;
+
+The live feed. It needs no login, and every message is JSON. After connecting, a client gets:
+
+1. One `hello` with the state of the match right now:
+
+   ```json
+   {
+     "type": "hello", "matchId": "demo", "latestSeq": 1042, "oldestSeq": 1,
+     "scoreboard": { "runs": 132, "wickets": 4, "...": "as in GET /api/matches" },
+     "predictionWindow": { "innings": 1, "over": 15 }
+   }
+   ```
+
+2. Every ball after `since`, oldest first, in the same format as above.
+3. One `{ "type": "replay_done", "lastSeq": 1042, "truncated": false }`. `truncated` has the same meaning as in `GET /balls`: some balls after `since` are gone, so forget the older ones you have.
+4. From then on, every new ball the moment it is bowled.
+
+`seq` goes up by exactly 1 from ball to ball, also from step 2 to step 4. To reconnect without a gap or a repeat, connect again with the last `seq` you received as `since`.
+
+- Without `since`, or with a `since` above the latest ball, step 2 is empty.
+- The server closes the connection with one of these codes:
+
+  | Code | Meaning | What to do |
+  |---|---|---|
+  | 4400 | `matchId` is missing, or `since` is not a whole number of 0 or more | fix the address |
+  | 4404 | there is no such match | do not try again |
+  | 1012 | the server is restarting | reconnect with your last `seq` |
+
+- The connection is also dropped, without a code, if a client does not answer two pings in a row (25 s apart), falls more than 1 MB behind, or sends a message over 1 KB. Clients never need to send anything.

@@ -105,6 +105,17 @@ export function deriveScoreboard(state: InningsState): Scoreboard {
   };
 }
 
+/** Before the first ball of a match. */
+export const EMPTY_SCOREBOARD: Scoreboard = {
+  runs: 0,
+  wickets: 0,
+  overs: '0.0',
+  legalBalls: 0,
+  runRate: 0,
+  target: null,
+  requiredRate: null,
+};
+
 /** 75 legal balls is "12.3": 12 overs and 3 balls. */
 export function formatOvers(legalBalls: number): string {
   return `${Math.floor(legalBalls / BALLS_PER_OVER)}.${legalBalls % BALLS_PER_OVER}`;

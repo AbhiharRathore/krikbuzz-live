@@ -79,3 +79,23 @@ export interface Ball extends Omit<Delivery, 'bowler'> {
   commentarySource: 'ai' | 'template' | null;
   serverTs: number;
 }
+
+/** The first WebSocket message on every connection. */
+export interface Hello {
+  type: 'hello';
+  matchId: string;
+  latestSeq: number;
+  /** The oldest ball that can still be replayed. Both are 0 before the first ball. */
+  oldestSeq: number;
+  scoreboard: Scoreboard;
+  predictionWindow: { innings: 1 | 2; over: number };
+}
+
+/** Sent after the replayed balls. Every ball after it is live. */
+export interface ReplayDone {
+  type: 'replay_done';
+  /** The last ball sent before this message, or the client's own `since` if there was none. */
+  lastSeq: number;
+  /** True if balls between `since` and the first replayed ball are gone. */
+  truncated: boolean;
+}

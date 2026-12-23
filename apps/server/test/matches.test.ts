@@ -1,20 +1,19 @@
-import type { Express } from 'express';
 import type pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { migrate } from '../src/db/migrate';
 import { seed } from '../src/db/seed';
+import { listBalls } from '../src/matches/repo';
+import { RingBuffer } from '../src/realtime/ringBuffer';
 import { bowl as bowlBalls, createTestDb, fillHistory } from './testDb';
 
-let app: Express;
 let pool: pg.Pool;
 let drop: () => Promise<void>;
 
 beforeAll(async () => {
   ({ pool, drop } = await createTestDb());
   await migrate(pool);
-  app = createApp({ pool, jwtSecret: 'x'.repeat(32) });
 });
 afterAll(() => drop());
 beforeEach(async () => {
@@ -23,12 +22,18 @@ beforeEach(async () => {
 });
 
 const bowl = (n: number) => bowlBalls(pool, n);
-const getBalls = (query = '') => request(app).get(`/api/matches/demo/balls${query}`);
+/** A server that has just started: it loads its balls from the database. */
+const get = async (path: string) => {
+  const ring = new RingBuffer();
+  for (const ball of await listBalls(pool, 'demo', 0)) ring.add(ball);
+  return request(createApp({ pool, jwtSecret: 'x'.repeat(32), ring })).get(path);
+};
+const getBalls = (query = '') => get(`/api/matches/demo/balls${query}`);
 const seqs = (body: { balls: { seq: number }[] }) => body.balls.map((b) => b.seq);
 
 describe('GET /api/matches', () => {
   it('lists the demo match before its first ball', async () => {
-    const res = await request(app).get('/api/matches');
+    const res = await get('/api/matches');
     expect(res.status).toBe(200);
     expect(res.body).toStrictEqual({
       matches: [
@@ -58,7 +63,7 @@ describe('GET /api/matches', () => {
 
   it('shows the live score, the batting team and the open over', async () => {
     await bowl(3);
-    const [match] = (await request(app).get('/api/matches')).body.matches;
+    const [match] = (await get('/api/matches')).body.matches;
     const last = (await getBalls()).body.balls.at(-1);
     expect(match).toMatchObject({ latestSeq: 3, innings: 1, scoreboard: last.score });
     expect(['Konkan Comets', 'Malwa Meteors']).toContain(match.battingTeam);
@@ -71,7 +76,7 @@ it('no public response contains a secret seed or the rest of the over', async ()
   const { rows } = await pool.query('SELECT seed FROM over_rolls');
   expect(rows).toHaveLength(40);
   for (const url of ['/api/matches', '/api/matches/demo/balls']) {
-    const { text } = await request(app).get(url);
+    const { text } = await get(url);
     expect(rows.filter(({ seed }) => text.includes(seed))).toEqual([]);
     expect(text).not.toMatch(/planned|seed|detail/);
   }
@@ -190,7 +195,7 @@ describe('GET /api/matches/:id/balls', () => {
   });
 
   it('returns 404 for an unknown match', async () => {
-    const res = await request(app).get('/api/matches/nope/balls?since=0');
+    const res = await get('/api/matches/nope/balls?since=0');
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: 'match_not_found', message: expect.any(String) });
   });

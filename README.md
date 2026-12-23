@@ -53,7 +53,7 @@ The server is a free Render web service and the database is a free Supabase Post
 | Setting | Value |
 |---|---|
 | Build | `npm ci --include=dev && npm run build --if-present` |
-| Start | `npm run migrate && npm run start` |
+| Start | `npm run migrate && exec node --import tsx apps/server/src/index.ts` (not `npm run start`: npm keeps Render's stop signal to itself) |
 | Health check | `/api/health` |
 | `DATABASE_URL` | Supabase's **session pooler** address (port 5432) plus `?sslmode=no-verify` |
 | `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEMO_FAN_EMAIL`, `DEMO_FAN_PASSWORD` | set in Render's dashboard |

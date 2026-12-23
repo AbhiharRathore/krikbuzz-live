@@ -108,12 +108,15 @@ export interface Match {
   teamB: string;
   cycle: number;
   latestSeq: number;
+  /** The over of the latest ball. */
+  currentOver: number;
   state: MatchState | null;
 }
 
 export async function listMatches(pool: pg.Pool): Promise<Match[]> {
   const { rows } = await pool.query<Match & { state: object }>(
-    `SELECT id, title, team_a AS "teamA", team_b AS "teamB", cycle, last_seq AS "latestSeq", state
+    `SELECT id, title, team_a AS "teamA", team_b AS "teamB", cycle, last_seq AS "latestSeq",
+       cur_over AS "currentOver", state
      FROM matches ORDER BY created_at, id`,
   );
   return rows.map((row) => ({ ...row, state: parseState(row.state) }));
@@ -122,6 +125,14 @@ export async function listMatches(pool: pg.Pool): Promise<Match[]> {
 export async function matchExists(pool: pg.Pool, matchId: string): Promise<boolean> {
   const { rowCount } = await pool.query('SELECT 1 FROM matches WHERE id = $1', [matchId]);
   return rowCount === 1;
+}
+
+export async function latestSeqOf(pool: pg.Pool, matchId: string): Promise<number> {
+  const { rows } = await pool.query<{ last_seq: number }>(
+    'SELECT last_seq FROM matches WHERE id = $1',
+    [matchId],
+  );
+  return rows[0]?.last_seq ?? 0;
 }
 
 /** Balls after `since`, oldest first, but only from the newest HISTORY_BALLS (decision 11). */

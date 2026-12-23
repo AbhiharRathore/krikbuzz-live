@@ -1,27 +1,43 @@
+import { createServer } from 'node:http';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
+import { createPgBus } from './realtime/bus';
+import { startFeed } from './realtime/feed';
+import { createHub } from './realtime/hub';
+import { acceptWebSockets } from './realtime/wsServer';
+import { shutDown } from './shutdown';
 import { startTicker } from './simulator/ticker';
 
-function main(): void {
+const MATCH_ID = 'demo';
+const LONGEST_SHUTDOWN_MS = 20_000; // Render stops waiting after 30 s
+
+async function main(): Promise<void> {
   const config = loadConfig();
   const pool = createPool(config.databaseUrl);
-  const app = createApp({ pool, jwtSecret: config.jwtSecret });
+  const bus = createPgBus(config.databaseUrl);
+  const hub = createHub();
+  const feed = await startFeed(pool, bus, MATCH_ID, hub.sendBall);
 
-  const server = app.listen(config.port, () => {
-    console.log(`Server listening on http://localhost:${config.port}`);
-    startTicker(pool, 'demo');
-  });
+  // The port opens only now, so no visitor ever reaches a server without its balls.
+  const server = createServer(createApp({ pool, jwtSecret: config.jwtSecret, ring: feed.ring }));
   server.on('error', fail);
+  acceptWebSockets(server, { matchId: MATCH_ID, ring: feed.ring, hub });
+  await new Promise<void>((resolve) => server.listen(config.port, resolve));
+  console.log(`Server listening on http://localhost:${config.port}`);
+  const ticker = startTicker(pool, bus, MATCH_ID);
+
+  const stop = () => {
+    setTimeout(() => process.exit(1), LONGEST_SHUTDOWN_MS).unref();
+    shutDown({ server, ticker, hub, feed, bus, pool }).then(() => process.exit(0), fail);
+  };
+  process.once('SIGTERM', stop); // from Render
+  process.once('SIGINT', stop); // Ctrl+C
 }
 
 function fail(err: unknown): never {
-  console.error('Server failed to start:', err instanceof Error ? err.message : err);
+  console.error('Server failed:', err instanceof Error ? err.message : err);
   process.exit(1);
 }
 
-try {
-  main();
-} catch (err) {
-  fail(err);
-}
+main().catch(fail);

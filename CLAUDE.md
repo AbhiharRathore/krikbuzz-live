@@ -33,6 +33,6 @@ npm run lint            # ESLint, Prettier and tsc
 - No secrets in git or in logs. Every env var is in `.env.example` with a comment.
 - Never fetch, read or copy code from other Krikbuzz repositories.
 
-## Files written by hand, without AI
+## Written by hand, without AI
 
-`packages/shared/src/buckets.ts` and `apps/server/src/realtime/replay.ts`. Review them if asked, but never write or edit them.
+`packages/shared/src/buckets.ts`: I will rewrite it myself. Review it if asked, but never write or edit it.

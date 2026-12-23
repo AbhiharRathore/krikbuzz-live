@@ -1,0 +1,30 @@
+import type { Server } from 'node:http';
+import type pg from 'pg';
+import type { Bus } from './realtime/bus';
+import type { Feed } from './realtime/feed';
+import type { Hub } from './realtime/hub';
+import type { Ticker } from './simulator/ticker';
+
+export interface RunningServer {
+  server: Server;
+  ticker: Ticker;
+  hub: Hub;
+  feed: Feed;
+  bus: Bus;
+  pool: pg.Pool;
+}
+
+/**
+ * Stops everything in order. During a deploy the new server is bowling already, so there is
+ * nothing to hand over: clients only have to reconnect.
+ */
+export async function shutDown(running: RunningServer, spreadMs = 5000): Promise<void> {
+  const { server, ticker, hub, feed, bus, pool } = running;
+  const closed = new Promise((resolve) => server.close(resolve)); // no new connections from here
+  await ticker.stop();
+  await hub.close(spreadMs); // the feed still runs, so clients get every ball until they leave
+  await closed; // open requests finish
+  await feed.stop();
+  await bus.stop();
+  await pool.end();
+}

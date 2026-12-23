@@ -3,6 +3,7 @@ import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import { withTransaction } from '../db/pool';
 import { deleteOldBalls, lockDueMatch, msUntilNextBall, saveBall } from '../matches/repo';
+import type { Bus } from '../realtime/bus';
 import {
   continueMatch,
   type MatchState,
@@ -20,7 +21,7 @@ const RETRY_AFTER_ERROR_MS = 1000;
  * Bowls and stores the next ball if it is due. Every server calls this, and the lock on the
  * match row lets one of them through. Returns null if there was nothing to do.
  */
-export async function tick(pool: pg.Pool, matchId: string): Promise<Ball | null> {
+export async function tick(pool: pg.Pool, bus: Bus, matchId: string): Promise<Ball | null> {
   return withTransaction(pool, async (client) => {
     const match = await lockDueMatch(client, matchId);
     if (!match) return null;
@@ -28,9 +29,11 @@ export async function tick(pool: pg.Pool, matchId: string): Promise<Ball | null>
     // format we cannot continue. Then a new match starts.
     const saved = match.state ?? newMatch(match.lastSeq === 0 ? match.cycle : match.cycle + 1);
     const ready = saved.planned.length > 0 ? saved : await planNextOver(client, matchId, saved);
-    const { ball, state } = nextDelivery(ready);
-    if (state.planned.length === 0) await revealRoll(client, matchId, ball);
-    return saveBall(client, matchId, match.lastSeq + 1, ball, state);
+    const next = nextDelivery(ready);
+    if (next.state.planned.length === 0) await revealRoll(client, matchId, next.ball);
+    const ball = await saveBall(client, matchId, match.lastSeq + 1, next.ball, next.state);
+    await bus.publish(client, ball);
+    return ball;
   });
 }
 
@@ -55,14 +58,14 @@ export interface Ticker {
 }
 
 /** Bowls every ball when it is due, until stopped. An error is logged and tried again. */
-export function startTicker(pool: pg.Pool, matchId: string): Ticker {
+export function startTicker(pool: pg.Pool, bus: Bus, matchId: string): Ticker {
   let running = true;
   async function run(): Promise<void> {
     while (running) {
       try {
         const wait = await msUntilNextBall(pool, matchId);
         if (wait > 0) await sleep(Math.min(wait, LONGEST_SLEEP_MS));
-        else await tick(pool, matchId);
+        else await tick(pool, bus, matchId);
       } catch (err) {
         // Only the message: the details of a database error can contain secret seeds.
         console.error('Ticker failed:', err instanceof Error ? err.message : err);

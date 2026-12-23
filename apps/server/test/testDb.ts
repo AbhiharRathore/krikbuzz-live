@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { createPool } from '../src/db/pool';
+import type { Bus } from '../src/realtime/bus';
 import { tick } from '../src/simulator/ticker';
 
 const BASE_URL =
@@ -33,11 +34,17 @@ async function runOnServer(sql: string): Promise<void> {
   }
 }
 
-/** Bowls `n` balls at once: with an interval of 0, the next ball is always due. */
-export async function bowl(pool: pg.Pool, n: number): Promise<void> {
-  await pool.query('UPDATE matches SET interval_ms = 0');
+/** For tests that only look at the database. */
+export const noBus: Bus = { publish: async () => {}, subscribe: () => {}, stop: async () => {} };
+
+/**
+ * Bowls `n` balls at once. The negative interval makes every next ball a second overdue. With 0,
+ * tests fail now and then, because the clock inside Docker Desktop sometimes jumps back by 250 ms.
+ */
+export async function bowl(pool: pg.Pool, n: number, bus: Bus = noBus): Promise<void> {
+  await pool.query('UPDATE matches SET interval_ms = -1000');
   for (let i = 0; i < n; i++) {
-    if (!(await tick(pool, 'demo'))) throw new Error('no ball was due');
+    if (!(await tick(pool, bus, 'demo'))) throw new Error('no ball was due');
   }
 }
 
