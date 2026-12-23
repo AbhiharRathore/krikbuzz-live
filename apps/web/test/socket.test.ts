@@ -1,7 +1,7 @@
 import type { Ball } from '@krikbuzz/shared/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBall, range } from '../../server/test/balls';
-import { type ConnectionEvents, followMatch, type Following } from '../src/live/followMatch';
+import { type ConnectionEvents, followMatch, type Following } from '../src/live/socket';
 
 /** A server that keeps the newest balls, and connections that can fail in every way we know. */
 class FakeServer {

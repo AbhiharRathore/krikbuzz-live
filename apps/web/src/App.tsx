@@ -1,43 +1,33 @@
-import { BallFeed } from './components/BallFeed';
-import { ConnectionPill } from './components/ConnectionPill';
-import { Ground } from './components/Ground';
-import { LastBalls } from './components/LastBalls';
-import { Scoreboard } from './components/Scoreboard';
-import { useLiveMatch, useMatchInfo } from './live/hooks';
+import { type ReactNode, useState } from 'react';
+import { Notice } from './parts/Notice';
+import { Scoreboard } from './parts/Scoreboard';
+import { type Tab, Tabs } from './parts/Tabs';
+import { Match } from './tabs/Match';
+import { Scorecard } from './tabs/Scorecard';
 
+const CONTENT: Record<Tab, ReactNode> = {
+  match: <Match />,
+  scorecard: <Scorecard />,
+  chat: <p>The chat opens soon.</p>,
+  ask: <p>Soon you can ask anything about this match here.</p>,
+  ranking: <p>The ranking opens soon, together with guessing the next over.</p>,
+};
+
+/** The ground with the scoreboard on it, and the panel. Styles.css puts them side by side. */
 export function App() {
-  const { status, balls, liveSeq } = useLiveMatch();
-  const latest = balls.at(-1);
-  const info = useMatchInfo(latest);
-
+  const [tab, setTab] = useState<Tab>('match');
   return (
-    <>
-      <header className="top">
-        <p className="name">Krikbuzz Live</p>
-        <ConnectionPill status={status} />
+    <div className={`app on-${tab}`}>
+      <header className="stage">
+        <Scoreboard />
+        <Notice />
       </header>
-      <main>
-        <div className="now">
-          {latest ? (
-            <>
-              <Scoreboard score={latest.score} info={info} />
-              <Ground ball={latest} live={latest.seq === liveSeq} />
-              <LastBalls balls={balls} />
-            </>
-          ) : (
-            <p className="waiting">
-              {status === 'reconnecting'
-                ? 'The match cannot be reached right now. Trying again…'
-                : 'Getting the score…'}
-            </p>
-          )}
+      <main className="panel">
+        <Tabs selected={tab} onSelect={setTab} />
+        <div className="content" key={tab}>
+          {CONTENT[tab]}
         </div>
-        {latest && <BallFeed balls={balls} liveSeq={liveSeq} />}
       </main>
-      <footer>
-        This is a simulated match, and all players are made up. The direction of the ball on the
-        field is only for show.
-      </footer>
-    </>
+    </div>
   );
 }

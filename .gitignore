@@ -12,3 +12,5 @@ coverage/
 
 # Private planning notes
 docs/PLAN.md
+docs/FRONTEND_PLAN.md
+docs/design/

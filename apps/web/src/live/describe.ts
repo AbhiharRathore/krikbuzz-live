@@ -1,58 +1,73 @@
-import type { Ball, Scoreboard } from '@krikbuzz/shared/types';
+import { isInningsOver } from '@krikbuzz/shared/scoring';
+import type { Ball, Scoreboard, Wicket } from '@krikbuzz/shared/types';
+
+// Everything the page says about the cricket, in words that somebody new to it understands.
 
 const BALLS_PER_INNINGS = 120;
+const BALLS_PER_OVER = 6;
 const MAX_WICKETS = 10;
 
-/** For the small circles: "4", "W", "wd", "2lb". */
-export function shortLabel({ runsBat, extraType, extraRuns, wicket }: Ball): string {
-  if (wicket) return 'W';
+export const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+/** "R. Kale" is "Kale" in a sentence. */
+const last = (name: string) => name.split(' ').at(-1)!;
+
+const EXTRAS = { wide: 'Wide', noball: 'No ball', bye: 'Bye', legbye: 'Leg bye' };
+
+/** For the small circles: "4", "Out", "Wide", "No ball 5". */
+export function chipLabel({ runsBat, extraType, extraRuns, wicket }: Ball): string {
+  if (wicket) return 'Out';
+  const runs = runsBat + extraRuns;
+  if (!extraType) return String(runs);
+  return runs === 1 ? EXTRAS[extraType] : `${EXTRAS[extraType]} ${runs}`;
+}
+
+/** One ball in a sentence. The first words are shown in bold. */
+export function commentary(ball: Ball): { head: string; rest: string } {
+  return { head: headOf(ball), rest: ball.commentary ?? restOf(ball) };
+}
+
+function headOf({ runsBat, extraType, extraRuns, wicket }: Ball): string {
+  if (wicket) return 'Out!';
   const runs = runsBat + extraRuns;
   switch (extraType) {
     case 'wide':
-      return runs === 1 ? 'wd' : `${runs}wd`;
     case 'noball':
-      return runs === 1 ? 'nb' : `${runs}nb`;
+      return runs === 1 ? `${EXTRAS[extraType]}.` : `${EXTRAS[extraType]}, ${runs} runs.`;
     case 'bye':
-      return `${runs}b`;
+      return `${count(runs, 'bye')}.`;
     case 'legbye':
-      return `${runs}lb`;
-    default:
-      return String(runs);
+      return `${count(runs, 'leg bye')}.`;
   }
+  if (runs === 0) return 'No run.';
+  if (runs === 4) return 'Four!';
+  if (runs === 6) return 'Six!';
+  return `${count(runs, 'run')}.`;
 }
 
-export function describeBall(ball: Ball): string {
-  const text = describeResult(ball);
-  return ball.freeHit ? `Free hit. ${text}` : text;
+function restOf({ batter, bowler, extraType, extraRuns, freeHit, wicket }: Ball): string {
+  if (wicket) return dismissal(wicket, bowler);
+  const who = `${last(bowler)} to ${last(batter)}`;
+  if (extraType === 'wide') {
+    const more = extraRuns === 1 ? 'An extra run and' : 'They also get';
+    return `${who}. ${more} an extra ball.`;
+  }
+  if (extraType === 'noball') return `${who}. The next one is a free hit.`;
+  return freeHit ? `${who}, off a free hit.` : `${who}.`;
 }
 
-function describeResult({ batter, runsBat, extraType, extraRuns, wicket }: Ball): string {
-  if (wicket) {
-    const by = wicket.fielder ? ` by ${wicket.fielder}` : '';
-    switch (wicket.kind) {
-      case 'runout':
-        return wicket.playerOut === batter ? `Run out${by}` : `${wicket.playerOut} run out${by}`;
-      case 'lbw':
-        return 'Out, leg before wicket';
-      default:
-        return `Out, ${wicket.kind}${by}`;
-    }
+function dismissal({ kind, playerOut, fielder }: Wicket, bowler: string): string {
+  const out = `${last(playerOut)} is`;
+  switch (kind) {
+    case 'bowled':
+      return `${out} bowled by ${last(bowler)}.`;
+    case 'lbw':
+      return `${out} out leg before wicket to ${last(bowler)}.`;
+    case 'runout':
+      return fielder ? `${out} run out by ${last(fielder)}.` : `${out} run out.`;
   }
-  const runs = runsBat + extraRuns;
-  switch (extraType) {
-    case 'wide':
-      return runs === 1 ? 'Wide' : `Wide, ${runs} runs`;
-    case 'noball':
-      return runs === 1 ? 'No-ball' : `No-ball, ${runs} runs`;
-    case 'bye':
-      return count(runs, 'bye');
-    case 'legbye':
-      return count(runs, 'leg bye');
-  }
-  if (runs === 0) return 'No run';
-  if (runs === 4) return 'Four';
-  if (runs === 6) return 'Six';
-  return count(runs, 'run');
+  if (!fielder) return `${out} ${kind}, off ${last(bowler)}.`;
+  if (fielder === bowler) return `${out} ${kind} by the bowler, ${last(bowler)}.`;
+  return `${out} ${kind} by ${last(fielder)}, off ${last(bowler)}.`;
 }
 
 /** "14.5" is ball 5 of over 15. A wide has the number of the ball that is bowled again. */
@@ -60,49 +75,40 @@ export function ballLabel({ over, ballInOver, isLegal }: Ball): string {
   return `${over}.${isLegal ? ballInOver : ballInOver + 1}`;
 }
 
-/** What the team batting second still needs, or how the match ended. Null in the first innings. */
-export function chaseText({ target, runs, wickets, legalBalls }: Scoreboard): string | null {
-  if (target === null) return null;
+/** What the batting team has to do now, or how the match ended. */
+export function goalText(score: Scoreboard, batting: string, bowling: string): string {
+  const { runs, wickets, legalBalls, target } = score;
+  const ballsLeft = count(BALLS_PER_INNINGS - legalBalls, 'ball');
+  const isOver = isInningsOver(score);
+  if (target === null) {
+    if (isOver) return `${batting} have finished, ${bowling} bat next`;
+    return `${batting} are batting first, ${ballsLeft} left`;
+  }
   const needed = target - runs;
-  const ballsLeft = BALLS_PER_INNINGS - legalBalls;
-  if (needed <= 0) return `Won by ${count(MAX_WICKETS - wickets, 'wicket')}`;
-  if (ballsLeft > 0 && wickets < MAX_WICKETS) {
-    return `${count(needed, 'run')} needed from ${count(ballsLeft, 'ball')}`;
-  }
-  return needed === 1 ? 'Match tied' : `Lost by ${count(needed - 1, 'run')}`;
+  if (needed <= 0) return `${batting} won by ${count(MAX_WICKETS - wickets, 'wicket')}`;
+  if (!isOver) return `${batting} need ${count(needed, 'run')} from ${ballsLeft}`;
+  return needed === 1 ? 'The match is tied' : `${bowling} won by ${count(needed - 1, 'run')}`;
 }
 
-export interface Over {
-  key: string;
-  title: string;
-  bowler: string;
-  /** The newest ball first. */
-  balls: Ball[];
+/** The newest over. `toCome` is the number of balls that are left in it. */
+export function thisOver(balls: Ball[]): { title: string; balls: Ball[]; toCome: number } {
+  const newest = balls.at(-1)!;
+  const { cycle, innings, over, ballInOver, score } = newest;
+  const inOver = balls.filter(
+    (ball) => ball.cycle === cycle && ball.innings === innings && ball.over === over,
+  );
+  const isFinished = ballInOver === BALLS_PER_OVER || isInningsOver(score);
+  return {
+    title: isFinished ? `Over ${over + 1} finished` : 'This over',
+    balls: inOver,
+    toCome: isFinished ? 0 : BALLS_PER_OVER - ballInOver,
+  };
 }
 
-/** Groups balls by over, the newest over first. */
-export function byOver(balls: Ball[]): Over[] {
-  const newest = balls.at(-1);
-  const overs: Over[] = [];
-  for (const ball of [...balls].reverse()) {
-    const key = `${ball.cycle}.${ball.innings}.${ball.over}`;
-    if (overs.at(-1)?.key !== key) {
-      overs.push({ key, title: titleOf(ball, newest!), bowler: ball.bowler, balls: [] });
-    }
-    overs.at(-1)!.balls.push(ball);
-  }
-  return overs;
+/** For a visitor whose connection was lost. */
+export function missedText(balls: Ball[]): string {
+  const runs = balls.reduce((sum, ball) => sum + ball.runsBat + ball.extraRuns, 0);
+  const wickets = balls.filter((ball) => ball.wicket).length;
+  const what = `${count(runs, 'run')}, ${count(wickets, 'wicket')}`;
+  return `You're back. You missed ${count(balls.length, 'ball')}: ${what}.`;
 }
-
-function titleOf(ball: Ball, newest: Ball): string {
-  const parts = [`over ${ball.over + 1}`];
-  const sameMatch = ball.cycle === newest.cycle;
-  if (!sameMatch || ball.innings !== newest.innings) {
-    parts.unshift(ball.innings === 1 ? 'first innings' : 'second innings');
-  }
-  if (!sameMatch) parts.unshift('previous match');
-  const title = parts.join(', ');
-  return title[0]!.toUpperCase() + title.slice(1);
-}
-
-const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;

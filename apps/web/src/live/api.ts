@@ -1,7 +1,13 @@
 import type { Scoreboard } from '@krikbuzz/shared/types';
-import type { ConnectionEvents } from './followMatch';
+import type { ConnectionEvents } from './socket';
 
 const MATCH_ID = 'demo';
+
+export interface Team {
+  name: string;
+  shortName: string;
+  color: string;
+}
 
 /** One match from GET /api/matches. */
 export interface MatchInfo {
@@ -10,8 +16,11 @@ export interface MatchInfo {
   cycle: number;
   innings: 1 | 2;
   latestSeq: number;
+  teams: Team[];
   battingTeam: string | null;
   scoreboard: Scoreboard;
+  /** Null until the second innings. */
+  firstInnings: Scoreboard | null;
 }
 
 export async function fetchMatch(): Promise<MatchInfo> {

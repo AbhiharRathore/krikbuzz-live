@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
-import { followMatch } from '../../web/src/live/followMatch';
+import { followMatch } from '../../web/src/live/socket';
 import { createApp } from '../src/app';
 import { migrate } from '../src/db/migrate';
 import { createPool } from '../src/db/pool';

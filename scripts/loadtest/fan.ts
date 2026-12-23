@@ -1,10 +1,6 @@
 import type { Ball, Hello } from '@krikbuzz/shared/types';
 import WebSocket from 'ws';
-import {
-  type ConnectionEvents,
-  followMatch,
-  type Following,
-} from '../../apps/web/src/live/followMatch';
+import { type ConnectionEvents, followMatch, type Following } from '../../apps/web/src/live/socket';
 
 export interface Arrival {
   seq: number;

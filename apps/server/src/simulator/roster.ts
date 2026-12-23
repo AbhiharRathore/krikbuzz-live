@@ -1,5 +1,8 @@
 export interface Team {
   name: string;
+  /** For the scoreboard, where the full name does not fit. */
+  shortName: string;
+  color: string;
   /** 11 players in batting order. */
   players: string[];
 }
@@ -10,6 +13,8 @@ export type Side = 'a' | 'b';
 export const TEAMS: Record<Side, Team> = {
   a: {
     name: 'Konkan Comets',
+    shortName: 'Comets',
+    color: '#e2452b',
     players: [
       'R. Kale',
       'A. Desai',
@@ -26,6 +31,8 @@ export const TEAMS: Record<Side, Team> = {
   },
   b: {
     name: 'Malwa Meteors',
+    shortName: 'Meteors',
+    color: '#1f55e0',
     players: [
       'G. Rajput',
       'F. Qureshi',

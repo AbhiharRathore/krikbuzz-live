@@ -1,3 +1,4 @@
+import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -6,6 +7,7 @@ import { migrate } from '../src/db/migrate';
 import { seed } from '../src/db/seed';
 import { listBalls } from '../src/matches/repo';
 import { RingBuffer } from '../src/realtime/ringBuffer';
+import { startNewMatch } from '../src/simulator/controls';
 import { bowl as bowlBalls, createTestDb, fillHistory, noBus } from './testDb';
 
 let pool: pg.Pool;
@@ -17,7 +19,7 @@ beforeAll(async () => {
 });
 afterAll(() => drop());
 beforeEach(async () => {
-  await pool.query('TRUNCATE matches, users CASCADE');
+  await pool.query('TRUNCATE matches, users, over_rolls CASCADE');
   await seed(pool, { adminEmail: 'admin@example.com', adminPassword: 'admin-pass', demoFan: null });
 });
 
@@ -42,6 +44,11 @@ describe('GET /api/matches', () => {
           title: 'Konkan Comets v Malwa Meteors',
           teamA: 'Konkan Comets',
           teamB: 'Malwa Meteors',
+          teams: [
+            { name: 'Konkan Comets', shortName: 'Comets', color: '#e2452b' },
+            { name: 'Malwa Meteors', shortName: 'Meteors', color: '#1f55e0' },
+          ],
+          firstInnings: null,
           cycle: 1,
           innings: 1,
           battingTeam: null,
@@ -68,6 +75,18 @@ describe('GET /api/matches', () => {
     expect(match).toMatchObject({ latestSeq: 3, innings: 1, scoreboard: last.score });
     expect(['Konkan Comets', 'Malwa Meteors']).toContain(match.battingTeam);
     expect(match.predictionWindow).toEqual({ cycle: 1, innings: 1, over: 1 });
+    expect(match.firstInnings).toBeNull(); // it is not over yet
+  });
+
+  it('keeps the score of the first innings during the second one, but not in the next match', async () => {
+    const match = async () => (await get('/api/matches')).body.matches[0];
+    while ((await match()).innings === 1) await bowl(1);
+    const balls: Ball[] = (await getBalls()).body.balls;
+    const first = balls.filter((ball) => ball.innings === 1).at(-1)!.score;
+    expect(first.target).toBeNull();
+    expect((await match()).firstInnings).toEqual(first);
+    await startNewMatch(pool, noBus, 'demo');
+    expect(await match()).toMatchObject({ cycle: 2, innings: 1, firstInnings: null });
   });
 });
 

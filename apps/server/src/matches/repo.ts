@@ -1,5 +1,5 @@
 import { deriveScoreboard } from '@krikbuzz/shared/scoring';
-import type { Ball } from '@krikbuzz/shared/types';
+import type { Ball, Scoreboard } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import type { MatchState, SimulatedBall } from '../simulator/engine';
 import type { Position } from './openOver';
@@ -134,13 +134,17 @@ export interface Match {
   /** The over of the latest ball. */
   currentOver: number;
   state: MatchState | null;
+  /** The score after the latest ball of the first innings. */
+  firstInnings: Scoreboard | null;
 }
 
 export async function listMatches(pool: pg.Pool): Promise<Match[]> {
   const { rows } = await pool.query<Match & { state: object }>(
     `SELECT id, title, team_a AS "teamA", team_b AS "teamB", cycle, last_seq AS "latestSeq",
-       cur_over AS "currentOver", state
-     FROM matches ORDER BY created_at, id`,
+       cur_over AS "currentOver", state,
+       (SELECT score FROM balls b WHERE b.match_id = m.id AND b.cycle = m.cycle AND b.innings = 1
+        ORDER BY seq DESC LIMIT 1) AS "firstInnings"
+     FROM matches m ORDER BY created_at, id`,
   );
   return rows.map((row) => ({ ...row, state: parseState(row.state) }));
 }

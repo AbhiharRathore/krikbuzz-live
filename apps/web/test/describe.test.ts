@@ -1,48 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import { fakeBall } from '../../server/test/balls';
-import { ballLabel, byOver, chaseText, describeBall, shortLabel } from '../src/live/describe';
+import { ballLabel, chipLabel, commentary, goalText, thisOver } from '../src/live/describe';
 
+const names = { batter: 'R. Kale', nonStriker: 'A. Desai', bowler: 'H. Nagar' };
+const ball = (change: Parameters<typeof fakeBall>[1]) => fakeBall(1, { ...names, ...change });
 const wicket = (kind: 'bowled' | 'caught' | 'lbw' | 'stumped' | 'runout', fielder?: string) =>
-  fakeBall(1, { batter: 'R. Kale', wicket: { kind, playerOut: 'R. Kale', fielder } });
+  ball({ wicket: { kind, playerOut: 'R. Kale', fielder } });
+const extra = (extraType: 'wide' | 'noball', extraRuns: number, runsBat = 0) =>
+  ball({ extraType, extraRuns, runsBat, isLegal: false });
 
-describe('what happened on a ball', () => {
+describe('a ball in words that need no cricket knowledge', () => {
   it.each([
-    [fakeBall(1), '0', 'No run'],
-    [fakeBall(1, { runsBat: 1 }), '1', '1 run'],
-    [fakeBall(1, { runsBat: 3 }), '3', '3 runs'],
-    [fakeBall(1, { runsBat: 4 }), '4', 'Four'],
-    [fakeBall(1, { runsBat: 6 }), '6', 'Six'],
-    [fakeBall(1, { extraType: 'wide', extraRuns: 1, isLegal: false }), 'wd', 'Wide'],
-    [fakeBall(1, { extraType: 'wide', extraRuns: 5, isLegal: false }), '5wd', 'Wide, 5 runs'],
-    [fakeBall(1, { extraType: 'noball', extraRuns: 1, isLegal: false }), 'nb', 'No-ball'],
+    [ball({}), '0', 'No run.', 'Nagar to Kale.'],
+    [ball({ runsBat: 1 }), '1', '1 run.', 'Nagar to Kale.'],
+    [ball({ runsBat: 3 }), '3', '3 runs.', 'Nagar to Kale.'],
+    [ball({ runsBat: 4 }), '4', 'Four!', 'Nagar to Kale.'],
+    [ball({ runsBat: 6 }), '6', 'Six!', 'Nagar to Kale.'],
+    [ball({ runsBat: 6, freeHit: true }), '6', 'Six!', 'Nagar to Kale, off a free hit.'],
+    [extra('wide', 1), 'Wide', 'Wide.', 'Nagar to Kale. An extra run and an extra ball.'],
+    [extra('wide', 5), 'Wide 5', 'Wide, 5 runs.', 'Nagar to Kale. They also get an extra ball.'],
+    [extra('noball', 1), 'No ball', 'No ball.', 'Nagar to Kale. The next one is a free hit.'],
     [
-      fakeBall(1, { extraType: 'noball', extraRuns: 1, runsBat: 4, isLegal: false }),
-      '5nb',
-      'No-ball, 5 runs',
+      extra('noball', 1, 4),
+      'No ball 5',
+      'No ball, 5 runs.',
+      'Nagar to Kale. The next one is a free hit.',
     ],
-    [fakeBall(1, { extraType: 'bye', extraRuns: 1 }), '1b', '1 bye'],
-    [fakeBall(1, { extraType: 'legbye', extraRuns: 2 }), '2lb', '2 leg byes'],
-    [wicket('bowled'), 'W', 'Out, bowled'],
-    [wicket('caught', 'O. Parmar'), 'W', 'Out, caught by O. Parmar'],
-    [wicket('lbw'), 'W', 'Out, leg before wicket'],
-    [wicket('stumped', 'O. Parmar'), 'W', 'Out, stumped by O. Parmar'],
-    [wicket('runout', 'O. Parmar'), 'W', 'Run out by O. Parmar'],
-  ])('%#: %s is "%s", "%s"', (ball, short, text) => {
-    expect(shortLabel(ball)).toBe(short);
-    expect(describeBall(ball)).toBe(text);
+    [ball({ extraType: 'bye', extraRuns: 1 }), 'Bye', '1 bye.', 'Nagar to Kale.'],
+    [ball({ extraType: 'bye', extraRuns: 4 }), 'Bye 4', '4 byes.', 'Nagar to Kale.'],
+    [ball({ extraType: 'legbye', extraRuns: 1 }), 'Leg bye', '1 leg bye.', 'Nagar to Kale.'],
+    [ball({ extraType: 'legbye', extraRuns: 2 }), 'Leg bye 2', '2 leg byes.', 'Nagar to Kale.'],
+    [wicket('bowled'), 'Out', 'Out!', 'Kale is bowled by Nagar.'],
+    [wicket('caught', 'O. Parmar'), 'Out', 'Out!', 'Kale is caught by Parmar, off Nagar.'],
+    [wicket('caught', 'H. Nagar'), 'Out', 'Out!', 'Kale is caught by the bowler, Nagar.'],
+    [wicket('lbw'), 'Out', 'Out!', 'Kale is out leg before wicket to Nagar.'],
+    [wicket('stumped', 'O. Parmar'), 'Out', 'Out!', 'Kale is stumped by Parmar, off Nagar.'],
+    [wicket('runout', 'O. Parmar'), 'Out', 'Out!', 'Kale is run out by Parmar.'],
+  ])('%#: chip "%s"', (given, chip, head, rest) => {
+    expect(chipLabel(given)).toBe(chip);
+    expect(commentary(given)).toEqual({ head, rest });
   });
 
   it('says who is out when it is not the batter who faced the ball', () => {
-    const ball = fakeBall(1, {
-      batter: 'R. Kale',
+    const given = ball({
+      runsBat: 1,
       wicket: { kind: 'runout', playerOut: 'A. Desai', fielder: 'T. Rane' },
     });
-    expect(describeBall(ball)).toBe('A. Desai run out by T. Rane');
+    expect(chipLabel(given)).toBe('Out');
+    expect(commentary(given)).toEqual({ head: 'Out!', rest: 'Desai is run out by Rane.' });
   });
 
-  it('mentions a free hit', () => {
-    expect(describeBall(fakeBall(1, { freeHit: true, runsBat: 6 }))).toBe('Free hit. Six');
-    expect(describeBall(fakeBall(1, { freeHit: true }))).toBe('Free hit. No run');
+  it("uses the server's commentary as soon as there is one", () => {
+    const given = ball({ runsBat: 4, commentary: 'Kale drives it through the covers.' });
+    expect(commentary(given)).toEqual({
+      head: 'Four!',
+      rest: 'Kale drives it through the covers.',
+    });
   });
 });
 
@@ -52,53 +65,58 @@ it('numbers a wide like the ball that has to be bowled again', () => {
   expect(ballLabel(fakeBall(1, { over: 14, ballInOver: 0, isLegal: false }))).toBe('14.1');
 });
 
-describe('the chase', () => {
-  const score = (runs: number, legalBalls: number, wickets = 4) => ({
-    ...fakeBall(1).score,
-    runs,
-    legalBalls,
-    wickets,
-    target: 159,
-  });
+describe('the goal line', () => {
+  const board = (change: object) => ({ ...fakeBall(1).score, wickets: 4, ...change });
+  const say = (change: object) => goalText(board(change), 'Comets', 'Meteors');
 
   it.each([
-    [score(112, 89), '47 runs needed from 31 balls'],
-    [score(158, 119), '1 run needed from 1 ball'],
-    [score(159, 110), 'Won by 6 wickets'],
-    [score(160, 120, 9), 'Won by 1 wicket'],
-    [score(158, 120), 'Match tied'],
-    [score(157, 120), 'Lost by 1 run'],
-    [score(100, 80, 10), 'Lost by 58 runs'],
-  ])('%#: says "%s"', (board, text) => expect(chaseText(board)).toBe(text));
+    [{ legalBalls: 0 }, 'Comets are batting first, 120 balls left'],
+    [{ legalBalls: 119 }, 'Comets are batting first, 1 ball left'],
+    [{ legalBalls: 120 }, 'Comets have finished, Meteors bat next'],
+    [{ legalBalls: 70, wickets: 10 }, 'Comets have finished, Meteors bat next'],
+  ])('first innings %#: %s', (change, text) => expect(say(change)).toBe(text));
 
-  it('says nothing in the first innings', () => {
-    expect(chaseText({ ...score(112, 89), target: null })).toBeNull();
+  it.each([
+    [{ runs: 112, legalBalls: 87 }, 'Comets need 47 runs from 33 balls'],
+    [{ runs: 158, legalBalls: 119 }, 'Comets need 1 run from 1 ball'],
+    [{ runs: 159, legalBalls: 110 }, 'Comets won by 6 wickets'],
+    [{ runs: 160, legalBalls: 120, wickets: 9 }, 'Comets won by 1 wicket'],
+    [{ runs: 158, legalBalls: 120 }, 'The match is tied'],
+    [{ runs: 157, legalBalls: 120 }, 'Meteors won by 1 run'],
+    [{ runs: 100, legalBalls: 80, wickets: 10 }, 'Meteors won by 58 runs'],
+  ])('second innings %#: %s', (change, text) => {
+    expect(say({ ...change, target: 159 })).toBe(text);
   });
 });
 
-describe('the feed by over', () => {
-  it('puts the newest over and the newest ball first', () => {
+describe('this over', () => {
+  const at = (seq: number, over: number, ballInOver: number, change = {}) =>
+    fakeBall(seq, { over, ballInOver, ...change });
+
+  it('has the balls of the newest over, and how many are still to come', () => {
     const balls = [
-      fakeBall(1, { over: 3, ballInOver: 5 }),
-      fakeBall(2, { over: 3, ballInOver: 6 }),
-      fakeBall(3, { over: 4, ballInOver: 1 }),
+      at(1, 3, 6),
+      at(2, 4, 1),
+      at(3, 4, 1, { isLegal: false, extraType: 'wide', extraRuns: 1 }),
+      at(4, 4, 2),
     ];
-    expect(byOver(balls).map(({ title, balls }) => [title, balls.map(({ seq }) => seq)])).toEqual([
-      ['Over 5', [3]],
-      ['Over 4', [2, 1]],
-    ]);
+    expect(thisOver(balls)).toEqual({ title: 'This over', balls: balls.slice(1), toCome: 4 });
   });
 
-  it('says when an over belongs to an earlier innings or match', () => {
-    const balls = [
-      fakeBall(1, { cycle: 1, innings: 2, over: 19 }),
-      fakeBall(2, { cycle: 2, innings: 1, over: 0 }),
-      fakeBall(3, { cycle: 2, innings: 2, over: 0 }),
-    ];
-    expect(byOver(balls).map((over) => over.title)).toEqual([
-      'Over 1',
-      'First innings, over 1',
-      'Previous match, second innings, over 20',
-    ]);
+  it('says when it is finished', () => {
+    const balls = [at(1, 4, 5), at(2, 4, 6)];
+    expect(thisOver(balls)).toEqual({ title: 'Over 5 finished', balls, toCome: 0 });
+  });
+
+  it('is also finished when the innings ends in the middle of it', () => {
+    const score = { ...fakeBall(1).score, wickets: 10 };
+    const balls = [at(1, 4, 1), at(2, 4, 2, { score })];
+    expect(thisOver(balls)).toEqual({ title: 'Over 5 finished', balls, toCome: 0 });
+  });
+
+  it('does not mix in the same over of another innings or match', () => {
+    const balls = [at(1, 0, 6), at(2, 0, 1, { innings: 2 }), at(3, 0, 1, { cycle: 2 })];
+    expect(thisOver(balls.slice(0, 2)).balls).toEqual([balls[1]]);
+    expect(thisOver(balls).balls).toEqual([balls[2]]);
   });
 });

@@ -277,3 +277,23 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain why the next match's seeds are chosen before anybody can vote
   - [ ] Agree with decisions A44 to A46
 - **Trade-offs:** the votes are counted once a second, so the split can be a second old. Every prediction waits for a lock that all others need, too; that is fine for a hundred at a time, not for thousands.
+
+## 23 Dec 2026 — F1 New web page: scoreboard, tabs and "You're back"
+
+- **AI generated:** the whole page, and the prototype that it follows. I chose the design from that prototype: a cricket ground under a plain scoreboard, with five tabs below it. This replaces the page of 2.4.
+- **How it works:**
+  - `socket.ts` is the connection code of 2.4 with a new name. It hands over every ball once and in order.
+  - `store.ts` collects the balls. While the page catches up, it keeps showing the last complete score; then everything changes at once, and one sentence says what was missed.
+  - `describe.ts` turns a ball into plain words. The page never calculates the score, it only shows what the server sends.
+- **Checked:**
+  - In real Chrome: 20 s in airplane mode, 20 s on a network that goes dead without closing anything, and a clock that jumps 3 hours. Each time the score, the overs and the last 30 balls were the same as in the API, and "You missed 13 balls: 22 runs, 0 wickets" was right.
+  - On screens of 390×844, 360×640 and 1280×800: nothing sticks out to the side, and no errors in the console.
+  - 22 mistakes made on purpose in the store and the wording. Four were not caught at first, for example a second message that disappears too early. Now there are tests for them.
+- **What broke:**
+  - An over with a wide has seven circles. They needed a second line, and the ground above became smaller. The panel now always has room for that line.
+  - `bus.test.ts` ran out of time in two full test runs, but never alone. Deleting a test database makes Postgres write everything to disk first, and the first test file to finish waits for the data of all the others: twice almost 5 s, with a limit of 10 s. The limit is now 30 s.
+- **To check by hand:**
+  - [ ] On my phone: Wi-Fi off for 20 s, then compare the score with `/api/matches`
+  - [ ] Explain `store.ts` and `socket.ts` without notes
+  - [ ] Agree with the new version of decision A43
+- **Trade-offs:** the ground is only a picture in two colours for now; the 3D one is next. Chat, Ask and Ranking are empty tabs that say so.

@@ -88,9 +88,10 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
 - **A43. The web page (23 Dec).**
   - The server that has the API also serves the built page, so there is one address and no cross-origin setup. `index.html` is checked on every visit. The other files have a new name whenever they change, so browsers keep them for a year.
   - While the page reconnects, it keeps showing the last score, with "Reconnecting…" at the top. Balls it missed appear all together, not one after the other.
-  - The ball on the field goes as far as the result says, but its direction is made up: the match has no such data. It depends only on `seq`, so everybody sees the same. The page says so at the bottom.
+  - After a lost connection, the page says what was missed: "You're back. You missed 6 balls: 4 runs, 0 wickets." It adds up the runs of the missed balls for this sentence only. The score itself always comes from the server.
+  - The names, short names and colours of the teams come from `GET /api/matches`, not from the page. A ball does not name the teams, so the page asks again when a new innings starts.
   - A wide or no-ball has the number of the ball that is bowled again: after 14.4, a wide is 14.5.
-  - Visitors who ask their device for less motion see the ball at its final place, without the flight.
+  - The page uses words instead of signs that only cricket fans know: "Out" instead of "W", "Wide" instead of "wd".
 - **A44. Predictions around the end of a match (23 Dec).**
   - Once no over of a match is left, a prediction for innings 1 counts for the next match. Innings 2 still means the one being bowled, so it is locked. The answer contains the `cycle`, so a client can see which match it is for.
   - The 40 seeds of the next match are chosen, and their hashes published, at that same moment, before anybody can vote. Seeds chosen after the first votes would prove nothing.

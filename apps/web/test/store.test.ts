@@ -1,0 +1,217 @@
+import type { Ball } from '@krikbuzz/shared/types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeBall, range } from '../../server/test/balls';
+import type { MatchInfo } from '../src/live/api';
+import type { FollowOptions } from '../src/live/socket';
+import { createStore } from '../src/live/store';
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+const info = (change: Partial<MatchInfo> = {}) =>
+  ({ cycle: 1, innings: 1, latestSeq: 0, ...change }) as MatchInfo;
+
+/** A store, and a way to play the part of the connection and of the server. */
+function open() {
+  let events!: Omit<FollowOptions, 'connect'>;
+  let server = info();
+  const fetchMatch = vi.fn(async () => server);
+  const store = createStore({
+    follow: (given) => ((events = given), { wake() {}, stop() {} }),
+    fetchMatch,
+  });
+  const changes = vi.fn();
+  store.subscribe(changes);
+  store.start();
+  const replay = (first: number, last: number, change: Partial<Ball> = {}) => {
+    for (const seq of range(first, last)) events.onBall(fakeBall(seq, change), false);
+  };
+  return {
+    store,
+    changes,
+    events,
+    fetchMatch,
+    replay,
+    state: store.getState,
+    seqs: () => store.getState().balls.map((ball) => ball.seq),
+    setServer: (change: Partial<MatchInfo>) => (server = info(change)),
+  };
+}
+
+describe('the balls', () => {
+  it('shows old balls once, when all of them are there, and then every new one', () => {
+    const { changes, events, replay, seqs, state } = open();
+    replay(1, 30);
+    expect(changes).not.toHaveBeenCalled();
+    events.onStatus('live');
+    expect(changes).toHaveBeenCalledTimes(1);
+    expect(seqs()).toEqual(range(1, 30));
+    expect(state()).toMatchObject({ status: 'live', liveSeq: null }); // nothing to animate yet
+    events.onBall(fakeBall(31), true);
+    expect(seqs()).toEqual(range(2, 31));
+    expect(state().liveSeq).toBe(31);
+  });
+
+  it('keeps the score on the page while it reconnects, also when it has to start fresh', () => {
+    const { events, replay, seqs, state } = open();
+    replay(1, 30);
+    events.onStatus('live');
+    events.onStatus('reconnecting');
+    expect(state().status).toBe('reconnecting');
+    events.onReset();
+    replay(5001, 5010);
+    events.onStatus('reconnecting'); // lost again in the middle of it
+    expect(seqs()).toEqual(range(1, 30));
+    replay(5011, 5030);
+    events.onStatus('live');
+    expect(seqs()).toEqual(range(5001, 5030));
+  });
+
+  it('does not animate the last ball again after a reconnect', () => {
+    const { events, replay, state } = open();
+    events.onStatus('live');
+    events.onBall(fakeBall(1), true);
+    events.onStatus('reconnecting');
+    replay(2, 3);
+    events.onStatus('live');
+    expect(state().liveSeq).toBeNull();
+  });
+
+  it('forgets the old balls when it starts fresh, also if there are only a few new ones', () => {
+    const { events, replay, seqs } = open();
+    replay(1, 30);
+    events.onStatus('live');
+    events.onReset();
+    replay(5001, 5003);
+    events.onStatus('live');
+    expect(seqs()).toEqual(range(5001, 5003));
+  });
+
+  it('keeps only the newest balls, so that a page can stay open all day', () => {
+    const { events, replay, seqs } = open();
+    replay(1, 900);
+    events.onStatus('live');
+    events.onBall(fakeBall(901), true);
+    expect(seqs()).toEqual(range(872, 901));
+  });
+});
+
+describe('the message after a lost connection', () => {
+  /** A page that has seen balls 1 to 10 and then lost its connection. */
+  function away() {
+    const page = open();
+    page.replay(1, 10);
+    page.events.onStatus('live');
+    page.events.onStatus('reconnecting');
+    return page;
+  }
+
+  it('says what was missed, and goes away after a while', () => {
+    const { events, state } = away();
+    events.onBall(fakeBall(11, { runsBat: 4 }), false);
+    events.onBall(fakeBall(12, { extraType: 'noball', extraRuns: 1, runsBat: 2 }), false);
+    events.onBall(fakeBall(13, { wicket: { kind: 'bowled', playerOut: 'A' } }), false);
+    expect(state().notice).toBeNull(); // not before everything is there
+    events.onStatus('live');
+    expect(state().notice).toBe("You're back. You missed 3 balls: 7 runs, 1 wicket.");
+    vi.advanceTimersByTime(4000);
+    expect(state().notice).not.toBeNull();
+    vi.advanceTimersByTime(3000);
+    expect(state().notice).toBeNull();
+  });
+
+  it('counts across several tries', () => {
+    const { events, replay, state } = away();
+    replay(11, 12, { runsBat: 1 });
+    events.onStatus('reconnecting');
+    replay(13, 13, { runsBat: 1 });
+    events.onStatus('live');
+    expect(state().notice).toBe("You're back. You missed 3 balls: 3 runs, 0 wickets.");
+  });
+
+  it('does not count the balls of the first visit, or of an earlier absence', () => {
+    const { events, replay, state } = open();
+    replay(1, 30);
+    events.onStatus('live');
+    expect(state().notice).toBeNull();
+    events.onBall(fakeBall(31, { runsBat: 6 }), true);
+    events.onStatus('reconnecting');
+    replay(32, 32, { runsBat: 1 });
+    events.onStatus('live');
+    expect(state().notice).toBe("You're back. You missed 1 ball: 1 run, 0 wickets.");
+    events.onStatus('reconnecting');
+    replay(33, 33);
+    events.onStatus('live');
+    expect(state().notice).toBe("You're back. You missed 1 ball: 0 runs, 0 wickets.");
+  });
+
+  it('says nothing if nothing was missed', () => {
+    const { events, state } = away();
+    events.onStatus('live');
+    expect(state().notice).toBeNull();
+  });
+
+  it('says so when the missed balls are gone, but only that time', () => {
+    const { events, replay, state } = away();
+    events.onReset();
+    replay(5001, 5030);
+    events.onStatus('live');
+    expect(state().notice).toBe("You were away a while. Here's the match now.");
+    events.onStatus('reconnecting');
+    replay(5031, 5031);
+    events.onStatus('live');
+    expect(state().notice).toBe("You're back. You missed 1 ball: 0 runs, 0 wickets.");
+  });
+
+  it('shows a second message for its full time', () => {
+    const { events, replay, state } = away();
+    replay(11, 11);
+    events.onStatus('live');
+    vi.advanceTimersByTime(5000);
+    events.onStatus('reconnecting');
+    replay(12, 13);
+    events.onStatus('live');
+    vi.advanceTimersByTime(5000); // the time of the first message is over
+    expect(state().notice).toMatch('You missed 2 balls');
+  });
+});
+
+describe('the teams', () => {
+  it('has them before the first ball, from the same question that starts the connection', async () => {
+    const { events, state, setServer, fetchMatch } = open();
+    setServer({ latestSeq: 87, title: 'A v B' });
+    expect(await events.newestSeq()).toBe(87);
+    expect(state().match).toMatchObject({ title: 'A v B' });
+    expect(fetchMatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again when another team comes in to bat, and only then', async () => {
+    const { events, state, setServer, fetchMatch } = open();
+    await events.newestSeq();
+    events.onStatus('live');
+    events.onBall(fakeBall(1), true);
+    events.onBall(fakeBall(2), true);
+    expect(fetchMatch).toHaveBeenCalledTimes(1);
+    setServer({ innings: 2 });
+    events.onBall(fakeBall(3, { innings: 2 }), true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMatch).toHaveBeenCalledTimes(2);
+    expect(state().match).toMatchObject({ innings: 2 });
+    events.onBall(fakeBall(4, { innings: 2 }), true);
+    expect(fetchMatch).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again with the next ball if that failed', async () => {
+    const { events, state, setServer, fetchMatch } = open();
+    await events.newestSeq();
+    events.onStatus('live');
+    fetchMatch.mockRejectedValueOnce(new Error('no network'));
+    events.onBall(fakeBall(1, { cycle: 2 }), true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state().match).toMatchObject({ cycle: 1 });
+    setServer({ cycle: 2 });
+    events.onBall(fakeBall(2, { cycle: 2 }), true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state().match).toMatchObject({ cycle: 2 });
+  });
+});

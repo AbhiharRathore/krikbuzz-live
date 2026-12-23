@@ -20,6 +20,10 @@ Any website may call `/api` from the browser (`Access-Control-Allow-Origin: *`).
       "title": "Konkan Comets v Malwa Meteors",
       "teamA": "Konkan Comets",
       "teamB": "Malwa Meteors",
+      "teams": [
+        { "name": "Konkan Comets", "shortName": "Comets", "color": "#e2452b" },
+        { "name": "Malwa Meteors", "shortName": "Meteors", "color": "#1f55e0" }
+      ],
       "cycle": 1,
       "latestSeq": 87,
       "innings": 1,
@@ -28,6 +32,7 @@ Any website may call `/api` from the browser (`Access-Control-Allow-Origin: *`).
         "runs": 132, "wickets": 4, "overs": "14.3", "legalBalls": 87,
         "runRate": 9.1, "target": null, "requiredRate": null
       },
+      "firstInnings": null,
       "predictionWindow": { "cycle": 1, "innings": 1, "over": 15 }
     }
   ]
@@ -36,6 +41,7 @@ Any website may call `/api` from the browser (`Access-Control-Allow-Origin: *`).
 
 - `predictionWindow` is the next over that has not started, the one a page should offer. Overs count from 0. During the last over of a match it is the first over of the next one, so `cycle` is one higher.
 - `battingTeam` is `null` until the first ball.
+- `firstInnings` is the final scoreboard of the first innings, in the same format as `scoreboard`. It is `null` until the second innings starts.
 
 ## GET /api/matches/:id/balls?since=&lt;seq&gt;
 
