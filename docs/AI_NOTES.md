@@ -344,3 +344,26 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain why the page may show a guess before the server has it
   - [ ] Agree with decision A48
 - **Trade-offs:** after signing up, the guess has to be tapped again; that comes with the chat. A guess made on a second device shows there at once, but on the first one only after a reload.
+
+## 23 Dec 2026 — 3.2 Chat on the server
+
+- **AI generated:** everything in `apps/server/src/chat/`, the word lists, and the tests, which were written first and failed first.
+- **How it works:**
+  - `routes.ts` checks in a fixed order: login, match, text, limit, words. Only then is the message stored.
+  - `rateLimiter.ts` does three things in one transaction, with a lock for each fan: forget attempts older than 10 s, count the rest, store this one.
+  - `moderation.ts` first undoes the disguise ("Sh1t!!" becomes "shit") and then looks for whole words from `blocklist.ts`.
+  - `repo.ts` stores the message and sends it to all servers in one transaction, so a message is never sent without being stored.
+- **Checked:**
+  - 66 tests: abuse in three languages and in disguise, innocent messages about cricket in English, Hindi and Hinglish, the names of all our players, the 6th message, 20 messages at the same moment, and fans on two servers.
+  - 26 mistakes made on purpose. Four were not caught by every run at first: three now have better tests, and the fourth showed a rule that did nothing, so it is gone.
+  - All 274,937 words of an English dictionary. Besides the listed words, only "rappe" and "rappee" are blocked.
+  - A busy chat on 0.1 CPU, like Render's free plan, with 50 people watching. With 100 messages at the same moment, or 20 a second for 10 s, nobody waited more than 2.3 s for a ball.
+- **What broke:**
+  - The first word list blocked "catch chut gaya" and other normal sentences about cricket in Hinglish.
+  - "Rapped on the pads" and "assess the pitch" were blocked, because a repeated letter made them look like bad words. I found this only when I checked the examples in these docs; then I tried the whole dictionary.
+  - The test for 20 messages at the same moment passed once without the lock, because the messages did not really overlap. Now it makes them overlap.
+- **To check by hand:**
+  - [ ] Read `blocklist.ts`. I know Hindi and Hinglish better than a list does
+  - [ ] Explain why the limit needs a lock, and why "class" passes
+  - [ ] Agree with decision A49
+- **Trade-offs:** a list never knows every insult; the AI check comes in a later task. On 0.1 CPU the server handles about 10 messages a second. 5 a second were answered in 18 ms each, but at 20 a second most waited about 10 s, and 5 of 200 got an error 500 because no database connection was free. Names chosen at sign-up are not checked yet.

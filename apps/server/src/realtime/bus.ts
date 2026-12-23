@@ -1,13 +1,19 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Ball, CrowdSplit, OverScored, PredictionWindow } from '@krikbuzz/shared/types';
+import type {
+  Ball,
+  ChatNews,
+  CrowdSplit,
+  OverScored,
+  PredictionWindow,
+} from '@krikbuzz/shared/types';
 import pg from 'pg';
 
-/** What happens in the transaction of a ball. */
-export type BusMessage = Ball | CrowdSplit | OverScored | PredictionWindow;
+/** A chat message, or what happens in the transaction of a ball. */
+export type BusMessage = Ball | ChatNews | CrowdSplit | OverScored | PredictionWindow;
 
-/** Carries every new ball to all servers, whichever of them bowled it. */
+/** Carries every new ball and chat message to all servers, whichever of them stored it. */
 export interface Bus {
-  /** Part of the transaction that stores the ball: it is announced if, and only if, it is stored. */
+  /** Part of the transaction that stores it: it is announced if, and only if, it is stored. */
   publish(client: pg.ClientBase, message: BusMessage): Promise<void>;
   /** Messages of one transaction arrive in the order they were published. */
   subscribe(listener: (message: BusMessage) => void): void;

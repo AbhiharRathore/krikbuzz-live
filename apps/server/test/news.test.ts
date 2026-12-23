@@ -5,6 +5,7 @@ import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
+import { addMessage } from '../src/chat/repo';
 import { migrate } from '../src/db/migrate';
 import { seed } from '../src/db/seed';
 import { type News, startNews } from '../src/predictions/news';
@@ -180,6 +181,13 @@ it('tells the result of an over with its seed, and then the new leaderboard', as
   const order = messages.map((m) => (m.type === 'ball' ? `ball ${m.over}` : m.type));
   expect(order.lastIndexOf('ball 0')).toBeLessThan(order.indexOf('over_scored'));
   expect(order.indexOf('over_scored')).toBeLessThan(order.indexOf('leaderboard'));
+});
+
+it('sends a chat message to the fans of all servers, as large as it can be', async () => {
+  const text = '🏏'.repeat(140); // 280 characters for JavaScript, and 560 bytes
+  const message = await addMessage(pool, servers[0]!.bus, 'demo', fans[0]!, text);
+  expect(message).toMatchObject({ text, user: { id: fans[0], name: 'Fan 1' } });
+  await both('chat', (m) => expect(m).toEqual([{ type: 'chat', message }]));
 });
 
 it('never sends a seed before its over is finished', async () => {

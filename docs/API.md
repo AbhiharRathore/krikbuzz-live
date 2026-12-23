@@ -87,7 +87,7 @@ The live feed. It needs no login, and every message is JSON. After connecting, a
 
 2. Every ball after `since`, oldest first, in the same format as above.
 3. One `{ "type": "replay_done", "lastSeq": 1042, "truncated": false }`. `truncated` has the same meaning as in `GET /balls`: some balls after `since` are gone, so forget the older ones you have.
-4. From then on, every new ball the moment it is bowled, and the news about predictions below.
+4. From then on, every new ball the moment it is bowled, and the news about predictions and the chat below.
 
 `seq` goes up by exactly 1 from ball to ball, also from step 2 to step 4. To reconnect without a gap or a repeat, connect again with the last `seq` you received as `since`.
 
@@ -115,6 +115,10 @@ These messages have no `seq` and are not repeated after a reconnect: ask `GET /l
 
 - `counts` is the number of votes for `0-5`, `6-10` and `11+`, such as `"12-30-7"`.
 - `commit` is the SHA-256 hash of the `seed`. With both and the `counts`, anybody can roll the over again and compare it with the balls: `verifyOver` in `packages/shared/src/roll.ts`.
+
+### Chat messages
+
+`{ "type": "chat", "message": {...} }` for every new message, in the format of `POST /chat` below. It goes to everybody, also to the fan who wrote it. Like the news about predictions it has no `seq` and is not repeated: after connecting, ask `GET /chat`.
 
 ## POST /api/matches/:id/predictions
 
@@ -165,6 +169,28 @@ The dice behind the overs of this match and the one before, and of the next one 
 | `finished` | can be checked | yes | yes |
 | `abandoned` | cut off by a new match | yes | `null` |
 | `not_played` | the innings ended before it | `null` | `null` |
+
+## POST /api/matches/:id/chat
+
+Needs a login. The body is `{ "text": "What a shot!" }`. The answer is a 201:
+
+```json
+{
+  "message": {
+    "id": 12, "user": { "id": 3, "name": "Asha" }, "text": "What a shot!",
+    "createdAt": 1766338200123
+  }
+}
+```
+
+- `text` has 1 to 280 characters. Spaces at both ends are removed first. An emoji counts as 2 or more.
+- A message with abuse is a 422 `message_blocked`. Nobody else sees it, and it is not stored.
+- A fan has 5 attempts in any 10 seconds, and blocked messages count too. The next one is a 429 `rate_limited` with `retryAfterMs`, the time after which there is room again.
+- Show `text` and `name` as plain text, never as HTML. They are stored as they were written.
+
+## GET /api/matches/:id/chat
+
+`{ "messages": [...] }` with the newest 50 messages, the oldest of them first, in the same format as above. It needs no login.
 
 ## POST /api/matches/:id/simulate
 

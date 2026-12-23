@@ -164,6 +164,18 @@ export interface OverScored extends OverId {
   counts: string;
 }
 
+export interface ChatMessage {
+  id: number;
+  user: { id: number; name: string };
+  text: string;
+  createdAt: number;
+}
+
+export interface ChatNews {
+  type: 'chat';
+  message: ChatMessage;
+}
+
 /** The first 20 places, after an over with votes. */
 export interface LeaderboardNews {
   type: 'leaderboard';

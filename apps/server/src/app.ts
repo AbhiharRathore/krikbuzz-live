@@ -2,6 +2,7 @@ import express from 'express';
 import type pg from 'pg';
 import { adminRoutes } from './admin/routes';
 import { authRoutes } from './auth/routes';
+import { chatRoutes } from './chat/routes';
 import { allowAnyOrigin } from './cors';
 import { errorHandler, notFound } from './errors';
 import { matchRoutes } from './matches/routes';
@@ -14,7 +15,7 @@ export interface AppDeps {
   jwtSecret: string;
   /** The newest balls of the demo match. */
   ring: RingBuffer;
-  /** Announces the balls an admin asks for. */
+  /** Announces chat messages, and the balls an admin asks for. */
   bus: Bus;
   /** The folder with the built website. Without it, only the API is served. */
   webDir?: string;
@@ -37,6 +38,7 @@ export function createApp(deps: AppDeps): express.Express {
   app.use('/api/auth', authRoutes(deps));
   app.use('/api/matches', matchRoutes(deps));
   app.use('/api/matches', predictionRoutes(deps));
+  app.use('/api/matches', chatRoutes(deps));
   app.use('/api/matches', adminRoutes(deps));
 
   app.use('/api', notFound);

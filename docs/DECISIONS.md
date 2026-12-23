@@ -117,3 +117,11 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - The votes of the others are hidden until the fan has picked.
   - The live ranking has 20 places. If all are taken, there may be more fans, so a page that shows the ranking asks for the full list.
   - The login is kept in the browser's local storage for the 7 days the token is valid. A script injected into the page could read it there. The page loads no scripts from elsewhere, and React shows names as text, never as HTML.
+- **A49. The chat (23 Dec).** Adds to decisions 12 to 14.
+  - The limit of 5 attempts counts messages that were posted or blocked. It does not count empty or too long ones, nor those that the limit itself refused; otherwise a fan who keeps tapping would never get back in.
+  - An attempt is stored before the words are checked, so a blocked message or a crash cannot give it back. Attempts are in the database, and a lock for each fan makes 20 messages at the same moment count as 20. This also holds while two servers run during a deploy.
+  - The blocklist has whole words and short phrases in English, Hinglish and Hindi. "Class" and "Scunthorpe" pass, because the bad word is only a part of them. "Rapped on the pads" passes too: `INNOCENT` in `blocklist.ts` has the words that only look like a bad word with a letter repeated.
+  - Some words are left out on purpose, because in this chat they are mostly innocent: "chakka" is a six, "catch chut gaya" is a dropped catch, and an innings has a "fag end". A real insult with such a word can pass.
+  - It sees through repeated letters, accents, "sh1t", "f**k", "f.u.c.k" and "f u c k". It does not see "fu ck", letters of other alphabets that look the same, or new insults. More rules for these would block more innocent words.
+  - Everybody can read the chat, and only fans with a login can write.
+  - Chat messages reach the other fans in the same way as the news about predictions (A45). A page that was away asks `GET /chat`.
