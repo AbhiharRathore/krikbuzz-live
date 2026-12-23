@@ -28,7 +28,7 @@ export function Ranking() {
       </ol>
       <p className="muted">
         {user ? `You are logged in as ${user.name}. ` : 'You are not logged in. '}
-        <button type="button" className="link" onClick={user ? fan.logOut : fan.openLogin}>
+        <button type="button" className="link" onClick={user ? fan.logOut : () => void fan.login()}>
           {user ? 'Log out' : 'Log in'}
         </button>
       </p>

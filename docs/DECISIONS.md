@@ -125,3 +125,10 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - It sees through repeated letters, accents, "sh1t", "f**k", "f.u.c.k" and "f u c k". It does not see "fu ck", letters of other alphabets that look the same, or new insults. More rules for these would block more innocent words.
   - Everybody can read the chat, and only fans with a login can write.
   - Chat messages reach the other fans in the same way as the news about predictions (A45). A page that was away asks `GET /chat`.
+- **A50. Login in the middle of something (23 Dec).**
+  - A visitor without a login can tap a guess or press "Send". The login opens, and afterwards the guess or the message goes on by itself. The same happens if an old login has expired. Closing the login stops it; a message then stays in the box.
+  - Signing up usually takes longer than an over. The guess is then for the over that is open after the login, with the same range, and the page says "That over has started. Your guess counts for over 18." If that over begins at the same moment, the page waits for the next one and tries once more.
+  - A message leaves the box only when the server has taken it. If it was refused, it stays there with the reason below the messages.
+  - The page asks for the chat only while somebody has it open. It keeps the newest 50 messages, as many as the server sends, so none can be missing in the middle after a lost connection.
+  - On a laptop, a chat message waits like the score until the bat has met the ball (A47), so "SIX!" is never there before the six.
+  - Names are checked with the same blocklist as the chat, at sign-up only. This is a 400, because the contract has no 422 there. A real name that is also an insult, such as "Lund", is refused too.

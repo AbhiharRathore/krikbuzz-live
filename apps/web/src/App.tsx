@@ -4,6 +4,7 @@ import { Notice } from './parts/Notice';
 import { Scoreboard } from './parts/Scoreboard';
 import { type Tab, Tabs } from './parts/Tabs';
 import { Login } from './sheets/Login';
+import { Chat } from './tabs/Chat';
 import { Match } from './tabs/Match';
 import { Ranking } from './tabs/Ranking';
 import { Scorecard } from './tabs/Scorecard';
@@ -11,7 +12,7 @@ import { Scorecard } from './tabs/Scorecard';
 const CONTENT: Record<Tab, ReactNode> = {
   match: <Match />,
   scorecard: <Scorecard />,
-  chat: <p>The chat opens soon.</p>,
+  chat: <Chat />,
   ask: <p>Soon you can ask anything about this match here.</p>,
   ranking: <Ranking />,
 };

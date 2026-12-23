@@ -1,5 +1,6 @@
 import type { Ball } from '@krikbuzz/shared/types';
 import { fetchMatch, type MatchInfo, openSocket } from './api';
+import { chat } from './chat';
 import { missedText } from './describe';
 import { fan } from './fan';
 import { followMatch, type Following, type FollowOptions, type News, type Status } from './socket';
@@ -26,7 +27,7 @@ interface StoreOptions {
   fetchMatch(): Promise<MatchInfo>;
   /** How long the ground needs until the bat meets the ball, in ms. 0 if it is not playing. */
   drawDelay(): number;
-  /** Everything about guesses and the ranking. */
+  /** Everything about guesses, the ranking and the chat. */
   onNews(news: News): void;
 }
 
@@ -121,7 +122,10 @@ const store = createStore({
   follow: (events) => followMatch({ connect: openSocket, ...events }),
   fetchMatch,
   drawDelay: () => drawDelay(),
-  onNews: fan.onNews,
+  onNews(news) {
+    fan.onNews(news);
+    chat.onNews(news);
+  },
 });
 
 /** The ground says how long the score has to wait for it. */

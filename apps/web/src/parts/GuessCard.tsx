@@ -6,7 +6,7 @@ import {
   latestResults,
   question,
   rangeLabel,
-  refusalText,
+  remarkText,
   resultText,
   sharesOf,
 } from '../live/guess';
@@ -22,7 +22,7 @@ export function GuessCard({ balls }: { balls: Ball[] }) {
   const open = useFan((state) => state.open);
   const guesses = useFan((state) => state.guesses);
   const split = useFan((state) => state.split);
-  const refusal = useFan((state) => state.refusal);
+  const remark = useFan((state) => state.remark);
   if (!open) return null;
 
   const latest = balls.at(-1)!;
@@ -54,7 +54,7 @@ export function GuessCard({ balls }: { balls: Ball[] }) {
       </div>
       <div className="result" role="status">
         <Result
-          problem={refusalText(refusal, open)}
+          problem={remarkText(remark, open)}
           results={latestResults(guesses, latest).map(resultText)}
         />
       </div>

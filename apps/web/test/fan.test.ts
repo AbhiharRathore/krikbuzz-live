@@ -57,7 +57,7 @@ describe('a guess', () => {
     await done;
     expect(api.sendGuess).toHaveBeenCalledWith('asha', pending(at(15), '6-10'));
     expect(state().guesses).toEqual([pending(at(15), '6-10')]);
-    expect(state().refusal).toBeNull();
+    expect(state().remark).toBeNull();
   });
 
   it('is undone if the over has just locked', async () => {
@@ -67,7 +67,7 @@ describe('a guess', () => {
     api.sendGuess.mockRejectedValueOnce(new ApiError('over_locked'));
     await fan.guess('11+');
     expect(state().guesses).toEqual([pending(at(15), '0-5')]);
-    expect(state().refusal).toEqual({ over: at(16), code: 'over_locked' });
+    expect(state().remark).toEqual({ over: at(16), code: 'over_locked' });
   });
 
   it('is undone without a network, and the message goes with the next try', async () => {
@@ -75,9 +75,9 @@ describe('a guess', () => {
     api.sendGuess.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await fan.guess('0-5');
     expect(state().guesses).toEqual([]);
-    expect(state().refusal?.code).toBe('failed');
+    expect(state().remark?.code).toBe('failed');
     const again = fan.guess('0-5');
-    expect(state().refusal).toBeNull();
+    expect(state().remark).toBeNull();
     await again;
   });
 
@@ -88,7 +88,7 @@ describe('a guess', () => {
     await fan.guess('0-5');
     await settle();
     expect(state().guesses).toEqual([pending(at(15), '11+')]);
-    expect(state().refusal?.code).toBe('already_predicted');
+    expect(state().remark?.code).toBe('already_predicted');
   });
 
   it('counts for the over the server says, if a new match has just begun', async () => {
@@ -96,21 +96,6 @@ describe('a guess', () => {
     api.sendGuess.mockImplementationOnce(async (_token, guess) => ({ ...guess, cycle: 2 }));
     await fan.guess('0-5');
     expect(state().guesses).toEqual([pending(at(15, 1, 2), '0-5')]);
-  });
-
-  it('asks for a login first', async () => {
-    const { fan, state } = await open(null);
-    await fan.guess('0-5');
-    expect(state()).toMatchObject({ guesses: [], isLoginOpen: true });
-    expect(api.sendGuess).not.toHaveBeenCalled();
-  });
-
-  it('asks for a new login if the old one has expired', async () => {
-    const { fan, state } = await open();
-    api.sendGuess.mockRejectedValueOnce(new ApiError('unauthorized'));
-    await fan.guess('0-5');
-    expect(state()).toMatchObject({ session: null, guesses: [], isLoginOpen: true });
-    expect(saved).toBeNull();
   });
 
   it('is not shown to the next person if the fan logs out while it is sent', async () => {
@@ -131,6 +116,105 @@ describe('a guess', () => {
     expect(state().guesses).toEqual([
       { ...pending(at(15), '6-10'), status: 'scored', actualRuns: 4, points },
     ]);
+  });
+});
+
+describe('a guess that needs a login first', () => {
+  const FORM = { name: 'Asha', email: 'a@example.com', password: 'secret' };
+
+  it('is saved after the login, without another tap', async () => {
+    const { fan, state } = await open(null);
+    const done = fan.guess('6-10');
+    await settle();
+    expect(state()).toMatchObject({ guesses: [], isLoginOpen: true });
+    expect(api.sendGuess).not.toHaveBeenCalled();
+    await fan.enter(FORM);
+    await done;
+    expect(api.sendGuess).toHaveBeenCalledWith('asha', pending(at(15), '6-10'));
+    expect(state()).toMatchObject({ isLoginOpen: false, remark: null });
+    expect(state().guesses).toEqual([pending(at(15), '6-10')]);
+  });
+
+  it('is for the over that is open by then, and the page says so', async () => {
+    const { fan, state, window } = await open(null);
+    const done = fan.guess('6-10');
+    window(at(16));
+    window(at(17));
+    await fan.enter(FORM);
+    await done;
+    expect(state().guesses).toEqual([pending(at(17), '6-10')]);
+    expect(state().remark).toMatchObject({ over: at(17), code: 'moved' });
+  });
+
+  it('is for the next over if that one begins at the same moment', async () => {
+    const { fan, state, window } = await open(null);
+    const done = fan.guess('6-10');
+    window(at(17));
+    api.sendGuess.mockRejectedValueOnce(new ApiError('over_locked'));
+    await fan.enter(FORM);
+    await settle();
+    expect(state().guesses).toEqual([]);
+    window(at(18));
+    await done;
+    expect(state().guesses).toEqual([pending(at(18), '6-10')]);
+    expect(state().remark).toMatchObject({ over: at(18), code: 'moved' });
+  });
+
+  it('does not wait for yet another over if the refusal comes late', async () => {
+    const { fan, state, window } = await open(null);
+    const done = fan.guess('6-10');
+    api.sendGuess.mockImplementationOnce(async () => {
+      window(at(16));
+      throw new ApiError('over_locked');
+    });
+    await fan.enter(FORM);
+    await done;
+    expect(state().guesses).toEqual([pending(at(16), '6-10')]);
+  });
+
+  it('is still there after a wrong password', async () => {
+    const { fan, state } = await open(null);
+    const done = fan.guess('0-5');
+    api.signUp.mockRejectedValueOnce(new ApiError('email_taken'));
+    await expect(fan.enter(FORM)).rejects.toThrow('email_taken');
+    await fan.enter(FORM);
+    await done;
+    expect(state().guesses).toEqual([pending(at(15), '0-5')]);
+  });
+
+  it('is forgotten if the visitor closes the login', async () => {
+    const { fan, state } = await open(null);
+    const done = fan.guess('0-5');
+    fan.closeLogin();
+    await done;
+    void fan.login();
+    await fan.enter(FORM);
+    await settle();
+    expect(state()).toMatchObject({ session: ASHA, guesses: [] });
+    expect(api.sendGuess).not.toHaveBeenCalled();
+  });
+
+  it('is not lost if the old login has expired', async () => {
+    const { fan, state } = await open();
+    api.sendGuess.mockRejectedValueOnce(new ApiError('unauthorized'));
+    const done = fan.guess('0-5');
+    await settle();
+    expect(state()).toMatchObject({ session: null, guesses: [], isLoginOpen: true });
+    expect(saved).toBeNull();
+    await fan.enter(FORM);
+    await done;
+    expect(state().guesses).toEqual([pending(at(15), '0-5')]);
+  });
+
+  it('gives way to the guess this fan has already made', async () => {
+    const { fan, state } = await open(null);
+    const done = fan.guess('0-5');
+    onServer = [pending(at(15), '11+')];
+    api.sendGuess.mockRejectedValueOnce(new ApiError('already_predicted'));
+    await fan.enter(FORM);
+    await done;
+    expect(state().guesses).toEqual([pending(at(15), '11+')]);
+    expect(state().remark?.code).toBe('already_predicted');
   });
 });
 
@@ -188,7 +272,7 @@ describe('the guesses the server has', () => {
 describe('logging in and out', () => {
   it('remembers the login and gets the guesses of this fan', async () => {
     const { fan, state } = await open(null);
-    fan.openLogin();
+    void fan.login();
     onServer = [pending(at(15), '0-5')];
     await fan.enter({ email: 'a@example.com', password: 'secret' });
     await settle();
@@ -206,7 +290,7 @@ describe('logging in and out', () => {
 
   it('stays open if the login fails', async () => {
     const { fan, state } = await open(null);
-    fan.openLogin();
+    void fan.login();
     api.logIn.mockRejectedValueOnce(new ApiError('bad_credentials'));
     await expect(fan.enter({ email: 'a', password: 'b' })).rejects.toThrow('bad_credentials');
     expect(state()).toMatchObject({ session: null, isLoginOpen: true });

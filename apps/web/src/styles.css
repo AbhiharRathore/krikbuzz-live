@@ -411,6 +411,62 @@ button:disabled {
   font-weight: 700;
 }
 
+/* The messages scroll, and the box to write stays below them. */
+.on-chat .content {
+  display: flex;
+  flex-direction: column;
+  padding: 0 18px 10px;
+}
+/* Turned around, a list starts at its end and stays there when a message is added. */
+.log {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  overflow-y: auto;
+  margin: 0 -18px;
+  padding: 16px 18px;
+}
+.log ol {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+}
+.log li {
+  overflow: hidden; /* some letters can be stacked up to the sky */
+  max-width: 84%;
+  padding: 9px 13px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.log .me {
+  justify-self: end;
+  border-radius: 12px 12px 3px;
+  background: var(--action);
+  color: #fff;
+}
+.log b {
+  display: block;
+  font-size: 0.875rem;
+}
+.write {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+}
+.write .problem {
+  grid-column: 1 / -1;
+  min-height: 0;
+  margin: 0 0 8px;
+}
+.write input,
+.write button {
+  margin: 0;
+}
+.write button {
+  padding: 0 20px;
+}
+
 dialog {
   width: min(560px, 100%);
   max-width: none;
@@ -457,7 +513,7 @@ input {
   color: #fff;
   font-weight: 700;
 }
-.primary:disabled {
+.primary:is(:disabled, [aria-disabled='true']) {
   opacity: 0.6;
 }
 

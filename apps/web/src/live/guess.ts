@@ -6,8 +6,8 @@ import { count } from './describe';
 
 export type Guess = OverId & Pick<Prediction, 'bucket' | 'status' | 'actualRuns' | 'points'>;
 
-/** A guess the server did not take, and why. */
-export interface Refusal {
+/** What the page says about a guess: why the server did not take it, or that it has moved. */
+export interface Remark {
   over: OverId;
   code: string;
 }
@@ -75,10 +75,14 @@ export function resultText({ over, bucket, status, actualRuns, points }: Guess) 
 }
 
 /** Null once it no longer matters. */
-export function refusalText(refusal: Refusal | null, open: OverId): string | null {
-  if (!refusal) return null;
-  const { over, code } = refusal;
+export function remarkText(remark: Remark | null, open: OverId): string | null {
+  if (!remark) return null;
+  const { over, code } = remark;
   const isStillOpen = isSameOver(over, open);
+  if (code === 'moved') {
+    const counts = `Your guess counts for ${overName(over, open)}.`;
+    return isStillOpen ? `That over has started. ${counts}` : null;
+  }
   if (code !== 'over_locked') return isStillOpen ? sentenceFor(code) : null;
   const locked = `Over ${over.over + 1} just locked.`;
   if (isStillOpen) return locked; // the news about the next one is on its way

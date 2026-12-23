@@ -6,6 +6,10 @@ If a request has several problems, the first of these decides the answer: no val
 
 Any website may call `/api` from the browser (`Access-Control-Allow-Origin: *`). That is safe because logins travel in the `Authorization` header, never in cookies.
 
+## POST /api/auth/signup
+
+The body is `{ "email": "asha@example.com", "password": "secret-pass", "name": "Asha" }`. The password has 6 to 72 bytes and the name 1 to 50 characters. Everybody can read the name in the chat and the ranking, so a name with abuse in it is a 400 `name_blocked`. All other mistakes in the form are a 400 `invalid_request`.
+
 ## GET /api/time
 
 `{ "now": 1766338200123 }`: the server's clock in milliseconds, the same one that makes `serverTs`. The clock of a phone or laptop is often wrong by a second or more, so compare with this one before saying how old a ball is.

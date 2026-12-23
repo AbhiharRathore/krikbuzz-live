@@ -2,7 +2,7 @@ import { pointsFor } from '@krikbuzz/shared/buckets';
 import type { Bucket, CrowdSplit, LeaderboardEntry, OverId } from '@krikbuzz/shared/types';
 import * as server from './api';
 import type { LoginForm, Session } from './api';
-import { type Guess, isSameOver, mergeGuesses, type Refusal } from './guess';
+import { type Guess, isSameOver, mergeGuesses, type Remark } from './guess';
 import type { News } from './socket';
 import { createState, useStore } from './state';
 
@@ -19,7 +19,7 @@ export interface FanState {
   split: CrowdSplit | null;
   /** The newest over first. */
   guesses: Guess[];
-  refusal: Refusal | null;
+  remark: Remark | null;
   ranking: LeaderboardEntry[] | null;
 }
 
@@ -30,12 +30,14 @@ interface FanOptions {
 }
 
 export function createFan({ api, memory }: FanOptions) {
-  const nothing = { guesses: [], refusal: null };
+  const nothing = { guesses: [], remark: null };
   const { getState, update, subscribe } = createState<FanState>({
     ...{ session: memory.load(), isLoginOpen: false, ...nothing },
     ...{ open: null, split: null, ranking: null },
   });
   let isRankingWatched = false;
+  /** Tells whoever waits for the login how it ended. */
+  let loginEnds: (session: Session | null) => void = () => {};
 
   function onNews(news: News): void {
     const { open, guesses } = getState();
@@ -81,25 +83,72 @@ export function createFan({ api, memory }: FanOptions) {
     update({ guesses: mergeGuesses(getState().guesses, loaded) });
   }
 
-  /** Shows the guess at once, and takes it back if the server says no. */
+  /** Guesses the open over. Without a login, that comes first, and then the guess goes on. */
   async function guess(bucket: Bucket): Promise<void> {
-    const { open, session } = getState();
-    if (!open) return;
-    if (!session) return openLogin();
-    const pick: Guess = { ...open, bucket, status: 'pending', actualRuns: null, points: null };
-    update({ guesses: mergeGuesses(getState().guesses, [pick]), refusal: null });
-    const saved = await api.sendGuess(session.token, pick).catch(server.codeOf);
-    if (getState().session !== session) return;
-    const others = getState().guesses.filter((other) => other !== pick);
-    if (typeof saved !== 'string') return update({ guesses: mergeGuesses(others, [saved]) });
-    if (saved === 'unauthorized') logOut();
-    else update({ guesses: others });
-    update({ refusal: { over: open, code: saved } });
-    if (saved === 'unauthorized') openLogin();
-    if (saved === 'already_predicted') await loadGuesses();
+    const { open: tapped, session } = getState();
+    if (!tapped) return;
+    if (session && (await send(session, bucket)) !== 'unauthorized') return;
+
+    // A login takes longer than most overs, so the guess is for the one that is open by then.
+    const fresh = await login();
+    if (!fresh) return;
+    const over = getState().open!;
+    let saved = await send(fresh, bucket);
+    if (saved === 'over_locked') {
+      await endOf(over); // it has begun at this very moment
+      saved = await send(fresh, bucket);
+    }
+    if (typeof saved === 'string' || isSameOver(saved, tapped)) return;
+    update({ remark: { over: saved, code: 'moved' } });
   }
 
-  const openLogin = () => update({ isLoginOpen: true });
+  /**
+   * Shows the guess at once, and takes it back if the server says no. Returns the guess, or the
+   * reason why there is none.
+   */
+  async function send(session: Session, bucket: Bucket): Promise<Guess | string> {
+    const open = getState().open!;
+    const pick: Guess = { ...open, bucket, status: 'pending', actualRuns: null, points: null };
+    update({ guesses: mergeGuesses(getState().guesses, [pick]), remark: null });
+    const saved = await api.sendGuess(session.token, pick).catch(server.codeOf);
+    if (getState().session !== session) return 'logged out';
+    const others = getState().guesses.filter((other) => other !== pick);
+    if (typeof saved !== 'string') {
+      update({ guesses: mergeGuesses(others, [saved]) });
+      return saved;
+    }
+    if (saved === 'unauthorized') logOut();
+    else update({ guesses: others, remark: { over: open, code: saved } });
+    if (saved === 'already_predicted') await loadGuesses();
+    return saved;
+  }
+
+  /** Waits until this over can no longer be guessed, and the next one can. */
+  function endOf(over: OverId): Promise<void> {
+    return new Promise((resolve) => {
+      const stop = subscribe(check);
+      function check(): void {
+        if (isSameOver(getState().open!, over)) return;
+        stop();
+        resolve();
+      }
+      check();
+    });
+  }
+
+  /**
+   * Opens the login and waits for it, so that whatever needed it can simply go on. Null if the
+   * visitor closes it.
+   */
+  function login(): Promise<Session | null> {
+    update({ isLoginOpen: true });
+    return new Promise((resolve) => (loginEnds = resolve));
+  }
+
+  function closeLogin(): void {
+    update({ isLoginOpen: false });
+    loginEnds(null);
+  }
 
   /** Signs up if the form has a name, and logs in otherwise. Throws if the server says no. */
   async function enter(form: LoginForm): Promise<void> {
@@ -107,6 +156,7 @@ export function createFan({ api, memory }: FanOptions) {
     memory.save(session);
     update({ session, isLoginOpen: false, ...nothing });
     void loadGuesses();
+    loginEnds(session);
   }
 
   function logOut(): void {
@@ -121,8 +171,7 @@ export function createFan({ api, memory }: FanOptions) {
   }
 
   return {
-    ...{ getState, subscribe, onNews, guess, enter, logOut, openLogin },
-    closeLogin: () => update({ isLoginOpen: false }),
+    ...{ getState, subscribe, onNews, guess, login, closeLogin, enter, logOut },
     /** Keeps the ranking up to date until the function it returns is called. */
     watchRanking() {
       isRankingWatched = true;
@@ -151,5 +200,6 @@ const memory: FanOptions['memory'] = {
   },
 };
 
+export type Fan = ReturnType<typeof createFan>;
 export const fan = createFan({ api: server, memory });
 export const useFan = <T>(pick: (state: FanState) => T): T => useStore(fan, pick);

@@ -2,6 +2,7 @@ import { json, Router } from 'express';
 import type pg from 'pg';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
+import { isAbusive } from '../chat/moderation';
 import { HttpError, parseBody } from '../errors';
 import { checkPassword, hashPassword } from './passwords';
 import { type Role, signToken } from './tokens';
@@ -42,6 +43,9 @@ export function authRoutes({ pool, jwtSecret }: AppDeps): Router {
 
   router.post('/signup', async (req, res) => {
     const body = parseBody(signupSchema, req.body);
+    if (isAbusive(body.name)) {
+      throw new HttpError(400, 'name_blocked', 'Please choose another name');
+    }
     const user = await createUser(pool, body.email, await hashPassword(body.password), body.name);
     res.status(201).json(session(user));
   });

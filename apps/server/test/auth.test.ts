@@ -60,6 +60,20 @@ describe('POST /api/auth/signup', () => {
     expect(res.body).toEqual(errorBody('email_taken'));
   });
 
+  it('returns 400 for an abusive name, because everybody can read it', async () => {
+    const res = await request(app)
+      .post('/api/auth/signup')
+      .send({ ...asha, name: 'Sh1t Head' });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'name_blocked', message: expect.any(String) });
+    // Other mistakes in the form still come first, and the email is still free.
+    const both = { ...asha, name: 'fuck', password: '1' };
+    expect((await request(app).post('/api/auth/signup').send(both)).body.error).toBe(
+      'invalid_request',
+    );
+    expect((await request(app).post('/api/auth/signup').send(asha)).status).toBe(201);
+  });
+
   it('creates one account when the same email signs up twice at once', async () => {
     const results = await Promise.all([signup(asha), signup(asha)]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);

@@ -8,7 +8,7 @@ export function Login() {
   const isOpen = useFan((state) => state.isLoginOpen);
   const [isNew, setIsNew] = useState(true);
   return (
-    <Sheet title={isNew ? 'Sign up to guess' : 'Log in'} isOpen={isOpen} onClose={fan.closeLogin}>
+    <Sheet title={isNew ? 'Sign up to join in' : 'Log in'} isOpen={isOpen} onClose={fan.closeLogin}>
       <Form key={String(isNew)} isNew={isNew} />
       <button type="button" className="link" onClick={() => setIsNew(!isNew)}>
         {isNew ? 'I already have an account' : 'I am new here'}
@@ -39,7 +39,7 @@ function Form({ isNew }: { isNew: boolean }) {
     <form onSubmit={submit}>
       {isNew && (
         <label>
-          Your name, for the ranking
+          Your name, for the ranking and the chat
           <input name="name" required maxLength={50} autoComplete="nickname" />
         </label>
       )}

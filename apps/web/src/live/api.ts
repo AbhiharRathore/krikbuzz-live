@@ -1,4 +1,4 @@
-import type { LeaderboardEntry, Scoreboard } from '@krikbuzz/shared/types';
+import type { ChatMessage, LeaderboardEntry, Scoreboard } from '@krikbuzz/shared/types';
 import type { Guess } from './guess';
 import type { ConnectionEvents } from './socket';
 
@@ -45,12 +45,21 @@ export interface LoginForm {
 }
 
 /** The server said no. `message` is the code, such as "over_locked". */
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(
+    code: string,
+    /** After "rate_limited": how long to wait. */
+    readonly retryAfterMs = 0,
+  ) {
+    super(code);
+  }
+}
 
 const SENTENCES: Record<string, string> = {
   already_predicted: 'You have already guessed this over.',
   unauthorized: 'Please log in again.',
   bad_credentials: 'Wrong email or password.',
+  name_blocked: 'Please choose another name. Everyone sees it.',
   email_taken: 'This email already has an account. Log in instead.',
   invalid_request: 'Please check what you typed. The password needs 6 to 72 characters.',
 };
@@ -66,7 +75,7 @@ async function ask<T>(path: string, token?: string, body?: object): Promise<T> {
   const init = body && { method: 'POST', body: JSON.stringify(body) };
   const res = await fetch(`/api/${path}`, { ...init, headers });
   const answer = await res.json();
-  if (!res.ok) throw new ApiError(answer.error);
+  if (!res.ok) throw new ApiError(answer.error, answer.retryAfterMs);
   return answer as T;
 }
 
@@ -87,6 +96,14 @@ export async function sendGuess(token: string, guess: Guess): Promise<Guess> {
 
 export async function fetchRanking(): Promise<LeaderboardEntry[]> {
   return (await ask<{ leaderboard: LeaderboardEntry[] }>(`${MATCH}/leaderboard`)).leaderboard;
+}
+
+export async function fetchMessages(): Promise<ChatMessage[]> {
+  return (await ask<{ messages: ChatMessage[] }>(`${MATCH}/chat`)).messages;
+}
+
+export async function sendMessage(token: string, text: string): Promise<ChatMessage> {
+  return (await ask<{ message: ChatMessage }>(`${MATCH}/chat`, token, { text })).message;
 }
 
 export async function fetchMatch(): Promise<MatchInfo> {

@@ -367,3 +367,24 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain why the limit needs a lock, and why "class" passes
   - [ ] Agree with decision A49
 - **Trade-offs:** a list never knows every insult; the AI check comes in a later task. On 0.1 CPU the server handles about 10 messages a second. 5 a second were answered in 18 ms each, but at 20 a second most waited about 10 s, and 5 of 200 got an error 500 because no database connection was free. Names chosen at sign-up are not checked yet.
+
+## 23 Dec 2026 — F4 Chat and login on the page
+
+- **AI generated:** the chat tab, `chat.ts`, the login that carries on, the check of names at sign-up, and the tests, which were written first and failed first.
+- **How it works:**
+  - `fan.login()` opens the pop-up and returns a promise. It ends with the login, or with `null` if the visitor closes the pop-up. So the code for a guess or a message just waits for it and then goes on.
+  - `chat.ts` has the messages, what is in the box, and why the last message was refused. The box is emptied only when the server has taken the message.
+  - The list of messages is turned around with CSS (`column-reverse`). So it starts at the newest message and stays there, and somebody who reads older ones is not moved.
+- **Checked:**
+  - In two Chrome browsers at once: a visitor taps "Steady over", signs up while the over begins, and the guess is on the server for the next one without another tap. A message written before the sign-up goes out by itself too.
+  - Abuse, a sixth message, a closed login, an expired login, a reload, an abusive name, Hindi, an emoji and a long link.
+  - On 360×640, 390×844 and 1280×800, and on 390×508, the room that a keyboard leaves.
+  - 31 mistakes made on purpose in the new code; all are caught by a test.
+- **What broke:**
+  - The whole page went blank after a fan's first own message. New versions of Chrome return a promise from `scrollTo()`, and my effect handed it to React, which took it for a clean-up function. The tests did not see it, because they do not draw the page; the real browser did.
+- **To check by hand:**
+  - [ ] On my phone, logged out: tap a guess, sign up, and see that it is saved
+  - [ ] Chat between my phone and my laptop, and see that the keyboard does not hide the box
+  - [ ] Explain how the guess goes on after the login
+  - [ ] Agree with decision A50
+- **Trade-offs:** no test draws the page, so mistakes in the components are only found in a browser. Old messages show no time. Not tried on a real phone. On an iPhone the keyboard probably moves the page up instead of making it smaller, so the score may scroll out while typing.

@@ -1,5 +1,6 @@
 import type {
   Ball,
+  ChatNews,
   CrowdSplit,
   Hello,
   LeaderboardNews,
@@ -21,7 +22,7 @@ const TOO_OLD_MS = 30 * 60_000;
 export type Status = 'connecting' | 'live' | 'reconnecting';
 
 /** Everything that is not a ball. None of it is repeated after a lost connection. */
-export type News = Hello | PredictionWindow | CrowdSplit | OverScored | LeaderboardNews;
+export type News = Hello | PredictionWindow | CrowdSplit | OverScored | LeaderboardNews | ChatNews;
 
 export interface ConnectionEvents {
   message(text: string): void;

@@ -4,7 +4,7 @@ import {
   type Guess,
   latestResults,
   question,
-  refusalText,
+  remarkText,
   resultText,
   sharesOf,
   standing,
@@ -82,22 +82,25 @@ describe('the result of a guess', () => {
 
 describe('a guess that was refused', () => {
   it('says which over is open instead, as soon as the page knows', () => {
-    const refusal = { over: at(15), code: 'over_locked' };
-    expect(refusalText(refusal, at(15))).toBe('Over 16 just locked.');
-    expect(refusalText(refusal, at(16))).toBe('Over 16 just locked. Over 17 is open.');
-    expect(refusalText(refusal, at(17))).toBeNull(); // old news
-    expect(refusalText({ ...refusal, over: at(19) }, at(0, 2))).toBe(
+    const remark = { over: at(15), code: 'over_locked' };
+    expect(remarkText(remark, at(15))).toBe('Over 16 just locked.');
+    expect(remarkText(remark, at(16))).toBe('Over 16 just locked. Over 17 is open.');
+    expect(remarkText(remark, at(17))).toBeNull(); // old news
+    expect(remarkText({ ...remark, over: at(19) }, at(0, 2))).toBe(
       'Over 20 just locked. Over 1 of the chase is open.',
     );
   });
 
   it('says what else went wrong, but only while that over is open', () => {
     const again = { over: at(15), code: 'already_predicted' };
-    expect(refusalText(again, at(15))).toBe('You have already guessed this over.');
-    expect(refusalText(again, at(16))).toBeNull();
+    expect(remarkText(again, at(15))).toBe('You have already guessed this over.');
+    expect(remarkText(again, at(16))).toBeNull();
     const failed = { over: at(15), code: 'failed' };
-    expect(refusalText(failed, at(15))).toBe("That didn't work. Please try again.");
-    expect(refusalText(null, at(15))).toBeNull();
+    expect(remarkText(failed, at(15))).toBe("That didn't work. Please try again.");
+    expect(remarkText(null, at(15))).toBeNull();
+    const moved = { over: at(17), code: 'moved' };
+    expect(remarkText(moved, at(17))).toBe('That over has started. Your guess counts for over 18.');
+    expect(remarkText(moved, at(18))).toBeNull();
   });
 });
 
