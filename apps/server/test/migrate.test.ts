@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { migrate } from '../src/db/migrate';
 import { createTestDb } from './testDb';
 
-const ALL_FILES = ['001_init.sql', '002_rolls_limits_push.sql'];
+const ALL_FILES = ['001_init.sql', '002_rolls_limits_push.sql', '003_admin_controls.sql'];
 
 let pool: pg.Pool;
 let drop: () => Promise<void>;
@@ -65,7 +65,7 @@ it('upgrades a database with a match in progress without touching the match', as
      VALUES ('demo', 'A v B', 'A', 'B', 3, 1042, '{"over": 14}')`,
   );
 
-  expect(await migrate(pool)).toEqual(['002_rolls_limits_push.sql']);
+  expect(await migrate(pool)).toEqual(ALL_FILES.slice(1));
   const { rows } = await pool.query(
     'SELECT cycle, last_seq, state, interval_ms, next_ball_at FROM matches',
   );

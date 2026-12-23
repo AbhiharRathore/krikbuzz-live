@@ -3,6 +3,7 @@ import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import { withTransaction } from '../db/pool';
 import { deleteOldBalls, lockDueMatch, msUntilNextBall, saveBall } from '../matches/repo';
+import { voidOldPredictions } from '../predictions/repo';
 import type { Bus } from '../realtime/bus';
 import {
   continueMatch,
@@ -22,19 +23,26 @@ const RETRY_AFTER_ERROR_MS = 1000;
  * match row lets one of them through. Returns null if there was nothing to do.
  */
 export async function tick(pool: pg.Pool, bus: Bus, matchId: string): Promise<Ball | null> {
-  return withTransaction(pool, async (client) => {
-    const match = await lockDueMatch(client, matchId);
-    if (!match) return null;
-    // Without a state this is the very first ball, or an older version saved the match in a
-    // format we cannot continue. Then a new match starts.
-    const saved = match.state ?? newMatch(match.lastSeq === 0 ? match.cycle : match.cycle + 1);
-    const ready = saved.planned.length > 0 ? saved : await planNextOver(client, matchId, saved);
-    const next = nextDelivery(ready);
-    if (next.state.planned.length === 0) await revealRoll(client, matchId, next.ball);
-    const ball = await saveBall(client, matchId, match.lastSeq + 1, next.ball, next.state);
-    await bus.publish(client, ball);
-    return ball;
-  });
+  return withTransaction(pool, (client) => bowlIfDue(client, bus, matchId));
+}
+
+/** The same, as a part of the caller's transaction. */
+export async function bowlIfDue(
+  client: pg.ClientBase,
+  bus: Bus,
+  matchId: string,
+): Promise<Ball | null> {
+  const match = await lockDueMatch(client, matchId);
+  if (!match) return null;
+  // Without a state this is the very first ball, or an older version saved the match in a
+  // format we cannot continue. Then a new match starts.
+  const saved = match.state ?? newMatch(match.lastSeq === 0 ? match.cycle : match.cycle + 1);
+  const ready = saved.planned.length > 0 ? saved : await planNextOver(client, matchId, saved);
+  const next = nextDelivery(ready);
+  if (next.state.planned.length === 0) await revealRoll(client, matchId, next.ball);
+  const ball = await saveBall(client, matchId, match.lastSeq + 1, next.ball, next.state);
+  await bus.publish(client, ball);
+  return ball;
 }
 
 async function planNextOver(
@@ -47,6 +55,7 @@ async function planNextOver(
   if (innings === 1 && legalBalls === 0) {
     await createRolls(client, matchId, state.cycle);
     await deleteOldBalls(client, matchId);
+    await voidOldPredictions(client, matchId, state.cycle);
   }
   const over = { cycle: state.cycle, innings, over: overOf(state.innings) };
   return { ...state, planned: toDeliveries(state, await rollWithVotes(client, matchId, over)) };

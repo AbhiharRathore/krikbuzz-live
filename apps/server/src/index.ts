@@ -20,7 +20,9 @@ async function main(): Promise<void> {
   const feed = await startFeed(pool, bus, MATCH_ID, hub.sendBall);
 
   // The port opens only now, so no visitor ever reaches a server without its balls.
-  const server = createServer(createApp({ pool, jwtSecret: config.jwtSecret, ring: feed.ring }));
+  const server = createServer(
+    createApp({ pool, jwtSecret: config.jwtSecret, ring: feed.ring, bus }),
+  );
   server.on('error', fail);
   acceptWebSockets(server, { matchId: MATCH_ID, ring: feed.ring, hub });
   await new Promise<void>((resolve) => server.listen(config.port, resolve));

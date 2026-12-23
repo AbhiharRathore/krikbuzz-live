@@ -5,6 +5,8 @@ import type { MatchState, SimulatedBall } from '../simulator/engine';
 /** How many balls are kept and sent, about 67 minutes. */
 export const HISTORY_BALLS = 2000;
 
+const NORMAL_INTERVAL_MS = 2000;
+
 export interface LockedMatch {
   lastSeq: number;
   cycle: number;
@@ -60,11 +62,12 @@ export async function saveBall(
   // After a long stop it starts again from now, so there is no burst of balls to catch up.
   await client.query(
     `UPDATE matches SET last_seq = $2, cycle = $3, cur_innings = $4, cur_over = $5, state = $6,
+       interval_ms = CASE WHEN speed_until <= now() THEN $7 ELSE interval_ms END,
        next_ball_at = interval_ms * interval '1 ms' +
          CASE WHEN next_ball_at < now() - interval_ms * interval '1 ms' THEN now()
               ELSE next_ball_at END
      WHERE id = $1`,
-    [matchId, seq, ball.cycle, ball.innings, ball.over, state],
+    [matchId, seq, ball.cycle, ball.innings, ball.over, state, NORMAL_INTERVAL_MS],
   );
   await client.query(
     `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, batter, non_striker,

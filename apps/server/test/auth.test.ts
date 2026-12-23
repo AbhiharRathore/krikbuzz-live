@@ -7,7 +7,7 @@ import { createApp } from '../src/app';
 import { migrate } from '../src/db/migrate';
 import { seed } from '../src/db/seed';
 import { RingBuffer } from '../src/realtime/ringBuffer';
-import { createTestDb } from './testDb';
+import { createTestDb, noBus } from './testDb';
 
 const SECRET = 'test-secret-that-is-32-characters';
 const asha = { email: 'asha@example.com', password: 'secret-pass', name: 'Asha' };
@@ -20,7 +20,7 @@ let drop: () => Promise<void>;
 beforeAll(async () => {
   ({ pool, drop } = await createTestDb());
   await migrate(pool);
-  app = createApp({ pool, jwtSecret: SECRET, ring: new RingBuffer() });
+  app = createApp({ pool, jwtSecret: SECRET, ring: new RingBuffer(), bus: noBus });
 });
 afterAll(() => drop());
 beforeEach(async () => {
@@ -147,10 +147,12 @@ describe('roles, on POST /simulate', () => {
     expect(res.body).toEqual(errorBody('forbidden'));
   });
 
-  it('lets the seeded admin through to the stub (501 until task 2.2)', async () => {
+  it('lets the seeded admin bowl a ball', async () => {
     const { token, user } = (await login({ email: admin.adminEmail, password: 'admin-pass' })).body;
     expect(user.role).toBe('admin');
-    expect((await simulate(`Bearer ${token}`)).status).toBe(501);
+    const res = await simulate(`Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.ball.seq).toBe(1);
   });
 
   it('checks the login, then the role, then the match, then the body', async () => {

@@ -91,3 +91,18 @@ The live feed. It needs no login, and every message is JSON. After connecting, a
   | 1012 | the server is restarting | reconnect with your last `seq` |
 
 - The connection is also dropped, without a code, if a client does not answer two pings in a row (25 s apart), falls more than 1 MB behind, or sends a message over 1 KB. Clients never need to send anything.
+
+## POST /api/matches/:id/simulate
+
+Only for an admin (`Authorization: Bearer <token>`). Without a valid login it is a 401, and for a fan a 403.
+
+| Body | What it does | Answer |
+|---|---|---|
+| nothing, `{}` or `{"action":"step"}` | bowls one extra ball, at least 500 ms after the latest one; the next normal ball follows a full interval later | `{ "action": "step", "ball": {...} }` |
+| `{"action":"speed","intervalMs":500}` | sets the time between balls, from 500 to 2500 ms, for 10 minutes; then it is 2000 again | `{ "action": "speed", "intervalMs": 500, "resetsAt": 1766338800123 }` |
+| `{"action":"new_match"}` | drops the current match and bowls the first ball of the next one; `seq` goes on | `{ "action": "new_match", "ball": {...} }` |
+
+- `ball` has the same format as everywhere else, and all live clients get it too.
+- Unknown fields are ignored. An unknown `action`, or `speed` without a valid `intervalMs`, is a 400.
+- Steps that come together are bowled one by one, and each answer comes when its ball is bowled. A step that would have to wait more than 5 seconds is a 429 `rate_limited` with `retryAfterMs`, the time after which there is room again.
+- `new_match` works once every 30 seconds. Sooner, it is a 429 `rate_limited`.

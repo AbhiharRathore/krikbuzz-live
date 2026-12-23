@@ -6,7 +6,7 @@ import { migrate } from '../src/db/migrate';
 import { seed } from '../src/db/seed';
 import { listBalls } from '../src/matches/repo';
 import { RingBuffer } from '../src/realtime/ringBuffer';
-import { bowl as bowlBalls, createTestDb, fillHistory } from './testDb';
+import { bowl as bowlBalls, createTestDb, fillHistory, noBus } from './testDb';
 
 let pool: pg.Pool;
 let drop: () => Promise<void>;
@@ -26,7 +26,7 @@ const bowl = (n: number) => bowlBalls(pool, n);
 const get = async (path: string) => {
   const ring = new RingBuffer();
   for (const ball of await listBalls(pool, 'demo', 0)) ring.add(ball);
-  return request(createApp({ pool, jwtSecret: 'x'.repeat(32), ring })).get(path);
+  return request(createApp({ pool, jwtSecret: 'x'.repeat(32), ring, bus: noBus })).get(path);
 };
 const getBalls = (query = '') => get(`/api/matches/demo/balls${query}`);
 const seqs = (body: { balls: { seq: number }[] }) => body.balls.map((b) => b.seq);

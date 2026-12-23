@@ -212,3 +212,18 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain what happens to a ball when the bus loses it
   - [ ] Agree with decisions A35 to A37
 - **Trade-offs:** if a server is more than 1 MB behind with a client, it drops that client, who then reconnects and catches up.
+
+## 23 Dec 2026 — 2.2 Admin controls
+
+- **AI generated:** `simulator/controls.ts`, `simulator/step.ts`, `admin/routes.ts`, `predictions/repo.ts`, migration 003 and the tests, written before the code.
+- **My decisions:** steps wait in a queue instead of being refused, without holding a connection or a lock (A39). Predictions for a match that is cut off are void, and its last over is shown as "Abandoned" (A40).
+- **How it works:** each control only changes the match row and then uses the ticker's own code to bowl. So an admin's ball is stored, locked and announced like any other.
+- **Checked:** 19 mistakes made on purpose. One was not caught at first: a step that holds the lock while it waits. The test now has a normal ball at exactly the moment when that matters.
+- **What broke:**
+  - The first version showed the seed of an interrupted over. Then `verifyOver` called that over a fake, so the seed now stays secret (A38).
+  - An older test sometimes failed with "no ball was due". The clock inside Docker Desktop jumps back by 250 ms now and then, measured twice in 40 seconds. The test helper no longer depends on it.
+- **To check by hand:**
+  - [ ] Explain why two `new_match` requests at the same moment start only one match
+  - [ ] Explain why `lockForStep` needs two queries and not one
+  - [ ] Agree with decisions A38 to A40
+- **Trade-offs:** there is no web page yet, so "Abandoned" is only a rule and a test on the stored data. The label itself comes with the page that has the "Was it fair?" button.

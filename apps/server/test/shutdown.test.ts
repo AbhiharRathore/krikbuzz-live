@@ -21,7 +21,7 @@ async function startServer(url: string) {
   const bus = createPgBus(url);
   const hub = createHub();
   const feed = await startFeed(pool, bus, 'demo', hub.sendBall);
-  const server = createServer(createApp({ pool, jwtSecret: 'x'.repeat(32), ring: feed.ring }));
+  const server = createServer(createApp({ pool, jwtSecret: 'x'.repeat(32), ring: feed.ring, bus }));
   acceptWebSockets(server, { matchId: 'demo', ring: feed.ring, hub });
   await new Promise<void>((resolve) => server.listen(0, resolve));
   const ticker = startTicker(pool, bus, 'demo');

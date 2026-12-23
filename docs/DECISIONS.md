@@ -67,3 +67,16 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
 - **A35. Old balls come from memory, also over REST (22 Dec).** Each server keeps the newest 2,000 balls as ready-made JSON, so `GET /balls` and a reconnect never touch the database. Before, 20 visitors asking for the full history at the same moment delayed the next ball to 3.3 s. The cost: a server can answer with a ball less for a moment, until the bus or the watchdog has brought it the newest one.
 - **A36. At most 5 database connections per server, plus one for the bus (22 Dec).** The free database allows about 15 in total, and during a deploy two servers run at the same time.
 - **A37. Render starts Node directly, not through `npm run start` (22 Dec).** Tested in a Linux container: npm keeps the stop signal to itself, so the server was killed without saying goodbye to anybody. Started directly, it closes 20 clients over 5 s with code 1012 and exits by itself.
+- **A38. Details of the admin controls (22 Dec).**
+  - After a `step`, the next ball comes one full interval later. If the extra ball were simply added to the schedule, fans would then wait almost 4 s.
+  - An unknown `action` is a 400, so a typing mistake never bowls a ball.
+  - The 30 s between two `new_match` count for the match, whoever asks. A match that starts by itself does not count.
+  - `new_match` can interrupt an over. The seed of that over stays secret and the over cannot be checked: `verifyOver` refuses an over with balls missing, which is how it notices a hidden ball.
+- **A39. An admin's `step` waits in a queue (22 Dec).** The admin login is public, so without a limit anybody could bowl whole matches in seconds.
+  - A step is bowled at least 500 ms after the latest ball, the same as the fastest `speed`. Steps that come together take turns, and each still answers 200.
+  - A step that would have to wait more than 5 s is a 429 with `retryAfterMs`, so at most about 11 can wait at once. Nearly all others are refused at once.
+  - The turns are in the match row and the latest ball is read from the database, so two servers share one queue. A waiting step holds no connection and no lock, so a normal ball is never delayed. If one comes first, the step waits 500 ms from that ball.
+  - What this does not prevent: an admin who keeps going can still bowl 2 balls a second, and then the 2,000 balls we keep cover 17 minutes instead of 67.
+- **A40. A match cut off by `new_match` (22 Dec).**
+  - All its open predictions become `void` with 0 points, for the over that was cut off and for the overs that never started. This happens together with the first ball of the next match. Predictions already made for the next match stay.
+  - The over that was cut off is shown as **"Abandoned"**, without the "Was it fair?" button, because it cannot be checked (A38). It is recognised by three things: its votes were counted, its seed was never shown, and a later match has started. No extra column is needed, and it also works when a deploy ends a match (A34).

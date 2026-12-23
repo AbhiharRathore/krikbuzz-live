@@ -7,6 +7,8 @@ export class HttpError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** More fields for the answer, such as `retryAfterMs`. */
+    readonly details: object = {},
   ) {
     super(message);
   }
@@ -27,7 +29,7 @@ export const notFound: RequestHandler = () => {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: err.code, message: err.message });
+    res.status(err.status).json({ error: err.code, message: err.message, ...err.details });
   } else if (err?.status >= 400 && err?.status < 500) {
     // From express.json(): broken JSON (400) or a body that is too large (413).
     res.status(err.status).json({ error: 'invalid_request', message: 'The body is not valid' });

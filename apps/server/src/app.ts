@@ -5,6 +5,7 @@ import { authRoutes } from './auth/routes';
 import { allowAnyOrigin } from './cors';
 import { errorHandler, notFound } from './errors';
 import { matchRoutes } from './matches/routes';
+import type { Bus } from './realtime/bus';
 import type { RingBuffer } from './realtime/ringBuffer';
 
 export interface AppDeps {
@@ -12,6 +13,8 @@ export interface AppDeps {
   jwtSecret: string;
   /** The newest balls of the demo match. */
   ring: RingBuffer;
+  /** Announces the balls an admin asks for. */
+  bus: Bus;
 }
 
 export function createApp(deps: AppDeps): express.Express {
