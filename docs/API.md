@@ -6,6 +6,10 @@ If a request has several problems, the first of these decides the answer: no val
 
 Any website may call `/api` from the browser (`Access-Control-Allow-Origin: *`). That is safe because logins travel in the `Authorization` header, never in cookies.
 
+## GET /api/time
+
+`{ "now": 1766338200123 }`: the server's clock in milliseconds, the same one that makes `serverTs`. The clock of a phone or laptop is often wrong by a second or more, so compare with this one before saying how old a ball is.
+
 ## GET /api/matches
 
 ```json

@@ -26,6 +26,11 @@ export function createApp(deps: AppDeps): express.Express {
     res.json({ status: 'ok' });
   });
 
+  // The clock behind `serverTs`. With it, a client can work out how old a ball really is.
+  app.get('/api/time', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ now: Date.now() });
+  });
+
   app.use('/api/auth', authRoutes(deps));
   app.use('/api/matches', matchRoutes(deps));
   app.use('/api/matches', adminRoutes(deps));
