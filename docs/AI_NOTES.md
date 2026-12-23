@@ -250,6 +250,7 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - In real Chrome: 20 s in airplane mode, 20 s on a network that goes dead without closing anything, and a clock that jumps 3 hours. Each time the page then showed exactly the newest 30 balls. After the 3 hours it needed one new connection, not a loop.
   - 20 mistakes made on purpose in the connection code. Four were not caught at first: a wait that starts over although no live ball came, a reconnect with only 4 s to open, an old connection that stays open, and a reconnect although nothing is wrong. Now there are tests for them. A fifth was no mistake at all: the line was not needed, and is gone.
   - A Linux container told to stop with 20 clients: both log lines are there, and everybody got code 1012.
+  - The live site with 50 fans during a deploy: the longest wait went from 12.4 s to 5.6 s, and no ball was lost. A few single fans waited longer than 3 s in normal runs, too; `LOAD_TEST.md` has the numbers.
 - **What broke:** on phones, the page jumped whenever the text of a ball needed a second line. The names now always have their own line.
 - **To check by hand:**
   - [ ] On my phone: airplane mode for 20 s, then see that the feed has no gap

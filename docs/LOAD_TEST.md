@@ -8,22 +8,25 @@ npm run loadtest -- https://krikbuzz-live-mpre.onrender.com 120    # seconds
 
 ## Results, 23 Dec 2026
 
-| Measured | Normal run, 2 min | During a deploy, 4 min 30 s |
-|---|---|---|
-| Balls bowled | 59 | 135 |
-| Balls missing / repeated / out of order | 0 / 0 / 0 | 0 / 0 / 0 |
-| Delay from bowled to received: median / p95 / longest | 85 / 357 / 494 ms | 82 / 290 / 776 ms |
-| From the first fan to the last: median / p95 / longest | 13 / 374 / 421 ms | 9 / 388 / 706 ms |
-| Longest time between two balls on the server | 2.0 s | 2.0 s |
-| **Longest wait between two balls, for a fan who stayed connected** | **2.4 s** | **12.4 s** |
-| Longest wait, for a fan the test cut off | 3.1 s | 12.4 s |
+| Measured | Normal run, 2 min | Deploy, reconnecting only when the connection closes | Deploy, reconnecting after 4 s of silence |
+|---|---|---|---|
+| Balls bowled | 59 | 135 | 130 |
+| Balls missing / repeated / out of order | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Delay from bowled to received: median / p95 / longest | 85 / 357 / 494 ms | 82 / 290 / 776 ms | 86 / 397 / 1861 ms |
+| From the first fan to the last: median / p95 / longest | 13 / 374 / 421 ms | 9 / 388 / 706 ms | 15 / 875 / 1778 ms |
+| Longest time between two balls on the server | 2.0 s | 2.0 s | 2.1 s |
+| **Longest wait between two balls, for a fan who stayed connected** | **2.4 s** | **12.4 s** | **5.6 s** |
+| Longest wait, for a fan the test cut off | 3.1 s | 12.4 s | 5.5 s |
 
 - **Normal run:** nobody misses a ball, and nobody who stays connected waits 3 seconds. The 3.1 s belong to a fan who was cut off just before a ball and needed 1.1 s to come back.
-- **During a deploy:** nobody misses a ball, but everybody waits. See below.
+- **During a deploy:** nobody misses a ball, but everybody waits. At first that took 12.4 s, for the reason below. Since then, the website reconnects after 4 seconds without a ball (A41), and the test uses the same code. Now the wait is between 4.7 and 5.6 s: 4 s to notice, and about 1 s to connect.
 
-In both runs the fans reconnected when their connection closed, and only then. Since task 2.4 the website, and this test with it, also reconnects after 4 seconds without a ball (A41).
+### Not every run is this good
 
-## Why a deploy takes 12 seconds
+- In another normal run of 90 s, one fan of 50 waited 5.1 s: this connection went silent while all others got their balls. In a run with a deploy, 5 fans had the same a minute after the deploy, and waited up to 8.7 s. In 4 more minutes with 50 fans it did not happen again; the longest wait was 3.2 s. We do not know where on the way those balls got stuck.
+- In the first minutes after a deploy, the time from the first fan to the last was about 280 ms (median) in two runs, and 11 ms a few minutes later with the same version. The late balls came in steps of 100 ms. That fits a server that has used up its small share of the CPU and waits for the next slot, but we cannot see that from outside.
+
+## Why a deploy took 12 seconds
 
 The match itself does not stop: the balls stay 2 seconds apart. What stops is the way from the old server to its fans.
 
