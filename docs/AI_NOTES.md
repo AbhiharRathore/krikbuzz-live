@@ -227,3 +227,16 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain why `lockForStep` needs two queries and not one
   - [ ] Agree with decisions A38 to A40
 - **Trade-offs:** there is no web page yet, so "Abandoned" is only a rule and a test on the stored data. The label itself comes with the page that has the "Was it fair?" button.
+
+## 23 Dec 2026 — 2.3 Load test on the live site
+
+- **AI generated:** `scripts/loadtest/`, `GET /api/time`, and `docs/LOAD_TEST.md`. The calculations have tests with known answers, because a measuring tool that miscounts is worse than none.
+- **Result:** 50 fans, no ball missing or repeated, also during a deploy. The delay is 357 ms or less for 95% of all balls.
+- **What broke:**
+  - During a deploy, everybody waits 11.4 s for the next ball. In a normal run I want less than 3 s. The measurements point to Render's free plan, not to our code; `LOAD_TEST.md` has the timeline and says what is not proven. Nothing has been changed yet.
+  - Two of our tests failed when the computer was busy. One needed more time, the other looked at the connections in a single instant.
+- **To check by hand:**
+  - [ ] Run the load test myself once
+  - [ ] Explain why the delay needs the server's clock
+  - [ ] Look in Render's log at what the old server printed at 13:54:57 on 23 Dec
+- **Trade-offs:** all 50 fans run on one computer, so this says little about many different networks.
