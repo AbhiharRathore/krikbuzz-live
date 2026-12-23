@@ -39,4 +39,4 @@ it('is always the next over that has not started, whatever just happened', () =>
   }
   // Make sure every situation really came up.
   for (const count of Object.values(checked)) expect(count).toBeGreaterThan(0);
-});
+}, 20_000); // takes 2 s, but more than the usual limit of 5 s on a busy computer

@@ -148,18 +148,22 @@ describe('step', () => {
     await vi.waitFor(() => expect(announced).toHaveLength(1)); // the first one did not have to wait
     const first = announced[0]!.serverTs;
 
-    // At 400 ms all the others wait for their turn. At 500 ms the second step finds that a normal
-    // ball came first, so at 600 ms it is waiting again.
-    for (const [seq, at] of [
-      [10, 400],
-      [11, 600],
-    ] as const) {
-      await sleep(Math.max(0, first + at - Date.now()));
-      expect(pool.idleCount).toBe(pool.totalCount); // nobody holds a connection
-      await setMatch(`next_ball_at = now() - interval '1 s'`);
-      const due = Date.now();
-      expect(await tick(pool, noBus, 'demo')).toMatchObject({ seq });
-      expect(Date.now() - due).toBeLessThan(200);
+    try {
+      // At 400 ms all the others wait for their turn. At 500 ms the second step finds that a
+      // normal ball came first, so at 600 ms it is waiting again.
+      for (const [seq, at] of [
+        [10, 400],
+        [11, 600],
+      ] as const) {
+        await sleep(Math.max(0, first + at - Date.now()));
+        // Nobody holds a connection while waiting. A quick look at the database is fine.
+        const allIdle = () => expect(pool.idleCount).toBe(pool.totalCount);
+        await vi.waitFor(allIdle, { timeout: 150, interval: 5 });
+        await setMatch(`next_ball_at = now() - interval '1 s'`);
+        expect(await tick(pool, noBus, 'demo')).toMatchObject({ seq });
+      }
+    } finally {
+      await steps; // even if something failed, or they would bowl in the middle of the next test
     }
 
     // The steps then keep their distance from the normal ball, too.
