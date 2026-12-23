@@ -13,6 +13,11 @@ const EXACT_HIT = pointsFor('0-5', '0-5');
 
 export type NewPrediction = Pick<Prediction, 'innings' | 'over' | 'bucket'>;
 
+const COLUMNS = `id, match_id AS "matchId", user_id AS "userId", cycle, innings, over, bucket,
+  status, actual_runs AS "actualRuns", points, created_at AS "createdAt"`;
+type Row = Omit<Prediction, 'createdAt'> & { createdAt: Date };
+const toPrediction = (row: Row): Prediction => ({ ...row, createdAt: row.createdAt.getTime() });
+
 /**
  * Stores a prediction if its over has not started. The first ball of the over needs the same
  * lock, so a prediction is either stored before that ball, and counts, or refused.
@@ -28,18 +33,32 @@ export async function addPrediction(
     if (cycle === null) {
       throw new HttpError(409, 'over_locked', 'This over has already started');
     }
-    const { rows } = await client.query<Omit<Prediction, 'createdAt'> & { createdAt: Date }>(
+    const { rows } = await client.query<Row>(
       `INSERT INTO predictions (match_id, user_id, cycle, innings, over, bucket)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, match_id AS "matchId", user_id AS "userId", cycle, innings, over, bucket,
-         status, actual_runs AS "actualRuns", points, created_at AS "createdAt"`,
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLUMNS}`,
       [matchId, userId, cycle, innings, over, bucket],
     );
-    return { ...rows[0]!, createdAt: rows[0]!.createdAt.getTime() };
+    return toPrediction(rows[0]!);
   }).catch((err: pg.DatabaseError) => {
     if (err.code !== UNIQUE_VIOLATION) throw err;
     throw new HttpError(409, 'already_predicted', 'You have already predicted this over');
   });
+}
+
+/** What this fan predicted in the match before, this one and the next, the newest over first. */
+export async function listPredictions(
+  pool: pg.Pool,
+  matchId: string,
+  userId: number,
+): Promise<Prediction[]> {
+  const { rows } = await pool.query<Row>(
+    `SELECT ${COLUMNS} FROM predictions
+     WHERE match_id = $1 AND user_id = $2
+       AND cycle >= (SELECT cycle FROM matches WHERE id = $1) - 1
+     ORDER BY cycle DESC, innings DESC, over DESC`,
+    [matchId, userId],
+  );
+  return rows.map(toPrediction);
 }
 
 /** The votes for an over so far, per bucket, such as "12-30-7". */

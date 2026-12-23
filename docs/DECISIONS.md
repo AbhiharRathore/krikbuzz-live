@@ -108,3 +108,12 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - The page has every ball as soon as it arrives. While the ground is playing, the scoreboard changes 0.7 s later, when the bat has met the ball; otherwise the score would give the shot away. Without the ground, on another tab of a phone, and after a lost connection it changes at once.
   - Balls never queue. If the next one comes early, it starts at once. A ball takes 2 s, like on the server, so the camera is back in time for the next one.
   - The ground is extra. Visitors who ask their device for less motion get a picture that does not move. A slow device first gets fewer pixels and half the crowd, and then a flat field. The flat field is also there if the browser cannot draw in 3D or the file does not load.
+- **A48. Guessing on the page (23 Dec).**
+  - The page says "guess" where the API says "prediction", and "range" for `bucket`.
+  - A guess shows at once and is undone if the server refuses it. The server alone decides whether it was in time.
+  - `GET /predictions` gives fans their own guesses. The page needs it after a reload, on a second device and after a lost connection; otherwise "You picked 0–5, +10 points" would be lost. It asks once per connection and once when an innings ends.
+  - When an over ends, the page works out the points of the fan's own guess with the same `pointsFor` as the server, instead of asking for them. The ranking always comes from the server.
+  - News that comes with a ball waits like the score until the bat has met the ball (A47), so the result of an over is never on the page before its last ball. In these 0.7 s, a guess for the next over can come too late. Then the page says "Over 16 just locked. Over 17 is open."
+  - The votes of the others are hidden until the fan has picked.
+  - The live ranking has 20 places. If all are taken, there may be more fans, so a page that shows the ranking asks for the full list.
+  - The login is kept in the browser's local storage for the 7 days the token is valid. A script injected into the page could read it there. The page loads no scripts from elsewhere, and React shows names as text, never as HTML.

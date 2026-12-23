@@ -213,6 +213,53 @@ describe('POST /api/matches/:id/predictions', () => {
   });
 });
 
+describe('GET /api/matches/:id/predictions', () => {
+  const mine = (userId: number, matchId = 'demo') =>
+    request(app)
+      .get(`/api/matches/${matchId}/predictions`)
+      .set('Authorization', `Bearer ${signToken({ id: userId, role: 'fan' }, SECRET)}`);
+
+  it("gives a fan's own predictions, the newest over first, with the result", async () => {
+    const [fan, other] = await signUp(2);
+    await bowl(pool, 1);
+    await predict(fan!, over(0, 2, '11+'));
+    const { body } = await predict(fan!, over(1, 1, '0-5'));
+    await predict(other!, over(1));
+    await bowlInto(1, 2);
+    const res = await mine(fan!);
+    expect(res.status).toBe(200);
+    expect(res.body.predictions).toEqual([
+      expect.objectContaining({ innings: 2, over: 0, bucket: '11+', status: 'pending' }),
+      {
+        ...body.prediction,
+        status: 'scored',
+        actualRuns: expect.any(Number),
+        points: expect.any(Number),
+      },
+    ]);
+  });
+
+  it('leaves out matches before the last one', async () => {
+    const [fan] = await signUp(1);
+    await pool.query(
+      `INSERT INTO predictions (match_id, user_id, cycle, innings, over, bucket)
+       SELECT 'demo', $1, cycle, 1, 5, '0-5' FROM generate_series(1, 4) cycle`,
+      [fan],
+    );
+    await pool.query('UPDATE matches SET cycle = 3');
+    const { body } = await mine(fan!);
+    // The next match, this one and the last one.
+    expect(body.predictions.map((p: { cycle: number }) => p.cycle)).toEqual([4, 3, 2]);
+  });
+
+  it('checks the login first, then the match', async () => {
+    expect((await request(app).get('/api/matches/nope/predictions')).status).toBe(401);
+    const [fan] = await signUp(1);
+    expect((await mine(fan!, 'nope')).body).toEqual(errorBody('match_not_found'));
+    expect((await mine(fan!)).body).toEqual({ predictions: [] });
+  });
+});
+
 describe('scoring', () => {
   const BUCKETS: Bucket[] = ['0-5', '6-10', '11+'];
   const bucketOf = (runs: number) => (runs <= 5 ? 0 : runs <= 10 ? 1 : 2);

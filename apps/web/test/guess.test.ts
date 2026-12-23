@@ -1,0 +1,124 @@
+import type { LeaderboardEntry, OverId } from '@krikbuzz/shared/types';
+import { describe, expect, it } from 'vitest';
+import {
+  type Guess,
+  latestResults,
+  question,
+  refusalText,
+  resultText,
+  sharesOf,
+  standing,
+} from '../src/live/guess';
+
+const at = (over: number, innings: 1 | 2 = 1, cycle = 1): OverId => ({ cycle, innings, over });
+const guess = (id: OverId, change: Partial<Guess> = {}): Guess => ({
+  ...{ ...id, bucket: '0-5', status: 'scored', actualRuns: 5, points: 10 },
+  ...change,
+});
+const dropped = { status: 'void', actualRuns: null, points: 0 } as const;
+
+describe('the question', () => {
+  it.each([
+    [at(14), at(15), 'How many runs in over 16?'],
+    [at(19), at(0, 2), 'How many runs in over 1 of the chase?'],
+    [at(0, 2), at(1, 2), 'How many runs in over 2?'],
+    [at(19, 2), at(0, 1, 2), 'How many runs in over 1 of the next match?'],
+  ])('during %o asks about %o', (now, open, text) => {
+    expect(question(open, now)).toBe(text);
+  });
+});
+
+describe('what the other fans think', () => {
+  it('is a percentage for each range', () => {
+    expect(sharesOf('12-30-8')).toEqual([24, 60, 16]);
+    expect(sharesOf('1-1-1')).toEqual([33, 33, 33]);
+    expect(sharesOf('0-0-1')).toEqual([0, 0, 100]);
+  });
+
+  it('is not there before the first vote', () => {
+    expect(sharesOf('0-0-0')).toBeNull();
+    expect(sharesOf(undefined)).toBeNull();
+  });
+});
+
+describe('the result of a guess', () => {
+  it.each([
+    [{}, 'Over 14: 5 runs. You picked 0–5,', '+10 points'],
+    [{ bucket: '6-10', points: 3 }, 'Over 14: 5 runs. You picked 6–10,', '+3 points'],
+    [{ bucket: '11+', points: 0, actualRuns: 1 }, 'Over 14: 1 run. You picked 11+,', 'no points'],
+    [dropped, "Over 14 was not finished, so your guess doesn't count.", ''],
+  ] as [Partial<Guess>, string, string][])('for %o', (change, text, points) => {
+    expect(resultText(guess(at(13), change))).toEqual({ text, points });
+  });
+
+  it('is the newest one of this innings', () => {
+    const guesses = [
+      guess(at(16), { status: 'pending' }),
+      guess(at(13)),
+      guess(at(12)),
+      guess(at(3)),
+    ];
+    expect(latestResults(guesses, at(15))).toEqual([guess(at(13))]);
+    expect(latestResults([], at(15))).toEqual([]);
+  });
+
+  it('also mentions a newer guess that came to nothing', () => {
+    // All out in over 13: over 14 is never bowled.
+    const guesses = [guess(at(13), dropped), guess(at(12)), guess(at(11))];
+    expect(latestResults(guesses, at(12))).toEqual([guess(at(13), dropped), guess(at(12))]);
+    expect(latestResults([guess(at(13), dropped)], at(12))).toHaveLength(1);
+  });
+
+  it('stays for the first over of the next innings or match, and then goes', () => {
+    const last = guess(at(19));
+    expect(latestResults([last], at(0, 2))).toEqual([last]);
+    expect(latestResults([last], at(1, 2))).toEqual([]);
+    expect(latestResults([last], at(0, 1, 2))).toEqual([]); // that is a whole innings ago
+    const end = guess(at(19, 2));
+    expect(latestResults([end], at(0, 1, 2))).toEqual([end]);
+    expect(latestResults([end], at(1, 1, 2))).toEqual([]);
+  });
+});
+
+describe('a guess that was refused', () => {
+  it('says which over is open instead, as soon as the page knows', () => {
+    const refusal = { over: at(15), code: 'over_locked' };
+    expect(refusalText(refusal, at(15))).toBe('Over 16 just locked.');
+    expect(refusalText(refusal, at(16))).toBe('Over 16 just locked. Over 17 is open.');
+    expect(refusalText(refusal, at(17))).toBeNull(); // old news
+    expect(refusalText({ ...refusal, over: at(19) }, at(0, 2))).toBe(
+      'Over 20 just locked. Over 1 of the chase is open.',
+    );
+  });
+
+  it('says what else went wrong, but only while that over is open', () => {
+    const again = { over: at(15), code: 'already_predicted' };
+    expect(refusalText(again, at(15))).toBe('You have already guessed this over.');
+    expect(refusalText(again, at(16))).toBeNull();
+    const failed = { over: at(15), code: 'failed' };
+    expect(refusalText(failed, at(15))).toBe("That didn't work. Please try again.");
+    expect(refusalText(null, at(15))).toBeNull();
+  });
+});
+
+describe('the place in the ranking', () => {
+  const ranking: LeaderboardEntry[] = [
+    { rank: 1, userId: 7, name: 'Riya', points: 23 },
+    { rank: 2, userId: 3, name: 'Asha', points: 13 },
+    { rank: 3, userId: 9, name: 'Dev', points: 13 },
+    { rank: 4, userId: 5, name: 'Tanvi', points: 12 },
+  ];
+  it.each([
+    [7, 1, 'Nobody is ahead of you.'],
+    [3, 2, 'Riya is 10 points ahead. The right range wins 10.'],
+    [9, 3, 'Asha has as many points as you. The right range wins 10.'],
+    [5, 4, 'Dev is 1 point ahead. The right range wins 10.'],
+  ])('of fan %i is %i', (userId, rank, text) => {
+    expect(standing(ranking, userId)).toMatchObject({ rank, text });
+  });
+
+  it('is unknown without a guess or a login', () => {
+    expect(standing(ranking, 99)).toBeNull();
+    expect(standing(ranking, undefined)).toBeNull();
+  });
+});

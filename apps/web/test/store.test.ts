@@ -2,7 +2,7 @@ import type { Ball } from '@krikbuzz/shared/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBall, range } from '../../server/test/balls';
 import type { MatchInfo } from '../src/live/api';
-import type { FollowOptions } from '../src/live/socket';
+import type { FollowOptions, News } from '../src/live/socket';
 import { createStore } from '../src/live/store';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -13,11 +13,13 @@ const info = (change: Partial<MatchInfo> = {}) =>
 
 /** A store, and a way to play the part of the connection and of the server. */
 function open({ drawDelay = 0 } = {}) {
-  let events!: Omit<FollowOptions, 'connect'>;
+  let events!: Required<Omit<FollowOptions, 'connect'>>;
   let server = info();
   const fetchMatch = vi.fn(async () => server);
+  const onNews = vi.fn();
   const store = createStore({
-    follow: (given) => ((events = given), { wake() {}, stop() {} }),
+    onNews,
+    follow: (given) => ((events = given as typeof events), { wake() {}, stop() {} }),
     fetchMatch,
     drawDelay: () => drawDelay,
   });
@@ -31,6 +33,7 @@ function open({ drawDelay = 0 } = {}) {
     store,
     changes,
     events,
+    onNews,
     fetchMatch,
     replay,
     state: store.getState,
@@ -128,6 +131,16 @@ describe('while the ground plays a ball', () => {
     expect(seqs()).toEqual(range(1, 13));
   });
 
+  it('holds back the news that comes with a ball, so that it does not give the ball away', () => {
+    const { events, onNews } = playing();
+    const news = { type: 'over_scored', over: 15 } as News;
+    events.onNews(news);
+    vi.advanceTimersByTime(690);
+    expect(onNews).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(20);
+    expect(onNews).toHaveBeenCalledWith(news);
+  });
+
   it('shows both balls if the second one comes too early', () => {
     const { events, seqs } = playing();
     events.onBall(fakeBall(11), true);
@@ -216,6 +229,13 @@ describe('the message after a lost connection', () => {
     vi.advanceTimersByTime(5000); // the time of the first message is over
     expect(state().notice).toMatch('You missed 2 balls');
   });
+});
+
+it('passes on news at once if the ground is not playing', () => {
+  const { events, onNews } = open();
+  const news = { type: 'crowd_split', counts: '1-2-3' } as News;
+  events.onNews(news);
+  expect(onNews).toHaveBeenCalledWith(news);
 });
 
 describe('the teams', () => {

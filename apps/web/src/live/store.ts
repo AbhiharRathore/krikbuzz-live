@@ -1,8 +1,9 @@
 import type { Ball } from '@krikbuzz/shared/types';
-import { useSyncExternalStore } from 'react';
 import { fetchMatch, type MatchInfo, openSocket } from './api';
 import { missedText } from './describe';
-import { followMatch, type Following, type FollowOptions, type Status } from './socket';
+import { fan } from './fan';
+import { followMatch, type Following, type FollowOptions, type News, type Status } from './socket';
+import { createState, useStore } from './state';
 
 const KEEP = 30;
 const NOTICE_MS = 6000;
@@ -25,16 +26,15 @@ interface StoreOptions {
   fetchMatch(): Promise<MatchInfo>;
   /** How long the ground needs until the bat meets the ball, in ms. 0 if it is not playing. */
   drawDelay(): number;
+  /** Everything about guesses and the ranking. */
+  onNews(news: News): void;
 }
 
 /** Collects what the server sends. Balls that are caught up appear together, not one by one. */
-export function createStore({ follow, fetchMatch, drawDelay }: StoreOptions) {
-  let state: State = { status: 'connecting', balls: [], liveBall: null, match: null, notice: null };
-  const listeners = new Set<() => void>();
-  function update(change: Partial<State>): void {
-    state = { ...state, ...change };
-    for (const listener of listeners) listener();
-  }
+export function createStore({ follow, fetchMatch, drawDelay, onNews }: StoreOptions) {
+  const { getState, update, subscribe } = createState<State>({
+    ...{ status: 'connecting', balls: [], liveBall: null, match: null, notice: null },
+  });
 
   /** All balls so far. During a reconnect this runs ahead of the page. */
   let balls: Ball[] = [];
@@ -51,7 +51,7 @@ export function createStore({ follow, fetchMatch, drawDelay }: StoreOptions) {
   /** A ball does not name the teams, so ask again whenever another team comes in to bat. */
   function checkTeams(): void {
     const ball = balls.at(-1);
-    const { match } = state;
+    const { match } = getState();
     if (!ball || !match || (match.cycle === ball.cycle && match.innings === ball.innings)) return;
     loadMatch().catch(() => {}); // the next ball asks again
   }
@@ -65,7 +65,8 @@ export function createStore({ follow, fetchMatch, drawDelay }: StoreOptions) {
 
   function onStatus(status: Status): void {
     // Until everything is caught up, the page keeps the last complete score.
-    if (status !== 'live') return update(state.status === 'live' ? { status, balls } : { status });
+    if (status !== 'live')
+      return update(getState().status === 'live' ? { status, balls } : { status });
     const notice = noticeOnReturn();
     update({ status, balls, liveBall: null, notice });
     missed = [];
@@ -84,29 +85,33 @@ export function createStore({ follow, fetchMatch, drawDelay }: StoreOptions) {
     balls = [...balls, ball].slice(-KEEP);
     if (!live) return void missed?.push(ball);
     update({ liveBall: ball });
+    whenHit(show);
+  }
+
+  /** Waits until the bat has met the ball on the ground. */
+  function whenHit(action: () => void): void {
     const delay = drawDelay();
-    if (delay > 0) setTimeout(show, delay);
-    else show();
+    if (delay > 0) setTimeout(action, delay);
+    else action();
   }
 
   function show(): void {
-    if (state.status !== 'live') return;
+    if (getState().status !== 'live') return;
     update({ balls });
     checkTeams();
   }
 
   return {
-    getState: () => state,
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
+    getState,
+    subscribe,
     start: () =>
       follow({
         newestSeq: async () => (await loadMatch()).latestSeq,
         onStatus,
         onReset,
         onBall,
+        // The result of an over must not be on the page before its last ball.
+        onNews: (news) => whenHit(() => onNews(news)),
       }),
   };
 }
@@ -116,6 +121,7 @@ const store = createStore({
   follow: (events) => followMatch({ connect: openSocket, ...events }),
   fetchMatch,
   drawDelay: () => drawDelay(),
+  onNews: fan.onNews,
 });
 
 /** The ground says how long the score has to wait for it. */
@@ -125,7 +131,7 @@ export function setDrawDelay(ask: () => number): void {
 
 /** Reads one part of the store, and draws the component again when that part changes. */
 export function useLive<T>(pick: (state: State) => T): T {
-  return useSyncExternalStore(store.subscribe, () => pick(store.getState()));
+  return useStore(store, pick);
 }
 
 /** Connects the page to the server. Called once, for as long as the page is open. */

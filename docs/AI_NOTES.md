@@ -322,3 +322,25 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain `shot.ts` without notes: the pieces, `ballAt`, and why the direction comes from `seq`
   - [ ] Agree with decision A47
 - **Trade-offs:** the ground is about 1,270 lines, more than half of all code of the page. The directions are made up, so the shot on the page is not in the data. The score is 0.7 s later than it could be.
+
+## 23 Dec 2026 — F3 Guesses, crowd split and ranking
+
+- **AI generated:** the guess card, the ranking, the login pop-up, `GET /predictions`, and the tests, which were written first and failed first.
+- **How it works:**
+  - `fan.ts` has everything about the person who watches: the login, the open over, the guesses and the ranking. `store.ts` has the match. Both are built with the 28 lines of `state.ts`.
+  - A guess is put on the page first and then sent. If the server refuses, it is taken away again and one sentence says why.
+  - `guess.ts` has all the wording and draws nothing, so it can be tested without a browser.
+- **Checked:**
+  - In two Chrome browsers at once: one fan signs up and guesses on a phone, another watches the ranking on a laptop. The guess was on the page after 10 ms, and the points and the ranking changed in both when the over ended.
+  - A guess after the first ball of the over, a guess without a network, an expired login, an email that is taken, and a reload with an open guess.
+  - 31 mistakes made on purpose in the new code; all are caught by a test.
+  - On screens of 360×640, 360×740, 390×844 and 1280×800: nothing has to be scrolled on the Match tab of a phone, also with the longest question.
+- **What broke:**
+  - The pop-up put the cursor on "Close" instead of the first field.
+  - Without `GET /predictions`, a reload would have forgotten the guess. The API had no way to read it back.
+- **To check by hand:**
+  - [ ] On my phone: sign up, guess, and wait for the points. Then look at the ranking on my laptop
+  - [ ] Tap a guess just as an over begins, and read what the page says
+  - [ ] Explain why the page may show a guess before the server has it
+  - [ ] Agree with decision A48
+- **Trade-offs:** after signing up, the guess has to be tapped again; that comes with the chat. A guess made on a second device shows there at once, but on the first one only after a reload.

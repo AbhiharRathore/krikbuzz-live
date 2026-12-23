@@ -1,4 +1,12 @@
-import type { Ball, Hello, ReplayDone } from '@krikbuzz/shared/types';
+import type {
+  Ball,
+  CrowdSplit,
+  Hello,
+  LeaderboardNews,
+  OverScored,
+  PredictionWindow,
+  ReplayDone,
+} from '@krikbuzz/shared/types';
 
 const FIRST_BALLS = 30;
 const FIRST_RETRY_MS = 500;
@@ -11,6 +19,9 @@ const OPENING_MS = 10_000;
 const TOO_OLD_MS = 30 * 60_000;
 
 export type Status = 'connecting' | 'live' | 'reconnecting';
+
+/** Everything that is not a ball. None of it is repeated after a lost connection. */
+export type News = Hello | PredictionWindow | CrowdSplit | OverScored | LeaderboardNews;
 
 export interface ConnectionEvents {
   message(text: string): void;
@@ -28,6 +39,7 @@ export interface FollowOptions {
   onReset(): void;
   /** Every ball, in order and exactly once. `live` is false for balls that are caught up. */
   onBall(ball: Ball, live: boolean): void;
+  onNews?(news: News): void;
 }
 
 export interface Following {
@@ -38,7 +50,7 @@ export interface Following {
 
 /** Follows the live match, and reconnects by itself without missing a ball. */
 export function followMatch(options: FollowOptions): Following {
-  const { connect, newestSeq, onStatus, onReset, onBall } = options;
+  const { connect, newestSeq, onStatus, onReset, onBall, onNews } = options;
   let lastSeq = 0;
   let lastBallAt = 0;
   let heardAt = 0;
@@ -65,17 +77,20 @@ export function followMatch(options: FollowOptions): Following {
     connection = connect(lastSeq, {
       message(text) {
         if (mine !== current) return;
-        const message = JSON.parse(text) as Hello | Ball | ReplayDone;
+        const message = JSON.parse(text) as News | Ball | ReplayDone;
         if (message.type === 'hello') {
           heard();
           // The balls we missed are gone. Start again from the oldest one the server has.
           if (message.oldestSeq > lastSeq + 1) startAfter(message.oldestSeq - 1);
+          onNews?.(message);
         } else if (message.type === 'replay_done') {
           heard();
           live = true;
           onStatus('live');
         } else if (message.type === 'ball') {
           receive(message, live);
+        } else {
+          onNews?.(message);
         }
       },
       closed() {

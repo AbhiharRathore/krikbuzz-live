@@ -1,4 +1,5 @@
-import type { Scoreboard } from '@krikbuzz/shared/types';
+import type { LeaderboardEntry, Scoreboard } from '@krikbuzz/shared/types';
+import type { Guess } from './guess';
 import type { ConnectionEvents } from './socket';
 
 const MATCH_ID = 'demo';
@@ -30,10 +31,66 @@ export function sides(match: MatchInfo | null): { batting: Team; bowling: Team }
   return batting && bowling ? { batting, bowling } : null;
 }
 
+/** A login. The token proves it to the server for 7 days. */
+export interface Session {
+  token: string;
+  user: { id: number; name: string };
+}
+
+/** What a fan types to sign up, or without a name to log in. */
+export interface LoginForm {
+  name?: string;
+  email: string;
+  password: string;
+}
+
+/** The server said no. `message` is the code, such as "over_locked". */
+export class ApiError extends Error {}
+
+const SENTENCES: Record<string, string> = {
+  already_predicted: 'You have already guessed this over.',
+  unauthorized: 'Please log in again.',
+  bad_credentials: 'Wrong email or password.',
+  email_taken: 'This email already has an account. Log in instead.',
+  invalid_request: 'Please check what you typed. The password needs 6 to 72 characters.',
+};
+
+export const codeOf = (err: unknown) => (err instanceof ApiError ? err.message : 'failed');
+export const sentenceFor = (code: string) =>
+  SENTENCES[code] ?? "That didn't work. Please try again.";
+
+/** Sends a GET, or a POST if there is something to send. */
+async function ask<T>(path: string, token?: string, body?: object): Promise<T> {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const init = body && { method: 'POST', body: JSON.stringify(body) };
+  const res = await fetch(`/api/${path}`, { ...init, headers });
+  const answer = await res.json();
+  if (!res.ok) throw new ApiError(answer.error);
+  return answer as T;
+}
+
+export const signUp = (form: LoginForm) => ask<Session>('auth/signup', undefined, form);
+export const logIn = (form: LoginForm) => ask<Session>('auth/login', undefined, form);
+
+const MATCH = `matches/${MATCH_ID}`;
+
+export async function fetchGuesses(token: string): Promise<Guess[]> {
+  return (await ask<{ predictions: Guess[] }>(`${MATCH}/predictions`, token)).predictions;
+}
+
+export async function sendGuess(token: string, guess: Guess): Promise<Guess> {
+  const { innings, over, bucket } = guess;
+  const body = { innings, over, bucket };
+  return (await ask<{ prediction: Guess }>(`${MATCH}/predictions`, token, body)).prediction;
+}
+
+export async function fetchRanking(): Promise<LeaderboardEntry[]> {
+  return (await ask<{ leaderboard: LeaderboardEntry[] }>(`${MATCH}/leaderboard`)).leaderboard;
+}
+
 export async function fetchMatch(): Promise<MatchInfo> {
-  const res = await fetch('/api/matches');
-  if (!res.ok) throw new Error(`GET /api/matches: ${res.status}`);
-  const { matches } = (await res.json()) as { matches: MatchInfo[] };
+  const { matches } = await ask<{ matches: MatchInfo[] }>('matches');
   const match = matches.find(({ id }) => id === MATCH_ID);
   if (!match) throw new Error(`there is no match "${MATCH_ID}"`);
   return match;

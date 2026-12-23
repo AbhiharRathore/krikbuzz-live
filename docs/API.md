@@ -104,7 +104,7 @@ The live feed. It needs no login, and every message is JSON. After connecting, a
 
 ### News about predictions
 
-These messages have no `seq` and are not repeated after a reconnect: ask `GET /leaderboard` and `GET /rolls` instead. `cycle`, `innings` and `over` always say which over is meant.
+These messages have no `seq` and are not repeated after a reconnect: ask `GET /leaderboard`, `GET /rolls` and `GET /predictions` instead. `cycle`, `innings` and `over` always say which over is meant.
 
 | `type` | Other fields | When |
 |---|---|---|
@@ -134,6 +134,10 @@ Needs a login. The body is `{ "innings": 1, "over": 15, "bucket": "6-10" }`, and
 - During the last over of a match, innings 1 is the one of the next match. The `cycle` in the answer says so.
 - An over that has started is a 409 `over_locked`. A second prediction for the same over is a 409 `already_predicted`.
 - `status` is `pending`, then `scored`, or `void` with 0 points if the over never started or was cut off by a new match. The right bucket gets 10 points, the one next to it 3.
+
+## GET /api/matches/:id/predictions
+
+Needs a login. `{ "predictions": [...] }` with the caller's own predictions for the match before, this one and the next, the newest over first, in the same format as above.
 
 ## GET /api/matches/:id/leaderboard
 

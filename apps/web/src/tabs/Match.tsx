@@ -1,6 +1,7 @@
 import { commentary } from '../live/describe';
 import { useLive } from '../live/store';
 import { BallList } from '../parts/BallList';
+import { GuessCard } from '../parts/GuessCard';
 import { OverRow } from '../parts/OverRow';
 
 export function Match() {
@@ -16,6 +17,7 @@ export function Match() {
           <b>{head}</b> {rest}
         </p>
       </div>
+      <GuessCard balls={balls} />
       {/* Only on a laptop: on a phone, the ground needs the room. */}
       <section className="last-balls">
         <h2>Last few balls</h2>

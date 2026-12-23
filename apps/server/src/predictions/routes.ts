@@ -6,7 +6,7 @@ import { parseBody } from '../errors';
 import { OVERS_PER_INNINGS } from '../matches/openOver';
 import { requireMatch } from '../matches/requireMatch';
 import { listRolls } from '../simulator/rolls';
-import { addPrediction, BUCKETS, getLeaderboard } from './repo';
+import { addPrediction, BUCKETS, getLeaderboard, listPredictions } from './repo';
 
 // zod drops fields that are not listed, so nobody can choose the points or another user.
 const predictionBody = z.object({
@@ -30,6 +30,15 @@ export function predictionRoutes({ pool, jwtSecret }: AppDeps): Router {
       const body = parseBody(predictionBody, req.body);
       const prediction = await addPrediction(pool, req.params.id, req.user!.id, body); // 409
       res.status(201).json({ prediction });
+    },
+  );
+
+  router.get(
+    '/:id/predictions',
+    requireAuth(jwtSecret), // 401
+    requireMatch(pool), // 404
+    async (req, res) => {
+      res.json({ predictions: await listPredictions(pool, req.params.id, req.user!.id) });
     },
   );
 

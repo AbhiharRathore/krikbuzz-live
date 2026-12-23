@@ -42,6 +42,7 @@ let bowling: NodeJS.Timeout;
 let shown: number[];
 let liveBalls: Ball[];
 let statuses: string[];
+let news: { type: string }[];
 const newestSeq = vi.fn(async () => {
   if (!server.online) throw new Error('offline');
   return server.newest;
@@ -55,6 +56,7 @@ beforeEach(async () => {
   shown = [];
   liveBalls = [];
   statuses = [];
+  news = [];
   following = followMatch({
     connect: (since, on) => server.connect(since, on),
     newestSeq,
@@ -64,6 +66,7 @@ beforeEach(async () => {
       shown.push(ball.seq);
       if (live) liveBalls.push(ball);
     },
+    onNews: (message) => news.push(message),
   });
   await vi.advanceTimersByTimeAsync(100);
   bowling = setInterval(() => server.bowl(), 2000);
@@ -75,6 +78,30 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000);
+
+describe('the news about guesses', () => {
+  const send = (connection: { on: ConnectionEvents }, message: object) =>
+    connection.on.message(JSON.stringify(message));
+
+  it('is passed on, together with the first message of every connection', async () => {
+    expect(news).toMatchObject([{ type: 'hello', latestSeq: 100 }]);
+    send(server.latest, { type: 'crowd_split', counts: '1-2-3' });
+    expect(news.at(-1)).toEqual({ type: 'crowd_split', counts: '1-2-3' });
+    server.latest.on.closed();
+    await wait(1);
+    expect(news.at(-1)).toMatchObject({ type: 'hello' });
+    expect(news).toHaveLength(3);
+  });
+
+  it('is ignored if it comes from an old connection', async () => {
+    const old = server.latest;
+    old.on.closed();
+    await wait(1);
+    const before = news.length;
+    send(old, { type: 'crowd_split', counts: '9-9-9' });
+    expect(news).toHaveLength(before);
+  });
+});
 
 describe('a first visit', () => {
   it('starts with the newest 30 balls, and then shows every new one', async () => {

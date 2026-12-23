@@ -3,7 +3,9 @@ import { Ground } from './ground/Ground';
 import { Notice } from './parts/Notice';
 import { Scoreboard } from './parts/Scoreboard';
 import { type Tab, Tabs } from './parts/Tabs';
+import { Login } from './sheets/Login';
 import { Match } from './tabs/Match';
+import { Ranking } from './tabs/Ranking';
 import { Scorecard } from './tabs/Scorecard';
 
 const CONTENT: Record<Tab, ReactNode> = {
@@ -11,7 +13,7 @@ const CONTENT: Record<Tab, ReactNode> = {
   scorecard: <Scorecard />,
   chat: <p>The chat opens soon.</p>,
   ask: <p>Soon you can ask anything about this match here.</p>,
-  ranking: <p>The ranking opens soon, together with guessing the next over.</p>,
+  ranking: <Ranking />,
 };
 
 /** The ground with the scoreboard on it, and the panel. Styles.css puts them side by side. */
@@ -30,6 +32,7 @@ export function App() {
           {CONTENT[tab]}
         </div>
       </main>
+      <Login />
     </div>
   );
 }
