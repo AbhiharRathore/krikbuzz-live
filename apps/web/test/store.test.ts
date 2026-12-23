@@ -12,13 +12,14 @@ const info = (change: Partial<MatchInfo> = {}) =>
   ({ cycle: 1, innings: 1, latestSeq: 0, ...change }) as MatchInfo;
 
 /** A store, and a way to play the part of the connection and of the server. */
-function open() {
+function open({ drawDelay = 0 } = {}) {
   let events!: Omit<FollowOptions, 'connect'>;
   let server = info();
   const fetchMatch = vi.fn(async () => server);
   const store = createStore({
     follow: (given) => ((events = given), { wake() {}, stop() {} }),
     fetchMatch,
+    drawDelay: () => drawDelay,
   });
   const changes = vi.fn();
   store.subscribe(changes);
@@ -46,10 +47,10 @@ describe('the balls', () => {
     events.onStatus('live');
     expect(changes).toHaveBeenCalledTimes(1);
     expect(seqs()).toEqual(range(1, 30));
-    expect(state()).toMatchObject({ status: 'live', liveSeq: null }); // nothing to animate yet
+    expect(state()).toMatchObject({ status: 'live', liveBall: null }); // nothing to play yet
     events.onBall(fakeBall(31), true);
     expect(seqs()).toEqual(range(2, 31));
-    expect(state().liveSeq).toBe(31);
+    expect(state().liveBall?.seq).toBe(31);
   });
 
   it('keeps the score on the page while it reconnects, also when it has to start fresh', () => {
@@ -67,14 +68,14 @@ describe('the balls', () => {
     expect(seqs()).toEqual(range(5001, 5030));
   });
 
-  it('does not animate the last ball again after a reconnect', () => {
+  it('does not play the last ball again after a reconnect', () => {
     const { events, replay, state } = open();
     events.onStatus('live');
     events.onBall(fakeBall(1), true);
     events.onStatus('reconnecting');
     replay(2, 3);
     events.onStatus('live');
-    expect(state().liveSeq).toBeNull();
+    expect(state().liveBall).toBeNull();
   });
 
   it('forgets the old balls when it starts fresh, also if there are only a few new ones', () => {
@@ -93,6 +94,47 @@ describe('the balls', () => {
     events.onStatus('live');
     events.onBall(fakeBall(901), true);
     expect(seqs()).toEqual(range(872, 901));
+  });
+});
+
+describe('while the ground plays a ball', () => {
+  /** A page that shows balls 1 to 10, with a ground that needs 0.7 s until the bat meets the ball. */
+  function playing() {
+    const page = open({ drawDelay: 700 });
+    page.replay(1, 10);
+    page.events.onStatus('live');
+    return page;
+  }
+
+  it('gives the ball to the ground at once, and changes the score when the bat meets it', () => {
+    const { events, seqs, state } = playing();
+    events.onBall(fakeBall(11), true);
+    expect(state().liveBall?.seq).toBe(11);
+    vi.advanceTimersByTime(690);
+    expect(seqs()).toEqual(range(1, 10));
+    vi.advanceTimersByTime(20);
+    expect(seqs()).toEqual(range(1, 11));
+  });
+
+  it('never waits after a reconnect, and shows no half-finished score', () => {
+    const { events, replay, seqs } = playing();
+    events.onBall(fakeBall(11), true);
+    events.onStatus('reconnecting');
+    expect(seqs()).toEqual(range(1, 11)); // the ball is known, so there is nothing to wait for
+    replay(12, 13);
+    vi.advanceTimersByTime(1000);
+    expect(seqs()).toEqual(range(1, 11));
+    events.onStatus('live');
+    expect(seqs()).toEqual(range(1, 13));
+  });
+
+  it('shows both balls if the second one comes too early', () => {
+    const { events, seqs } = playing();
+    events.onBall(fakeBall(11), true);
+    vi.advanceTimersByTime(300);
+    events.onBall(fakeBall(12), true);
+    vi.advanceTimersByTime(700);
+    expect(seqs()).toEqual(range(1, 12));
   });
 });
 

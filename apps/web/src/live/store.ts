@@ -10,10 +10,10 @@ const NOTICE_MS = 6000;
 /** Everything the page shows. */
 export interface State {
   status: Status;
-  /** The newest balls, oldest first. */
+  /** The newest balls, oldest first. A new one joins them when the bat has met it on the ground. */
   balls: Ball[];
-  /** The ball that has just been bowled. Null after catching up: old balls are not animated. */
-  liveSeq: number | null;
+  /** The ball for the ground to play, at once. Null after catching up: old balls are not played. */
+  liveBall: Ball | null;
   /** The teams, and the score before the first ball arrives. */
   match: MatchInfo | null;
   /** A message that goes away by itself. */
@@ -23,11 +23,13 @@ export interface State {
 interface StoreOptions {
   follow(events: Omit<FollowOptions, 'connect'>): Following;
   fetchMatch(): Promise<MatchInfo>;
+  /** How long the ground needs until the bat meets the ball, in ms. 0 if it is not playing. */
+  drawDelay(): number;
 }
 
 /** Collects what the server sends. Balls that are caught up appear together, not one by one. */
-export function createStore({ follow, fetchMatch }: StoreOptions) {
-  let state: State = { status: 'connecting', balls: [], liveSeq: null, match: null, notice: null };
+export function createStore({ follow, fetchMatch, drawDelay }: StoreOptions) {
+  let state: State = { status: 'connecting', balls: [], liveBall: null, match: null, notice: null };
   const listeners = new Set<() => void>();
   function update(change: Partial<State>): void {
     state = { ...state, ...change };
@@ -63,9 +65,9 @@ export function createStore({ follow, fetchMatch }: StoreOptions) {
 
   function onStatus(status: Status): void {
     // Until everything is caught up, the page keeps the last complete score.
-    if (status !== 'live') return update({ status });
+    if (status !== 'live') return update(state.status === 'live' ? { status, balls } : { status });
     const notice = noticeOnReturn();
-    update({ status, balls, liveSeq: null, notice });
+    update({ status, balls, liveBall: null, notice });
     missed = [];
     wasReset = false;
     checkTeams();
@@ -81,7 +83,15 @@ export function createStore({ follow, fetchMatch }: StoreOptions) {
   function onBall(ball: Ball, live: boolean): void {
     balls = [...balls, ball].slice(-KEEP);
     if (!live) return void missed?.push(ball);
-    update({ balls, liveSeq: ball.seq });
+    update({ liveBall: ball });
+    const delay = drawDelay();
+    if (delay > 0) setTimeout(show, delay);
+    else show();
+  }
+
+  function show(): void {
+    if (state.status !== 'live') return;
+    update({ balls });
     checkTeams();
   }
 
@@ -101,10 +111,17 @@ export function createStore({ follow, fetchMatch }: StoreOptions) {
   };
 }
 
+let drawDelay = () => 0;
 const store = createStore({
   follow: (events) => followMatch({ connect: openSocket, ...events }),
   fetchMatch,
+  drawDelay: () => drawDelay(),
 });
+
+/** The ground says how long the score has to wait for it. */
+export function setDrawDelay(ask: () => number): void {
+  drawDelay = ask;
+}
 
 /** Reads one part of the store, and draws the component again when that part changes. */
 export function useLive<T>(pick: (state: State) => T): T {

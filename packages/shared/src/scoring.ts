@@ -146,7 +146,7 @@ function isLegal({ extraType }: Delivery): boolean {
 }
 
 /** Runs the batters ran (or hit), without the 1-run penalty for a wide or no-ball. */
-function completedRuns(delivery: Delivery): number {
+export function completedRuns(delivery: Delivery): number {
   return delivery.runsBat + delivery.extraRuns - (isLegal(delivery) ? 0 : 1);
 }
 

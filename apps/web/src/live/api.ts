@@ -23,6 +23,13 @@ export interface MatchInfo {
   firstInnings: Scoreboard | null;
 }
 
+/** Which team is batting. Null before the first ball. */
+export function sides(match: MatchInfo | null): { batting: Team; bowling: Team } | null {
+  const batting = match?.teams.find(({ name }) => name === match.battingTeam);
+  const bowling = match?.teams.find(({ name }) => name !== match.battingTeam);
+  return batting && bowling ? { batting, bowling } : null;
+}
+
 export async function fetchMatch(): Promise<MatchInfo> {
   const res = await fetch('/api/matches');
   if (!res.ok) throw new Error(`GET /api/matches: ${res.status}`);

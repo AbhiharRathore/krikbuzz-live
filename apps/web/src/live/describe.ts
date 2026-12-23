@@ -21,6 +21,12 @@ export function chipLabel({ runsBat, extraType, extraRuns, wicket }: Ball): stri
   return runs === 1 ? EXTRAS[extraType] : `${EXTRAS[extraType]} ${runs}`;
 }
 
+/** The big word that sweeps across the ground. */
+export function shoutFor({ runsBat, wicket }: Ball): 'Four!' | 'Six!' | 'Out!' | null {
+  if (wicket) return 'Out!';
+  return runsBat === 4 ? 'Four!' : runsBat === 6 ? 'Six!' : null;
+}
+
 /** One ball in a sentence. The first words are shown in bold. */
 export function commentary(ball: Ball): { head: string; rest: string } {
   return { head: headOf(ball), rest: ball.commentary ?? restOf(ball) };

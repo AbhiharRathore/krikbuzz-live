@@ -1,5 +1,5 @@
 import type { Scoreboard as Score } from '@krikbuzz/shared/types';
-import type { MatchInfo, Team } from '../live/api';
+import { sides, type Team } from '../live/api';
 import { goalText } from '../live/describe';
 import type { Status } from '../live/socket';
 import { useLive } from '../live/store';
@@ -17,7 +17,7 @@ export function Scoreboard() {
 
   // Between two innings, the names of the new teams are on their way for a moment.
   const isStale = latest && (match?.cycle !== latest.cycle || match.innings !== latest.innings);
-  const teams = match && !isStale ? battingFirst(match) : null;
+  const teams = isStale ? null : sides(match);
   const score = latest?.score ?? match?.scoreboard ?? null;
 
   return (
@@ -53,12 +53,6 @@ function Row(props: { team?: Team; score: Score | null; isBatting?: boolean }) {
       <small>{team && (score ? `${score.overs} overs` : 'yet to bat')}</small>
     </div>
   );
-}
-
-function battingFirst({ teams, battingTeam }: MatchInfo): { batting: Team; bowling: Team } | null {
-  const batting = teams.find(({ name }) => name === battingTeam);
-  const bowling = teams.find(({ name }) => name !== battingTeam);
-  return batting && bowling ? { batting, bowling } : null;
 }
 
 /** Makes the numbers bold: "need **47 runs** from **33 balls**". */

@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { Ground } from './ground/Ground';
 import { Notice } from './parts/Notice';
 import { Scoreboard } from './parts/Scoreboard';
 import { type Tab, Tabs } from './parts/Tabs';
@@ -19,6 +20,7 @@ export function App() {
   return (
     <div className={`app on-${tab}`}>
       <header className="stage">
+        <Ground />
         <Scoreboard />
         <Notice />
       </header>

@@ -103,3 +103,8 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - `prediction_window` has no field for "open" or "closed": there is always exactly one over to offer (A26), and the message says which.
   - The live leaderboard has the top 20, and is sent only after an over that somebody predicted. `GET /leaderboard` has everybody.
 - **A46. What `/rolls` says about an over (23 Dec).** `upcoming`, `live`, `finished`, `abandoned` (cut off by a new match, A39) or `not_played` (the innings ended before it). Only a finished over has a `seed`. The next match appears in the list as soon as it can be predicted.
+- **A47. The 3D ground (23 Dec).**
+  - The server says what a ball did, not where it went. The page makes up the direction of every shot from the ball's `seq`, so everybody sees the same shot, also after a reload. A four always crosses the rope, and a six always lands in the stands.
+  - The page has every ball as soon as it arrives. While the ground is playing, the scoreboard changes 0.7 s later, when the bat has met the ball; otherwise the score would give the shot away. Without the ground, on another tab of a phone, and after a lost connection it changes at once.
+  - Balls never queue. If the next one comes early, it starts at once. A ball takes 2 s, like on the server, so the camera is back in time for the next one.
+  - The ground is extra. Visitors who ask their device for less motion get a picture that does not move. A slow device first gets fewer pixels and half the crowd, and then a flat field. The flat field is also there if the browser cannot draw in 3D or the file does not load.

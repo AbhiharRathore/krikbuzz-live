@@ -298,3 +298,27 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain `store.ts` and `socket.ts` without notes
   - [ ] Agree with the new version of decision A43
 - **Trade-offs:** the ground is only a picture in two colours for now; the 3D one is next. Chat, Ask and Ranking are empty tabs that say so.
+
+## 23 Dec 2026 — F2 The 3D ground
+
+- **AI generated:** everything in `apps/web/src/ground/`, and the prototype that it follows.
+- **How it works:**
+  - `shot.ts` turns a ball into a plan: a list of pieces, each from one point to another between two times. `ballAt(shot, t)` finds the piece for that time and says where the ball is. It draws nothing, so it can be tested without a browser.
+  - `scene.ts` draws one moment about 60 times a second. Every moment follows only from the last two balls and the time, so a picture that comes late or is left out cannot put anything in the wrong place.
+  - The other files each draw one thing: the stadium, the crowd, the players, the ball, the fireworks. The crowd is one box that the graphics card draws thousands of times.
+  - `three` is in a file of its own (137 KB zipped), and the page loads it only when the score is already there.
+- **Checked:**
+  - 57 tests on `shot.ts`, over thousands of made-up balls: a four ends past the rope, a six ends in the stands, a wide never touches the bat, and the same `seq` gives the same shot.
+  - 20 mistakes made on purpose in `shot.ts` and `store.ts`. Two were not caught at first; now there are tests for them.
+  - In real Chrome: the score changes 0.71 s after the ball arrives, with 60 pictures a second, and with 53 on a processor slowed down six times. On the Chat tab of a phone nothing is drawn, and the score changes at once.
+  - With the `three` file blocked, without WebGL, with less motion, and on a device made slow on purpose: the page keeps working each time, with the flat field, a still picture or a simpler ground.
+  - Pictures of every kind of ball. Four, six, single, wide, bowled, caught and run out can be told apart without reading.
+- **What broke:**
+  - Things at the stumps were too small to see on a phone. Now the camera goes closer for them.
+  - The big word ("Out!") covered the batter and the stumps. Now it is below them. It also swept across a second time after a short visit to another tab.
+  - The first tests on `shot.ts` took 22 s, because they compared millions of numbers one by one. Now they take less than a second.
+- **To check by hand:**
+  - [ ] On my phone: 5 minutes on the Match tab. It must stay smooth, and the phone must not get hot
+  - [ ] Explain `shot.ts` without notes: the pieces, `ballAt`, and why the direction comes from `seq`
+  - [ ] Agree with decision A47
+- **Trade-offs:** the ground is about 1,270 lines, more than half of all code of the page. The directions are made up, so the shot on the page is not in the data. The score is 0.7 s later than it could be.
