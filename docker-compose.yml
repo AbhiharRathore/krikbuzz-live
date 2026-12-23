@@ -2,6 +2,9 @@
 services:
   postgres:
     image: postgres:16-alpine
+    # Do not wait for the disk. The tests create 29 databases at once, and waiting for all of them to
+    # be written took up to 12 s. Only a crash of the computer could now damage the local data.
+    command: postgres -c fsync=off
     environment:
       POSTGRES_USER: krikbuzz
       POSTGRES_PASSWORD: krikbuzz
