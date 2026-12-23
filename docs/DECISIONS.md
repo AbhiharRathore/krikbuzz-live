@@ -80,3 +80,14 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
 - **A40. A match cut off by `new_match` (22 Dec).**
   - All its open predictions become `void` with 0 points, for the over that was cut off and for the overs that never started. This happens together with the first ball of the next match. Predictions already made for the next match stay.
   - The over that was cut off is shown as **"Abandoned"**, without the "Was it fair?" button, because it cannot be checked (A38). It is recognised by three things: its votes were counted, its seed was never shown, and a later match has started. No extra column is needed, and it also works when a deploy ends a match (A34).
+- **A41. Four seconds without a ball mean the connection is dead (23 Dec).** Balls come at least every 2.5 s, also when an admin has changed the speed. A connection can die without a word, for example when a phone changes from Wi-Fi to mobile data, or during a deploy on Render. So the website reconnects after 4 s of silence instead of waiting for the browser to notice.
+  - A connection that is still opening gets 10 s, because on a slow network that alone can take long.
+  - If the match itself stops, all pages reconnect without need. They wait longer each time, up to 10 s, and a random part keeps them from all coming at once.
+  - The load test uses the website's own code for this, so it measures what a visitor really gets.
+- **A42. After more than 30 minutes away, the page starts fresh (23 Dec).** It then shows the newest 30 balls, like for a new visitor, instead of loading up to 2,000 old ones. After a shorter time it catches up on every ball. If the server no longer has the missed balls, the page starts again from the oldest one it can get.
+- **A43. The web page (23 Dec).**
+  - The server that has the API also serves the built page, so there is one address and no cross-origin setup. `index.html` is checked on every visit. The other files have a new name whenever they change, so browsers keep them for a year.
+  - While the page reconnects, it keeps showing the last score, with "Reconnecting…" at the top. Balls it missed appear all together, not one after the other.
+  - The ball on the field goes as far as the result says, but its direction is made up: the match has no such data. It depends only on `seq`, so everybody sees the same. The page says so at the bottom.
+  - A wide or no-ball has the number of the ball that is bowled again: after 14.4, a wide is 14.5.
+  - Visitors who ask their device for less motion see the ball at its final place, without the flight.

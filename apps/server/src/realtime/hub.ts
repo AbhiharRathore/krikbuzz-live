@@ -19,8 +19,11 @@ export interface Hub {
   add(socket: WebSocket): Client;
   sendBall(ball: StoredBall): void;
   size(): number;
-  /** Tells everybody to reconnect, spread over `spreadMs` so they do not all return at once. */
-  close(spreadMs: number): Promise<void>;
+  /**
+   * Tells everybody to reconnect, spread over `spreadMs` so they do not all return at once.
+   * Returns how many did not answer.
+   */
+  close(spreadMs: number): Promise<number>;
 }
 
 /** All the clients connected to this server. */
@@ -65,7 +68,9 @@ export function createHub({ pingEveryMs = 25_000 } = {}): Hub {
       }
       // Give the last ones a moment to answer, and do not wait for those who never will.
       for (let i = 0; i < 20 && clients.size > 0; i++) await sleep(50);
+      const silent = clients.size;
       for (const { socket } of clients) socket.terminate();
+      return silent;
     },
   };
 }

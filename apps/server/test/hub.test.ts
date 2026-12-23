@@ -100,7 +100,16 @@ it('closes everybody with code 1012, spread over time so they do not all return 
   const all = [await connect(), await connect(), await connect(), await connect()];
   const times: number[] = [];
   const codes = all.map((c) => c.closed.then((code) => (times.push(Date.now()), code)));
-  await hub.close(400);
+  expect(await hub.close(400)).toBe(0);
   expect(await Promise.all(codes)).toEqual([1012, 1012, 1012, 1012]);
   expect(Math.max(...times) - Math.min(...times)).toBeGreaterThan(200);
+});
+
+it('says how many clients did not answer the goodbye, and does not wait for them', async () => {
+  await connect();
+  const deaf = await connect();
+  deaf.browser.pause(); // still connected, but it no longer reads
+  const start = Date.now();
+  expect(await hub.close(0)).toBe(1);
+  expect(Date.now() - start).toBeLessThan(2000);
 });

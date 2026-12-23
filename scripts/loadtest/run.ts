@@ -26,7 +26,8 @@ async function askClock(url: string): Promise<{ aheadMs: number; uncertainMs: nu
 
 interface Loss {
   at: number;
-  code: string;
+  /** "code 1006" if the connection was closed, or "silence" if the fan gave up on it. */
+  how: string;
   /** The time since this fan's latest ball. */
   silentMs: number;
 }
@@ -35,10 +36,10 @@ interface Loss {
 function lossesTogether(fans: Fan[]): Loss[][] {
   const losses = fans.flatMap(({ events, arrivals }) =>
     events.flatMap(({ at, what }, i): Loss[] => {
-      const code = /^closed with code (\d+)/.exec(what)?.[1];
-      if (!code || events[i - 1]?.what === 'dropped by the test') return [];
+      const how = /^lost: (.*)/.exec(what)?.[1];
+      if (!how || events[i - 1]?.what === 'dropped by the test') return [];
       const latest = arrivals.filter((ball) => ball.at <= at).at(-1);
-      return [{ at, code, silentMs: at - (latest?.at ?? at) }];
+      return [{ at, how, silentMs: at - (latest?.at ?? at) }];
     }),
   );
   const groups: Loss[][] = [];
@@ -55,7 +56,7 @@ async function main(url: string, seconds: number): Promise<void> {
   const since = (at: number) => `${((at - start) / 1000).toFixed(1)} s`;
   const fans: Fan[] = [];
   for (let i = 0; i < FANS; i++) {
-    fans.push(new Fan(`${url.replace(/^http/, 'ws')}/ws?matchId=demo`));
+    fans.push(new Fan(url));
     await sleep(20);
   }
   for (let i = 0; i < DROPPED; i++) {
@@ -67,6 +68,7 @@ async function main(url: string, seconds: number): Promise<void> {
   // Everybody gets time to receive the newest ball. What comes after it does not count.
   const newest = Math.max(...fans.map((fan) => fan.lastSeq));
   for (let i = 0; i < 100 && fans.some((fan) => fan.lastSeq < newest); i++) await sleep(100);
+  const losses = lossesTogether(fans);
   for (const fan of fans) fan.leave();
   const logs = fans.map((fan) => ({
     ...fan,
@@ -96,12 +98,12 @@ Started ${new Date(start).toISOString()}, ${seconds} s, ${url}
 The delay is accurate to ${ms(clock.uncertainMs)}. The server's clock was ${ms(clock.aheadMs)} ahead.`);
 
   console.log('\nLost connections, apart from the ones the test dropped:');
-  for (const group of lossesTogether(fans)) {
+  for (const group of losses) {
     const silent = group.map((loss) => loss.silentMs);
     const range = `${ms(Math.min(...silent))} to ${ms(Math.max(...silent))}`;
     console.log(
       `  ${since(group[0]!.at)} to ${since(group.at(-1)!.at)}: ${group.length} fans,`,
-      `code ${[...new Set(group.map((loss) => loss.code))].join('/')}, silent for ${range} before`,
+      `${[...new Set(group.map((loss) => loss.how))].join(' or ')}, last ball ${range} before`,
     );
   }
 

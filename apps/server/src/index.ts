@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
@@ -10,6 +11,7 @@ import { shutDown } from './shutdown';
 import { startTicker } from './simulator/ticker';
 
 const MATCH_ID = 'demo';
+const WEB_DIR = fileURLToPath(new URL('../../web/dist', import.meta.url)); // `npm run build`
 const LONGEST_SHUTDOWN_MS = 20_000; // Render stops waiting after 30 s
 
 async function main(): Promise<void> {
@@ -21,7 +23,7 @@ async function main(): Promise<void> {
 
   // The port opens only now, so no visitor ever reaches a server without its balls.
   const server = createServer(
-    createApp({ pool, jwtSecret: config.jwtSecret, ring: feed.ring, bus }),
+    createApp({ pool, jwtSecret: config.jwtSecret, ring: feed.ring, bus, webDir: WEB_DIR }),
   );
   server.on('error', fail);
   acceptWebSockets(server, { matchId: MATCH_ID, ring: feed.ring, hub });
@@ -29,7 +31,9 @@ async function main(): Promise<void> {
   console.log(`Server listening on http://localhost:${config.port}`);
   const ticker = startTicker(pool, bus, MATCH_ID);
 
-  const stop = () => {
+  const stop = (signal: NodeJS.Signals) => {
+    // If this line is missing in Render's log after a deploy, the signal never arrived.
+    console.log(`${signal} received, ${hub.size()} clients are connected`);
     setTimeout(() => process.exit(1), LONGEST_SHUTDOWN_MS).unref();
     shutDown({ server, ticker, hub, feed, bus, pool }).then(() => process.exit(0), fail);
   };

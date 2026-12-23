@@ -15,6 +15,8 @@ export interface AppDeps {
   ring: RingBuffer;
   /** Announces the balls an admin asks for. */
   bus: Bus;
+  /** The folder with the built website. Without it, only the API is served. */
+  webDir?: string;
 }
 
 export function createApp(deps: AppDeps): express.Express {
@@ -36,6 +38,13 @@ export function createApp(deps: AppDeps): express.Express {
   app.use('/api/matches', adminRoutes(deps));
 
   app.use('/api', notFound);
+  if (deps.webDir) app.use(express.static(deps.webDir, { setHeaders: setCaching }));
   app.use(errorHandler);
   return app;
+}
+
+/** Files in /assets have a new name whenever they change, so browsers can keep them for ever. */
+function setCaching(res: express.Response, file: string): void {
+  const keep = /[\\/]assets[\\/]/.test(file);
+  res.set('Cache-Control', keep ? 'public, max-age=31536000, immutable' : 'no-cache');
 }

@@ -6,7 +6,7 @@ A live cricket companion: a ball-by-ball match feed that fans can follow in real
 
 Fans want every ball within a second, no gaps after their connection drops, and AI answers they can trust. This project is built around those three things. The match is simulated and all players are fictional.
 
-**Live:** https://krikbuzz-live-mpre.onrender.com ([health](https://krikbuzz-live-mpre.onrender.com/api/health), [current match](https://krikbuzz-live-mpre.onrender.com/api/matches)). There is no web page yet, only the API.
+**Live:** https://krikbuzz-live-mpre.onrender.com ([health](https://krikbuzz-live-mpre.onrender.com/api/health), [current match](https://krikbuzz-live-mpre.onrender.com/api/matches)). The page has the live score, the last 12 balls and the ball-by-ball feed.
 
 > **Status:** early build. The contract below is the target; see [Progress](#progress) for what exists today.
 
@@ -17,14 +17,14 @@ Fans want every ball within a second, no gaps after their connection drops, and 
 | Language | TypeScript (strict), Node 24 |
 | Server | Express + plain WebSockets (`ws`) |
 | Database | PostgreSQL 16, plain SQL |
-| Web | React + Vite |
+| Web | React + Vite, plain CSS; the font is Archivo (SIL Open Font License) |
 | Tests | Vitest + Supertest |
 
 ## Layout
 
 - `packages/shared`: pure TypeScript (types, scoring, prediction buckets) used by the server and the web app
 - `apps/server`: API, WebSocket hub and match simulator
-- `apps/web`: React app (placeholder for now)
+- `apps/web`: React app; the server serves the built version
 - `docs`: API, decisions and AI notes
 
 ## How to run
@@ -36,10 +36,13 @@ npm install
 cp .env.example .env     # then fill in JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD
 docker compose up -d     # local Postgres 16
 npm run migrate          # creates the tables, the demo match and the test accounts; safe to repeat
-npm run dev              # server on http://localhost:3000; starts bowling at once, a ball every 2 s
+npm run build            # builds the web page, which the server then serves
+npm run dev              # everything on http://localhost:3000; starts bowling at once, a ball every 2 s
 ```
 
 Check it with `curl localhost:3000/api/health`, which returns `{"status":"ok"}`.
+
+To work on the page, also run `npm run dev:web` and open http://localhost:5173: changes show up at once.
 
 ```bash
 npm test                 # needs Postgres running; each test file uses its own temporary database

@@ -1,5 +1,10 @@
-import type { Ball, Hello, ReplayDone } from '@krikbuzz/shared/types';
+import type { Ball, Hello } from '@krikbuzz/shared/types';
 import WebSocket from 'ws';
+import {
+  type ConnectionEvents,
+  followMatch,
+  type Following,
+} from '../../apps/web/src/live/followMatch';
 
 export interface Arrival {
   seq: number;
@@ -18,21 +23,30 @@ export interface FanLog {
   droppedByTest: boolean;
 }
 
-const FIRST_RETRY_MS = 500;
-const LONGEST_RETRY_MS = 10_000;
-
-/** One visitor. It reconnects like the website: soon at first, then slower, never all at once. */
+/** One visitor. It connects, and reconnects, with the website's own code. */
 export class Fan implements FanLog {
   startSeq = -1;
   readonly arrivals: Arrival[] = [];
   readonly events: { at: number; what: string }[] = [];
   droppedByTest = false;
-  private socket!: WebSocket;
-  private retryAfter = FIRST_RETRY_MS;
-  private leaving = false;
+  private socket: WebSocket | undefined;
+  private readonly following: Following;
 
+  /** `url`: the website, without a slash at the end. */
   constructor(private readonly url: string) {
-    this.connect();
+    this.following = followMatch({
+      connect: (since, on) => this.connect(since, on),
+      newestSeq: async () => {
+        const res = await fetch(`${url}/api/matches`);
+        return ((await res.json()) as { matches: { latestSeq: number }[] }).matches[0]!.latestSeq;
+      },
+      onStatus() {},
+      onReset() {}, // forget nothing: a ball that was skipped must count as missing
+      onBall: ({ seq, serverTs }: Ball, live) => {
+        // A new visitor also gets the 30 balls before. They were bowled before the test.
+        if (seq > this.startSeq) this.arrivals.push({ seq, serverTs, at: Date.now(), live });
+      },
+    });
   }
 
   /** The newest ball this fan has. */
@@ -40,30 +54,35 @@ export class Fan implements FanLog {
     return this.arrivals.at(-1)?.seq ?? this.startSeq;
   }
 
-  private connect(): void {
-    const since = this.startSeq < 0 ? '' : `&since=${this.lastSeq}`;
-    let live = false;
-    this.socket = new WebSocket(this.url + since);
-    this.socket.on('message', (data) => {
-      const message = JSON.parse(String(data)) as Hello | Ball | ReplayDone;
-      if (message.type === 'hello') {
-        if (this.startSeq < 0) this.startSeq = message.latestSeq;
-        this.retryAfter = FIRST_RETRY_MS;
-        this.note('connected');
-      } else if (message.type === 'replay_done') {
-        live = true;
-      } else if (message.type === 'ball') {
-        const { seq, serverTs } = message;
-        this.arrivals.push({ seq, serverTs, at: Date.now(), live });
-      }
+  private connect(since: number, on: ConnectionEvents): { close(): void } {
+    const socket = new WebSocket(
+      `${this.url.replace(/^http/, 'ws')}/ws?matchId=demo&since=${since}`,
+    );
+    this.socket = socket;
+    let over = false;
+    socket.on('message', (data) => {
+      const text = String(data);
+      if (this.startSeq < 0) this.startSeq = (JSON.parse(text) as Hello).latestSeq;
+      on.message(text);
     });
-    this.socket.on('error', (err) => this.note(`error: ${err.message}`));
-    this.socket.on('close', (code) => {
-      if (this.leaving) return;
-      this.note(`closed with code ${code}`);
-      setTimeout(() => this.connect(), this.retryAfter * (0.5 + Math.random()));
-      this.retryAfter = Math.min(this.retryAfter * 2, LONGEST_RETRY_MS);
+    socket.on('open', () => this.note('connected'));
+    socket.on('error', (err) => {
+      if (!over) this.note(`error: ${err.message}`);
     });
+    socket.on('close', (code) => {
+      if (over) return;
+      over = true;
+      this.note(`lost: code ${code}`);
+      on.closed();
+    });
+    return {
+      close: () => {
+        if (over) return;
+        over = true;
+        this.note('lost: silence');
+        socket.terminate();
+      },
+    };
   }
 
   private note(what: string): void {
@@ -74,11 +93,10 @@ export class Fan implements FanLog {
   drop(): void {
     this.droppedByTest = true;
     this.note('dropped by the test');
-    this.socket.terminate();
+    this.socket?.terminate();
   }
 
   leave(): void {
-    this.leaving = true;
-    this.socket.terminate();
+    this.following.stop();
   }
 }

@@ -22,7 +22,9 @@ export async function shutDown(running: RunningServer, spreadMs = 5000): Promise
   const { server, ticker, hub, feed, bus, pool } = running;
   const closed = new Promise((resolve) => server.close(resolve)); // no new connections from here
   await ticker.stop();
-  await hub.close(spreadMs); // the feed still runs, so clients get every ball until they leave
+  const clients = hub.size();
+  const silent = await hub.close(spreadMs); // the feed still runs, so they get every ball until then
+  console.log(`Told ${clients} clients to reconnect, ${silent} did not answer`);
   await closed; // open requests finish
   await feed.stop();
   await bus.stop();

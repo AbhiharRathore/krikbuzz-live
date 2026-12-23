@@ -240,3 +240,21 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain why the delay needs the server's clock
   - [ ] Look in Render's log at what the old server printed at 13:54:57 on 23 Dec
 - **Trade-offs:** all 50 fans run on one computer, so this says little about many different networks.
+
+## 23 Dec 2026 — 2.4 Web page
+
+- **AI generated:** everything in `apps/web`, the part of the server that serves the page, the two log lines at shutdown, and the tests. The connection code, the wording and the list of balls had failing tests first.
+- **My decision:** reconnect after 4 s without a ball, and a log line when the server is told to stop. Both came out of the load test (2.3).
+- **How it works:** `followMatch.ts` keeps the last `seq` it has seen. Whatever goes wrong, a closed connection, silence or a missing ball, the answer is the same: connect again with `since=<last seq>`. It uses nothing from the browser, so the tests run it with a clock they control, and the load test and the shutdown test use the same code.
+- **Checked:**
+  - In real Chrome: 20 s in airplane mode, 20 s on a network that goes dead without closing anything, and a clock that jumps 3 hours. Each time the page then showed exactly the newest 30 balls. After the 3 hours it needed one new connection, not a loop.
+  - 20 mistakes made on purpose in the connection code. Four were not caught at first: a wait that starts over although no live ball came, a reconnect with only 4 s to open, an old connection that stays open, and a reconnect although nothing is wrong. Now there are tests for them. A fifth was no mistake at all: the line was not needed, and is gone.
+  - A Linux container told to stop with 20 clients: both log lines are there, and everybody got code 1012.
+- **What broke:** on phones, the page jumped whenever the text of a ball needed a second line. The names now always have their own line.
+- **To check by hand:**
+  - [ ] On my phone: airplane mode for 20 s, then see that the feed has no gap
+  - [ ] Leave the page in the background for an hour, open it again
+  - [ ] Look in Render's log for "SIGTERM received" after the deploy that follows this one
+  - [ ] Explain why messages from an old connection must be ignored
+  - [ ] Agree with decisions A41 to A43
+- **Trade-offs:** a reload starts with the last 30 balls. The score is not kept for a start without a network yet; that comes with the offline scorecard.
