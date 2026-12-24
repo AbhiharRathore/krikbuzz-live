@@ -73,7 +73,7 @@ Every use of AI has a way to go on without it, so the app also works with no key
 1. The server collects the facts from the balls of this match, and for every number the balls that prove it.
 2. The usual questions, such as the score or the top scorer, are answered without AI.
 3. For any other question, the AI gets the facts and answers with a text like `{{i1.bat.r_kale.name}} has {{i1.bat.r_kale.runs}}.`
-4. The server rejects that text if it has a digit, a number word, or a name of its own, or if a number does not follow the name it belongs to. So "Kale has Desai's runs" cannot get through.
+4. The server rejects that text if it has a digit, a number word, or a name of its own, or if a number stands next to the wrong name. So "Kale has Desai's runs" cannot get through.
 5. What is left becomes "R. Kale has 45 runs.", together with the balls behind it. If anything goes wrong, the answer is "I don't know."
 
 What it cannot stop: words without a number can still be a stretch ("is dominating"), and a number can stand in a sentence that says something wrong about it ("R. Kale is out. The team has 45 runs."). A fan has 10 questions a minute.

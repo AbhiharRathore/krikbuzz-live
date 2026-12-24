@@ -236,7 +236,7 @@ Needs a login. The body is `{ "question": "How is Kale doing?" }`, with 1 to 500
 - `sources` has the `seq` of every ball that the numbers come from. The server works them out; the AI never does. The list is empty if the answer has no numbers.
 - `asOfSeq` is the latest ball when the question was asked. An answer is only about the current match.
 - If the balls do not have the answer, or the AI fails, `answer` says "I don't know. …", and that is a 200 too.
-- The score, the run rates, the wickets, the extras, the last over, the fours and sixes, the top scorer and the best bowler never need the AI, so they come at once. Everything else can take up to 8 seconds.
+- The score, the runs needed, the run rates, the wickets, the extras, the last over, the fours and sixes, the top scorer and the best bowler never need the AI, so they come at once. Everything else can take up to 8 seconds.
 - A fan has 10 questions a minute. The next one is a 429 `rate_limited` with `retryAfterMs`.
 
 ## POST /api/matches/:id/simulate

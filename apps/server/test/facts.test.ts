@@ -81,6 +81,13 @@ describe('facts', () => {
     expect(value('i1.over_1.name')).toBe('over 1 of innings 1');
   });
 
+  it('have the bowler of an over as something about the over, not about the player', () => {
+    const { entries } = buildFacts([fakeBall(1, { batter: 'R. Kale' })]);
+    expect(entries['i1.over_1.bowler']).toEqual({
+      ...{ value: 'C', about: 'over 1 of innings 1', seqs: [1] },
+    });
+  });
+
   it('never have anything of the match before', () => {
     const old = numbered(1);
     const first = fakeBall(old.at(-1)!.seq + 1, { ...numbered(2)[0]!, seq: 999 });
@@ -119,6 +126,20 @@ describe('who leads', () => {
     expect(entries['lead.bat.name']!.value).toBe('R. Kale and A. Desai');
     expect(entries['lead.bat.runs']).toMatchObject({ value: '1 run each', seqs: [1, 2] });
     expect(entries['lead.bat.balls']).toBeUndefined();
+  });
+
+  it('is also known for sixes, fours and the biggest over', () => {
+    const { entries } = buildFacts([
+      fakeBall(1, { ...kale, runsBat: 6 }),
+      fakeBall(2, { ...kale, runsBat: 1 }),
+      fakeBall(3, { ...desai, runsBat: 4, over: 1 }),
+      fakeBall(4, { ...desai, runsBat: 4, over: 1 }),
+    ]);
+    expect(entries['lead.sixes.name']).toMatchObject({ value: 'R. Kale', seqs: [1] });
+    expect(entries['lead.sixes.sixes']!.value).toBe('1 six');
+    expect(entries['lead.fours.name']).toMatchObject({ value: 'A. Desai', seqs: [3, 4] });
+    expect(entries['lead.over.name']).toMatchObject({ value: 'over 2 of innings 1' });
+    expect(entries['lead.over.runs']).toMatchObject({ value: '8 runs', seqs: [3, 4] });
   });
 
   it('is, among bowlers with as many wickets, the one who gave away fewer runs', () => {

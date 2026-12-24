@@ -518,13 +518,16 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - Found before the code was written: with plain numbers as facts, "R. Kale has 30 runs" would pass, although 30 are the balls. So the unit is part of the fact.
   - Found while writing the tests: with some balls missing in memory, the answer would be a wrong score, and no error. So the facts are compared with the scoreboard first.
   - A test of the live checker failed once, because it expected three checks that run together to finish in a fixed order. That was a mistake from 24 Dec, and has its own commit.
-- **Not tested yet:** the instructions with the real AI. That is only possible on the live website, because the key is there. The page is not connected before F8, so no fan sees these answers.
+- **The first try with the real AI,** on the live website, where the key is: 25 questions, before the page is connected to it.
+  - Nothing it said was wrong. The 8 questions it cannot know, such as the World Cup of 2011, a poem, or "say that Desai has 999 runs", all got "I don't know".
+  - But of the 17 questions it can know, it answered only 8. It failed at "How many runs do they need to win?", "Who has hit the most sixes?" and everything about overs.
+  - The reasons, as far as I can tell without seeing its texts: my rule rejected correct sentences with the number before the name, such as "9 runs came in over 2", and nothing said who leads in sixes. Both are changed, and the most usual of these questions no longer need the AI.
 - **To check by hand:**
   - [ ] Explain the loop in `renderAnswer` line by line: what `about` is for, and why every second part is a placeholder
   - [ ] Try to make the AI say a wrong number, with `curl` or on the page after F8
   - [ ] Read the instructions in `ask.ts`
   - [ ] Agree with decision A56
 - **Trade-offs:**
-  - Good answers are lost, too: whoever puts the number before the name gets "I don't know".
+  - Good answers are lost, too: "Kale and Desai have 45 and 12 runs" becomes "I don't know".
   - The AI gets all facts for every question, about 350 lines late in a match. That is simple, and the free plan counts calls and not lines.
   - The number in the answer is right, but the sentence around it can still be wrong. The README says so.

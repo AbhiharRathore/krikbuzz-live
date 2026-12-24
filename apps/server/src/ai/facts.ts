@@ -9,7 +9,7 @@ export interface Fact {
   seqs: number[];
   /** The player, team or over that it belongs to. */
   about: string;
-  /** The value says who it is about. Every number in an answer must follow such a name. */
+  /** The value says who it is about. Every number in an answer must stand next to such a name. */
   isName?: true;
 }
 
@@ -19,7 +19,7 @@ export interface Facts {
 }
 
 type Stats = Record<string, [value: string, proof: Ball[]]>;
-/** A player who could lead a ranking. With rank 0 there is nothing to lead with. */
+/** A player or an over that could lead a ranking. With rank 0 there is nothing to lead with. */
 interface Candidate {
   name: string;
   rank: number;
@@ -38,6 +38,7 @@ export function buildFacts(balls: Ball[]): Facts {
   const facts = collector();
   const batters: Candidate[] = [];
   const bowlers: Candidate[] = [];
+  const overs: Candidate[] = [];
   for (const card of innings) {
     const own = balls.filter((ball) => ball.innings === card.innings);
     const key = `i${card.innings}`;
@@ -50,10 +51,15 @@ export function buildFacts(balls: Ball[]): Facts {
     facts.addLeader(`${key}.lead.bowl`, 'wickets', bowling);
     batters.push(...batting);
     bowlers.push(...bowling);
-    addOvers(facts, card, own);
+    overs.push(...addOvers(facts, card, own));
   }
   facts.addLeader('lead.bat', 'runs', batters);
   facts.addLeader('lead.bowl', 'wickets', bowlers);
+  facts.addLeader('lead.over', 'runs', overs);
+  for (const stat of ['sixes', 'fours']) {
+    const ranked = batters.map((one) => ({ ...one, rank: parseInt(one.stats[stat]![0], 10) }));
+    facts.addLeader(`lead.${stat}`, stat, ranked);
+  }
   facts.add('match', 'this match', { ...hits(balls), wickets: wicketsIn(balls, balls) });
   if (innings.length > 0) addNow(facts, innings.at(-1)!, balls);
   return { asOfSeq, entries: facts.entries };
@@ -159,18 +165,23 @@ function describeOut({ kind, bowler, fielder }: HowOut): string {
 }
 
 /** Every over counts from 1 here, like on the page. */
-function addOvers(facts: Collector, { innings, score }: InningsCard, balls: Ball[]): void {
+function addOvers(facts: Collector, { innings, score }: InningsCard, balls: Ball[]): Candidate[] {
   const last = balls.at(-1)!;
+  const overs: Candidate[] = [];
   for (let over = 0; over <= last.over; over++) {
     const own = balls.filter((ball) => ball.over === over);
-    const about = `over ${over + 1} of innings ${innings}`;
-    const stats = { runs: hits(own).runs!, wickets: wicketsIn(own, own) };
+    const name = `over ${over + 1} of innings ${innings}`;
+    const stats: Stats = {
+      runs: [count(runsIn(own), 'run'), own],
+      wickets: wicketsIn(own, own),
+      bowler: [own[0]!.bowler, own],
+    };
+    facts.add(`i${innings}.over_${over + 1}`, name, stats, own);
     const isFinished = over < last.over || last.ballInOver === 6 || isInningsOver(score);
-    for (const key of [`i${innings}.over_${over + 1}`, ...(isFinished ? ['last_over'] : [])]) {
-      facts.add(key, about, stats, own);
-      facts.addName(`${key}.bowler`, own[0]!.bowler, own);
-    }
+    if (isFinished) facts.add('last_over', name, stats, own);
+    overs.push({ name, rank: runsIn(own), stats });
   }
+  return overs;
 }
 
 function addNow(facts: Collector, card: InningsCard, balls: Ball[]): void {

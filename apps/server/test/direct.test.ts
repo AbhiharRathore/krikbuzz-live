@@ -52,6 +52,8 @@ it.each([
   ['How many runs came in the last over', LAST],
   ['How many sixes have been hit?', 'This match has had 2 sixes.'],
   ['how many fours', 'This match has had 1 four.'],
+  ['Who is winning?', SCORE],
+  ['Who bowled the last over?', 'Over 1 of innings 1 was bowled by H. Nagar.'],
 ])('answers "%s" without AI', (question, answer) => expect(ask(question)).toBe(answer));
 
 it.each([
@@ -63,10 +65,11 @@ it.each([
   'Who is the best fielder?',
   'Who took the last wicket?',
   'Who will win?',
+  'Who needs a rest?',
+  'How many wickets do they need?',
   'Is Kale the top scorer?',
   'How many runs in the first over?',
   'How many wickets are left?',
-  'Who bowled the last over?',
   'What is it?',
   '???',
   'कितने रन बने?',
@@ -82,8 +85,19 @@ describe('when there is nothing to tell yet', () => {
     ['Who is the best bowler?', 'No wickets yet.'],
     ['What is the required run rate?', 'There is no target before the second innings.'],
     ['What happened in the last over?', 'No over is finished yet.'],
+    ['Who bowled the last over?', 'No over is finished yet.'],
+    ['How many runs do they need to win?', 'There is no target before the second innings.'],
+    ['target?', 'There is no target before the second innings.'],
     ['How many wickets?', 'Konkan Comets have lost 0 wickets.'],
   ])('says so: %s', (question, answer) => expect(ask(question, first)).toBe(answer));
+});
+
+it('gives the final score if somebody asks what is needed after the last ball', () => {
+  const balls = playMatch(3).balls.map((ball, i) => fakeBall(1 + i, ball));
+  const { runs, wickets } = balls.at(-1)!.score;
+  for (const question of ['How many runs do they need?', 'required rate', 'target']) {
+    expect(ask(question, balls), question).toContain(`are ${runs} for ${wickets} after`);
+  }
 });
 
 it('never fails and never needs the AI, at any moment of 60 matches', () => {
@@ -99,7 +113,10 @@ it('never fails and never needs the AI, at any moment of 60 matches', () => {
     expect(ask('score', some)).toContain(`${score.runs} for ${score.wickets}`);
     if (innings === 2 && some.length < balls.length) {
       expect(ask('required rate', some)).toContain(`${score.requiredRate} runs per over`);
-      expect(ask('score', some)).toContain(`need ${score.target! - score.runs} run`);
+      const needed = `need ${score.target! - score.runs} run`;
+      expect(ask('score', some)).toContain(needed);
+      expect(ask('How many runs do they need to win?', some)).toContain(needed);
+      expect(ask('What is the target?', some)).toContain(needed);
     }
   }
 });

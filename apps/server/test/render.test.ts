@@ -38,6 +38,15 @@ describe('a good answer', () => {
     });
   });
 
+  it('can have its first number before the name', () => {
+    expect(answer(`With {{${K}.runs}} from {{${K}.balls}}, {{${K}.name}} leads.`)).toBe(
+      'With 45 runs from 30 balls, R. Kale leads.',
+    );
+    expect(answer('{{last_over.runs}} came in {{last_over.name}}.')).toBe(
+      '9 runs came in over 7 of innings 1.',
+    );
+  });
+
   it('can be about two players, each with their own numbers', () => {
     const text = `{{${K}.name}} has {{${K}.runs}}, but {{${D}.name}} only {{${D}.runs}}.`;
     expect(render(text)).toMatchObject({
@@ -111,7 +120,11 @@ describe('an answer is rejected', () => {
 
   it.each([
     ["Kale has Desai's runs", `{{${K}.name}} has {{${D}.runs}}`],
-    ['the number comes before the name', `With {{${K}.runs}}, {{${K}.name}} leads`],
+    ['the first name after a number is another one', `{{${K}.runs}} came from {{${D}.name}}`],
+    [
+      'two numbers before the name belong to two players',
+      `{{${K}.runs}} and {{${D}.runs}} for {{${D}.name}}`,
+    ],
     [
       'another name is in between',
       `{{${K}.name}} and {{${D}.name}} have {{${K}.runs}} and {{${D}.runs}}`,

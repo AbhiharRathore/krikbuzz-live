@@ -35,13 +35,14 @@ const ALLOWED_CAPITALS = new Set(CAPITALS.split(' '));
 /**
  * Fills the facts into a text like "{{i1.bat.r_kale.name}} has {{i1.bat.r_kale.runs}}". Whoever
  * wrote the text cannot put a wrong number or name into the answer: it is rejected if it has one
- * of its own, or if a number does not follow the name that it belongs to.
+ * of its own, or if a number stands next to the wrong name.
  */
 export function renderAnswer(text: string, facts: Facts): Rendered {
   const reject = (reason: string): Rendered => ({ ok: false, reason });
   const sources = new Set<number>();
   let answer = '';
   let about: string | null = null;
+  let isNamed = false;
   let number = '';
 
   // The parts take turns: plain text, the key of a fact, plain text, …
@@ -56,8 +57,11 @@ export function renderAnswer(text: string, facts: Facts): Rendered {
     }
     const fact = Object.hasOwn(facts.entries, part) ? facts.entries[part] : undefined;
     if (!fact) return reject('an unknown fact');
-    if (fact.isName) about = fact.about;
-    else if (fact.about !== about) return reject('a number that does not follow its name');
+    // A number belongs to the last name before it. If there is none yet, it waits for the first one.
+    const startsAnew = about === null || (fact.isName && isNamed);
+    if (!startsAnew && fact.about !== about) return reject('a number away from its name');
+    about = fact.about;
+    isNamed ||= fact.isName === true;
     number = /^\d/.test(fact.value) ? fact.value : '';
     // "have lost {{…}}" is "have lost 3 wickets", and not "have lost 3 wickets lost".
     const said = /(lost|conceded)\s+$/.exec(answer)?.[1];
@@ -65,6 +69,7 @@ export function renderAnswer(text: string, facts: Facts): Rendered {
     for (const seq of fact.seqs) sources.add(seq);
   }
 
+  if (about !== null && !isNamed) return reject('a number without its name');
   if (sources.size === 0) return reject('no ball stands behind it');
   answer = answer
     .replace(/\s+/g, ' ')
