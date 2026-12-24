@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import { codeOf, type LoginForm, sentenceFor } from '../live/api';
+import { type LoginForm, reasonFor } from '../live/api';
 import { fan, useFan } from '../live/fan';
 import { Sheet } from './Sheet';
 
@@ -30,7 +30,7 @@ function Form({ isNew }: { isNew: boolean }) {
     try {
       await fan.enter(form);
     } catch (err) {
-      setProblem(sentenceFor(codeOf(err)));
+      setProblem(reasonFor(err));
       setIsBusy(false);
     }
   }

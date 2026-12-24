@@ -13,6 +13,8 @@ const NOTICE_MS = 6000;
 /** Everything the page shows. */
 export interface State {
   status: Status;
+  /** The browser has no network at all. */
+  isOffline: boolean;
   /** The newest balls, oldest first. A new one joins them when the bat has met it on the ground. */
   balls: Ball[];
   /** The ball for the ground to play, at once. Null after catching up: old balls are not played. */
@@ -37,7 +39,8 @@ interface StoreOptions {
 export function createStore(options: StoreOptions) {
   const { follow, fetchMatch, fetchBalls, drawDelay, onNews } = options;
   const { getState, update, subscribe } = createState<State>({
-    ...{ status: 'connecting', balls: [], liveBall: null, match: null, notice: null },
+    ...{ status: 'connecting', isOffline: false },
+    ...{ balls: [], liveBall: null, match: null, notice: null },
   });
 
   /** All balls so far. During a reconnect this runs ahead of the page. */
@@ -62,7 +65,7 @@ export function createStore(options: StoreOptions) {
 
   let hiding: ReturnType<typeof setTimeout> | undefined;
   function noticeOnReturn(): string | null {
-    if (missed === null) return null;
+    if (missed === null || balls.length === 0) return null;
     if (wasReset) return "You were away a while. Here's the match now.";
     return missed.length > 0 ? missedText(missed) : null;
   }
@@ -88,7 +91,7 @@ export function createStore(options: StoreOptions) {
   function onBall(ball: Ball, live: boolean): void {
     balls = [...balls, ball].slice(-KEEP);
     if (!live) return void missed?.push(ball);
-    update({ liveBall: ball });
+    update({ liveBall: ball, isOffline: false });
     whenHit(show);
   }
 
@@ -122,6 +125,7 @@ export function createStore(options: StoreOptions) {
     getState,
     subscribe,
     loadFrom,
+    setOnline: (isOnline: boolean) => update({ isOffline: !isOnline }),
     start: () =>
       follow({
         newestSeq: async () => (await loadMatch()).latestSeq,
@@ -164,6 +168,12 @@ export function startLive(): void {
   const wake = () => {
     if (document.visibilityState === 'visible') following.wake();
   };
-  window.addEventListener('online', wake);
+  const checkNetwork = () => {
+    store.setOnline(navigator.onLine);
+    wake();
+  };
+  checkNetwork();
+  window.addEventListener('online', checkNetwork);
+  window.addEventListener('offline', checkNetwork);
   document.addEventListener('visibilitychange', wake);
 }

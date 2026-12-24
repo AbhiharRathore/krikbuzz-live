@@ -19,7 +19,8 @@ const OPENING_MS = 10_000;
 /** After this long, start fresh instead of catching up on a match nobody remembers. */
 const TOO_OLD_MS = 30 * 60_000;
 
-export type Status = 'connecting' | 'live' | 'reconnecting';
+/** "unreachable" means that a try has failed. The next one comes by itself. */
+export type Status = 'connecting' | 'live' | 'reconnecting' | 'unreachable';
 
 /** Everything that is not a ball. None of it is repeated after a lost connection. */
 export type News = Hello | PredictionWindow | CrowdSplit | OverScored | LeaderboardNews | ChatNews;
@@ -57,6 +58,8 @@ export function followMatch(options: FollowOptions): Following {
   let heardAt = 0;
   let patience = OPENING_MS;
   let failures = 0;
+  /** True once this connection has sent everything that was missed. */
+  let live = false;
   /** Goes up when a connection is given up. What an older one still sends is ignored. */
   let current = 0;
   let connection: { close(): void } | undefined;
@@ -65,6 +68,7 @@ export function followMatch(options: FollowOptions): Following {
   async function open(): Promise<void> {
     disconnect();
     const mine = current;
+    live = false;
     heardAt = Date.now();
     patience = OPENING_MS;
     // Also true on the first visit, when there is no last ball yet.
@@ -74,7 +78,6 @@ export function followMatch(options: FollowOptions): Following {
       if (newest === null) return tryAgain();
       startAfter(Math.max(0, newest - FIRST_BALLS));
     }
-    let live = false;
     connection = connect(lastSeq, {
       message(text) {
         if (mine !== current) return;
@@ -89,7 +92,7 @@ export function followMatch(options: FollowOptions): Following {
           live = true;
           onStatus('live');
         } else if (message.type === 'ball') {
-          receive(message, live);
+          receive(message);
         } else {
           onNews?.(message);
         }
@@ -100,7 +103,7 @@ export function followMatch(options: FollowOptions): Following {
     });
   }
 
-  function receive(ball: Ball, live: boolean): void {
+  function receive(ball: Ball): void {
     if (ball.seq <= lastSeq) return; // we have it already
     if (ball.seq > lastSeq + 1) return tryAgain(); // one is missing: ask for it again
     heard();
@@ -123,7 +126,7 @@ export function followMatch(options: FollowOptions): Following {
   /** Waits longer after every failure. The random part keeps all fans from returning at once. */
   function tryAgain(): void {
     disconnect();
-    onStatus('reconnecting');
+    onStatus(live ? 'reconnecting' : 'unreachable');
     const wait = Math.min(FIRST_RETRY_MS * 2 ** failures, LONGEST_RETRY_MS);
     failures += 1;
     retry = setTimeout(open, wait * (0.5 + Math.random()));

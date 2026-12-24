@@ -1,5 +1,5 @@
 import * as server from './api';
-import { codeOf, sentenceFor } from './api';
+import { reasonFor } from './api';
 import { createState, useStore } from './state';
 
 interface Asked {
@@ -26,7 +26,7 @@ export function createAsk({ api }: { api: Pick<typeof server, 'askMatch'> }) {
     if (!question || asked.at(-1)?.answer === null) return;
     const mine: Asked = { question, answer: null };
     update({ asked: [...asked, mine], draft: example ? draft : '' });
-    const answer = await api.askMatch(question).catch((err) => sentenceFor(codeOf(err)));
+    const answer = await api.askMatch(question).catch(reasonFor);
     update({ asked: [...asked, { question, answer }] });
   }
 

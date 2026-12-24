@@ -1,6 +1,8 @@
 import type { LeaderboardEntry, OverId } from '@krikbuzz/shared/types';
 import { describe, expect, it } from 'vitest';
+import { fakeBall } from '../../server/test/balls';
 import {
+  deadline,
   type Guess,
   latestResults,
   question,
@@ -25,6 +27,25 @@ describe('the question', () => {
     [at(19, 2), at(0, 1, 2), 'How many runs in over 1 of the next match?'],
   ])('during %o asks about %o', (now, open, text) => {
     expect(question(open, now)).toBe(text);
+  });
+});
+
+describe('how long there is to guess', () => {
+  const after = (ballInOver: number, over: OverId, score = {}) => {
+    const ball = fakeBall(1, { ...over, ballInOver });
+    return { ...ball, score: { ...ball.score, ...score } };
+  };
+
+  it.each([
+    [after(2, at(14)), at(15), 'Closes in 4 balls'],
+    [after(5, at(14)), at(15), 'Closes in 1 ball'],
+    [after(6, at(14)), at(15), 'Closes now'],
+    [after(2, at(19)), at(0, 2), 'Closes in 4 balls'],
+    [after(2, at(19, 2)), at(0, 1, 2), 'Last over. No more guesses in this match'],
+    [after(6, at(19, 2)), at(0, 1, 2), 'This match is over'],
+    [after(2, at(16, 2), { wickets: 10 }), at(0, 1, 2), 'This match is over'],
+  ])('case %#: %s', (latest, open, text) => {
+    expect(deadline(open, latest)).toBe(text);
   });
 });
 

@@ -1,5 +1,5 @@
 import type { InningsCard, Scorecard as Card } from '@krikbuzz/shared/types';
-import { useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useState } from 'react';
 import { fetchScorecard } from '../live/api';
 import { howOut } from '../live/describe';
 import { loadBallsFrom, useLive } from '../live/store';
@@ -13,12 +13,19 @@ export function Scorecard() {
   const innings = [...card.innings].reverse(); // the team that is batting comes first
   const own = balls.filter(({ seq }) => seq >= card.firstSeq);
   const isComplete = own[0]?.seq === card.firstSeq;
+
+  async function showEveryBall({ currentTarget }: MouseEvent<HTMLElement>, firstSeq: number) {
+    const panel = currentTarget.closest<HTMLElement>('.content');
+    await loadBallsFrom(firstSeq);
+    panel?.focus({ preventScroll: true }); // the button is gone, and the arrow keys scroll here
+  }
+
   return (
     <>
       {innings.map((team) => (
         <Innings key={team.innings} {...team} />
       ))}
-      <h2>{isComplete ? 'Every ball' : 'Latest balls'}</h2>
+      {own.length > 0 && <h2>{isComplete ? 'Every ball' : 'Latest balls'}</h2>}
       {innings.map(({ innings, battingTeam }) => {
         const list = own.filter((ball) => ball.innings === innings);
         return (
@@ -31,7 +38,11 @@ export function Scorecard() {
         );
       })}
       {own.length > 0 && !isComplete && (
-        <button type="button" className="link" onClick={() => void loadBallsFrom(card.firstSeq)}>
+        <button
+          type="button"
+          className="link"
+          onClick={(event) => void showEveryBall(event, card.firstSeq)}
+        >
           Show every ball of this match
         </button>
       )}

@@ -1,5 +1,6 @@
 import { isInningsOver } from '@krikbuzz/shared/scoring';
 import type { Ball, HowOut, Scoreboard } from '@krikbuzz/shared/types';
+import type { State } from './store';
 
 // Everything the page says about the cricket, in words that somebody new to it understands.
 
@@ -95,14 +96,45 @@ export function goalText(score: Scoreboard, batting: string, bowling: string): s
   return needed === 1 ? 'The match is tied' : `${bowling} won by ${count(needed - 1, 'run')}`;
 }
 
+const STATUS = {
+  connecting: 'Connecting…',
+  live: 'Live',
+  reconnecting: 'Reconnecting…',
+  unreachable: "Can't reach the match. Retrying.",
+};
+
+/** The line at the top, about the connection. */
+export function statusText(
+  { status, isOffline }: Pick<State, 'status' | 'isOffline'>,
+  score: Scoreboard | null,
+): string {
+  if (!isOffline) return STATUS[status];
+  return score ? `Offline. Score after ${score.overs} overs` : "You're offline";
+}
+
+const isLastOfOver = ({ ballInOver, score }: Ball) =>
+  ballInOver === BALLS_PER_OVER || isInningsOver(score);
+
+/** Screen readers read only these balls out. All of them would be too much to listen to. */
+export const isBigNews = (ball: Ball) => ball.wicket !== null || isLastOfOver(ball);
+
+export function announcement(ball: Ball, batting: string, bowling: string): string {
+  const { over, wicket, score } = ball;
+  const out = wicket ? `Out! ${commentary(ball).rest} ` : '';
+  const total = `${score.runs} for ${score.wickets}.`;
+  if (!isLastOfOver(ball)) return out + total;
+  return `${out}Over ${over + 1} finished. ${total} ${goalText(score, batting, bowling)}.`;
+}
+
 /** The newest over. `toCome` is the number of balls that are left in it. */
 export function thisOver(balls: Ball[]): { title: string; balls: Ball[]; toCome: number } {
-  const newest = balls.at(-1)!;
-  const { cycle, innings, over, ballInOver, score } = newest;
+  const newest = balls.at(-1);
+  if (!newest) return { title: 'This over', balls, toCome: BALLS_PER_OVER };
+  const { cycle, innings, over, ballInOver } = newest;
   const inOver = balls.filter(
     (ball) => ball.cycle === cycle && ball.innings === innings && ball.over === over,
   );
-  const isFinished = ballInOver === BALLS_PER_OVER || isInningsOver(score);
+  const isFinished = isLastOfOver(newest);
   return {
     title: isFinished ? `Over ${over + 1} finished` : 'This over',
     balls: inOver,

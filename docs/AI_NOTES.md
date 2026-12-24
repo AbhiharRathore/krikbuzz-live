@@ -416,3 +416,28 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **How I found it:** by reading `store.ts` while planning the empty states. A new test failed first, and in Chrome with an empty database the board stayed empty.
 - **The fix:** `sides(match, ball)` says which teams belong to this ball, or that they are not known yet. As long as they are not, the page asks again with every ball.
 - **AI generated:** the test and the fix.
+
+## 24 Dec 2026 — F6 Loading, empty, error and offline states
+
+- **AI generated:** the sentences and buttons for every state, the announcements for screen readers, the layout for large text and low screens, and the tests, which were written first and failed first.
+- **How it works:**
+  - `store.ts` has a second value next to the status: `isOffline`. The browser sets it, and any new ball clears it again.
+  - `socket.ts` tells a lost connection ("reconnecting") from a failed try ("unreachable").
+  - `Spoken.tsx` is a line that nobody sees. It has the last wicket or the last end of an over, and a screen reader reads it out whenever it changes.
+  - `describe.ts` and `guess.ts` have all the sentences, so they can be tested without a browser.
+- **Checked:**
+  - Every box of the table of states in real Chrome, on purpose: a slow server, a server that refuses, a database before the first ball, no network, a guess that is too late, a second guess, a blocked message, too many messages, and the last over of a match.
+  - Ask is not connected yet. For its loading and error boxes, I changed the built page on its way to the browser.
+  - Without a mouse: every button can be reached and has a visible ring, and nothing covers it. Guessing, signing up, chatting and the help work with the keyboard alone.
+  - During 23 balls with 1 wicket and 3 ends of overs, exactly these 4 were announced.
+  - At 360×640, on a phone on its side, with a phone keyboard open, on a laptop at 200%, and with text at 200%, nothing is cut off or too wide.
+  - 24 mistakes made on purpose in the new code; all are caught by a test.
+- **What broke:**
+  - At 200% text, the name and the score of a team were printed over each other, and the tabs ran off the screen. That had been so since the first version of the page.
+  - Some server tests failed on my computer: the clock inside Docker jumped back by 2 seconds, so no ball was due. I measured the jumps, and ran all tests again on a Postgres with a steady clock. There they pass.
+- **To check by hand:**
+  - [ ] On my phone: airplane mode on and off, on every tab
+  - [ ] Turn the phone on its side
+  - [ ] Listen to one over with TalkBack or VoiceOver
+  - [ ] Agree with decision A52
+- **Trade-offs:** the browser may think it is online when the Wi-Fi has no internet. Then the page says "Can't reach the match. Retrying." after a few seconds. The scorecard opened for the first time without a network only says "Loading the scorecard…". Not tried with a real screen reader or a real phone.

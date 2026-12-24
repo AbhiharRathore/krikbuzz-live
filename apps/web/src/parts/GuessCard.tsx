@@ -1,7 +1,7 @@
 import type { Ball, Bucket } from '@krikbuzz/shared/types';
-import { count, thisOver } from '../live/describe';
 import { fan, useFan } from '../live/fan';
 import {
+  deadline,
   isSameOver,
   latestResults,
   question,
@@ -10,6 +10,7 @@ import {
   resultText,
   sharesOf,
 } from '../live/guess';
+import { useLive } from '../live/store';
 
 const RANGES: [bucket: Bucket, mood: string][] = [
   ['0-5', 'Quiet over'],
@@ -17,34 +18,36 @@ const RANGES: [bucket: Bucket, mood: string][] = [
   ['11+', 'Big over'],
 ];
 
-/** "How many runs in over 16?" The votes of the others stay hidden until the fan has picked. */
-export function GuessCard({ balls }: { balls: Ball[] }) {
+/**
+ * "How many runs in over 16?" The votes of the others stay hidden until the fan has picked. While
+ * the page loads or has no network, the card is there, but its buttons are off.
+ */
+export function GuessCard({ latest }: { latest: Ball | undefined }) {
+  const isOffline = useLive((state) => state.isOffline);
   const open = useFan((state) => state.open);
   const guesses = useFan((state) => state.guesses);
   const split = useFan((state) => state.split);
   const remark = useFan((state) => state.remark);
-  if (!open) return null;
-
-  const latest = balls.at(-1)!;
-  const picked = guesses.find((guess) => isSameOver(guess, open));
+  const picked = open ? guesses.find((guess) => isSameOver(guess, open)) : undefined;
   const shares = picked ? sharesOf(split?.counts) : null;
-  const { toCome } = thisOver(balls);
-  const closes = toCome > 0 ? `Closes in ${count(toCome, 'ball')}` : 'Closes now';
+  const isOff = !open || isOffline;
+  const closes = isOffline ? "You're offline" : open && latest && deadline(open, latest);
 
   return (
     <section className="guess">
       <div className="question">
-        <h2>{question(open, latest)}</h2>
+        <h2>{open ? question(open, latest ?? open) : 'How many runs in the next over?'}</h2>
         <span>{picked ? 'Good luck!' : closes}</span>
       </div>
-      <div className="ranges">
+      <div className={isOff ? 'ranges off' : 'ranges'}>
         {RANGES.map(([bucket, mood], i) => (
           <button
             key={bucket}
             type="button"
             aria-pressed={picked?.bucket === bucket}
-            disabled={picked !== undefined}
-            onClick={() => void fan.guess(bucket)}
+            // Not `disabled`: that would take the focus away from somebody without a mouse.
+            aria-disabled={isOff || picked !== undefined}
+            onClick={() => !isOff && !picked && void fan.guess(bucket)}
           >
             {shares && <i style={{ width: `${shares[i]}%` }} />}
             <b>{rangeLabel(bucket)}</b>
@@ -54,8 +57,8 @@ export function GuessCard({ balls }: { balls: Ball[] }) {
       </div>
       <div className="result" role="status">
         <Result
-          problem={remarkText(remark, open)}
-          results={latestResults(guesses, latest).map(resultText)}
+          problem={open && remarkText(remark, open)}
+          results={latest ? latestResults(guesses, latest).map(resultText) : []}
         />
       </div>
     </section>

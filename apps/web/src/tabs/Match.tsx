@@ -7,22 +7,23 @@ import { OverRow } from '../parts/OverRow';
 export function Match() {
   const balls = useLive((state) => state.balls);
   const latest = balls.at(-1);
-  if (!latest) return <p>The first ball is coming up.</p>;
-  const { head, rest } = commentary(latest);
+  const said = latest && commentary(latest);
   return (
     <>
       <div className="now">
         <OverRow balls={balls} />
         <p className="commentary">
-          <b>{head}</b> {rest}
+          <b>{said?.head}</b> {said?.rest}
         </p>
       </div>
-      <GuessCard balls={balls} />
+      <GuessCard latest={latest} />
       {/* Only on a laptop: on a phone, the ground needs the room. */}
-      <section className="last-balls">
-        <h2>Last few balls</h2>
-        <BallList balls={balls.slice(-9, -1)} />
-      </section>
+      {balls.length > 1 && (
+        <section className="last-balls">
+          <h2>Last few balls</h2>
+          <BallList balls={balls.slice(-9, -1)} />
+        </section>
+      )}
     </>
   );
 }

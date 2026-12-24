@@ -5,6 +5,7 @@ import type {
   Scoreboard,
   Scorecard,
 } from '@krikbuzz/shared/types';
+import { count } from './describe';
 import type { Guess } from './guess';
 import type { ConnectionEvents } from './socket';
 
@@ -81,6 +82,12 @@ const SENTENCES: Record<string, string> = {
 export const codeOf = (err: unknown) => (err instanceof ApiError ? err.message : 'failed');
 export const sentenceFor = (code: string) =>
   SENTENCES[code] ?? "That didn't work. Please try again.";
+
+/** Why something did not work, in a sentence. */
+export function reasonFor(err: unknown): string {
+  if (!(err instanceof ApiError && err.retryAfterMs)) return sentenceFor(codeOf(err));
+  return `Slow down. Try again in ${count(Math.ceil(err.retryAfterMs / 1000), 'second')}.`;
+}
 
 /** Sends a GET, or a POST if there is something to send. */
 async function ask<T>(path: string, token?: string, body?: object): Promise<T> {

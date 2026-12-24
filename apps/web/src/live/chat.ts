@@ -1,7 +1,6 @@
 import type { ChatMessage } from '@krikbuzz/shared/types';
 import * as server from './api';
-import { ApiError, codeOf, sentenceFor } from './api';
-import { count } from './describe';
+import { ApiError, codeOf, reasonFor } from './api';
 import { type Fan, fan } from './fan';
 import type { News } from './socket';
 import { createState, useStore } from './state';
@@ -88,11 +87,7 @@ function problemText(err: unknown): string {
   const code = codeOf(err);
   if (code === 'message_blocked') return 'Not sent. Please keep it friendly.';
   if (code === 'invalid_request') return 'Not sent. There is nothing to read in it.';
-  if (err instanceof ApiError && err.retryAfterMs) {
-    const wait = count(Math.ceil(err.retryAfterMs / 1000), 'second');
-    return `Slow down. You can send again in ${wait}.`;
-  }
-  return sentenceFor(code);
+  return reasonFor(err);
 }
 
 export const chat = createChat({ api: server, fan });

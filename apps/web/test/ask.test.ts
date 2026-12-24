@@ -42,9 +42,12 @@ describe('asking about the match', () => {
     await ask('Who wins?');
     api.askMatch.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await ask('Who wins?');
+    api.askMatch.mockRejectedValueOnce(new ApiError('rate_limited', 19_400));
+    await ask('Who wins?');
     expect(getState().asked.map(({ answer }) => answer)).toEqual([
       'Ask opens on Friday.',
       "That didn't work. Please try again.",
+      'Slow down. Try again in 20 seconds.',
     ]);
   });
 });

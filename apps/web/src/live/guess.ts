@@ -1,6 +1,6 @@
-import type { LeaderboardEntry, OverId, Prediction } from '@krikbuzz/shared/types';
+import type { Ball, LeaderboardEntry, OverId, Prediction } from '@krikbuzz/shared/types';
 import { sentenceFor } from './api';
-import { count } from './describe';
+import { count, thisOver } from './describe';
 
 // What the page says about guesses and points. "Guess" is our word for a prediction.
 
@@ -39,6 +39,14 @@ function overName(id: OverId, now: OverId): string {
 }
 
 export const question = (open: OverId, now: OverId) => `How many runs in ${overName(open, now)}?`;
+
+/** Until when the open over can be guessed. After the last over, that is one of the next match. */
+export function deadline(open: OverId, latest: Ball): string {
+  const { toCome } = thisOver([latest]);
+  if (open.cycle === latest.cycle)
+    return toCome ? `Closes in ${count(toCome, 'ball')}` : 'Closes now';
+  return toCome ? 'Last over. No more guesses in this match' : 'This match is over';
+}
 
 /** "0-5" with a proper dash. */
 export const rangeLabel = (bucket: string) => bucket.replace('-', '–');

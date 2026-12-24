@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { fakeBall } from '../../server/test/balls';
-import { ballLabel, chipLabel, commentary, goalText, howOut, thisOver } from '../src/live/describe';
+import {
+  announcement,
+  ballLabel,
+  chipLabel,
+  commentary,
+  goalText,
+  howOut,
+  isBigNews,
+  statusText,
+  thisOver,
+} from '../src/live/describe';
 
 const names = { batter: 'R. Kale', nonStriker: 'A. Desai', bowler: 'H. Nagar' };
 const ball = (change: Parameters<typeof fakeBall>[1]) => fakeBall(1, { ...names, ...change });
@@ -99,6 +109,57 @@ describe('the goal line', () => {
   });
 });
 
+describe('the state of the connection', () => {
+  const score = { ...fakeBall(1).score, overs: '14.4' };
+
+  it.each([
+    ['connecting', 'Connecting…'],
+    ['live', 'Live'],
+    ['reconnecting', 'Reconnecting…'],
+    ['unreachable', "Can't reach the match. Retrying."],
+  ] as const)('%s: %s', (status, text) => {
+    expect(statusText({ status, isOffline: false }, score)).toBe(text);
+  });
+
+  it('says how old the score is when there is no network', () => {
+    const offline = { status: 'unreachable', isOffline: true } as const;
+    expect(statusText(offline, score)).toBe('Offline. Score after 14.4 overs');
+    expect(statusText({ ...offline, status: 'live' }, score)).toMatch(/^Offline/);
+    expect(statusText(offline, null)).toBe("You're offline");
+  });
+});
+
+describe('what a screen reader says', () => {
+  const score = { ...fakeBall(1).score, runs: 112, wickets: 5, legalBalls: 90, target: 159 };
+  const say = (change: object) => {
+    const said = ball({ over: 14, ballInOver: 4, score, ...change });
+    return isBigNews(said) ? announcement(said, 'Konkan Comets', 'Malwa Meteors') : null;
+  };
+  const out = { kind: 'caught', playerOut: 'R. Kale', fielder: 'O. Parmar' } as const;
+
+  it('is nothing after an ordinary ball, not even after a six', () => {
+    expect(say({ runsBat: 1 })).toBeNull();
+    expect(say({ runsBat: 6 })).toBeNull();
+  });
+
+  it('is a wicket, and the score', () => {
+    expect(say({ wicket: out })).toBe('Out! Kale is caught by Parmar, off Nagar. 112 for 5.');
+  });
+
+  it('is the end of an over, and what is left to do', () => {
+    const over = 'Over 15 finished. 112 for 5. Konkan Comets need 47 runs from 30 balls.';
+    expect(say({ ballInOver: 6 })).toBe(over);
+    const wicket = 'Out! Kale is caught by Parmar, off Nagar. ';
+    expect(say({ ballInOver: 6, wicket: out })).toBe(wicket + over);
+  });
+
+  it('is the end of the match, also in the middle of an over', () => {
+    expect(say({ runsBat: 4, score: { ...score, runs: 160 } })).toBe(
+      'Over 15 finished. 160 for 5. Konkan Comets won by 5 wickets.',
+    );
+  });
+});
+
 describe('this over', () => {
   const at = (seq: number, over: number, ballInOver: number, change = {}) =>
     fakeBall(seq, { over, ballInOver, ...change });
@@ -111,6 +172,10 @@ describe('this over', () => {
       at(4, 4, 2),
     ];
     expect(thisOver(balls)).toEqual({ title: 'This over', balls: balls.slice(1), toCome: 4 });
+  });
+
+  it('is empty before the first ball', () => {
+    expect(thisOver([])).toEqual({ title: 'This over', balls: [], toCome: 6 });
   });
 
   it('says when it is finished', () => {

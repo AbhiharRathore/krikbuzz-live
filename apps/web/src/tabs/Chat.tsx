@@ -33,9 +33,6 @@ export function Chat() {
           </p>
         )}
       </Log>
-      <p className="problem" role="alert">
-        {problem}
-      </p>
       <WriteBox
         label="Message to the fans"
         hint="Say something to the fans"
@@ -43,6 +40,7 @@ export function Chat() {
         longest={280}
         text={draft}
         isBusy={isSending}
+        problem={problem}
         onWrite={chat.write}
         onSend={() => void chat.send()}
       />

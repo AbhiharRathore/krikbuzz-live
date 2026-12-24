@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Ground } from './ground/Ground';
 import { Notice } from './parts/Notice';
 import { Scoreboard } from './parts/Scoreboard';
+import { Spoken } from './parts/Spoken';
 import { type Tab, Tabs } from './parts/Tabs';
 import { Help } from './sheets/Help';
 import { Login } from './sheets/Login';
@@ -29,6 +30,7 @@ export function App() {
         <Ground />
         <Scoreboard onHelp={() => setIsHelpOpen(true)} />
         <Notice />
+        <Spoken />
       </header>
       <main className="panel">
         <Tabs selected={tab} onSelect={setTab} />

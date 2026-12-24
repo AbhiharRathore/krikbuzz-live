@@ -149,7 +149,10 @@ describe('sending a message', () => {
     const { say, state } = open();
     api.sendMessage.mockRejectedValueOnce(new ApiError('rate_limited', 3200));
     await say('hello');
-    expect(state()).toMatchObject({ draft: 'hello', problem: expect.stringMatching(/4 seconds/) });
+    expect(state()).toMatchObject({
+      draft: 'hello',
+      problem: 'Slow down. Try again in 4 seconds.',
+    });
     vi.advanceTimersByTime(3199);
     expect(state().problem).not.toBeNull();
     vi.advanceTimersByTime(1);

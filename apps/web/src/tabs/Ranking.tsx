@@ -13,7 +13,9 @@ export function Ranking() {
   return (
     <>
       <div className="standing">
-        <h2>{mine ? `You are number ${mine.rank}` : 'Guess an over to get a rank'}</h2>
+        <h2>
+          {mine ? `You are number ${mine.rank}` : ranking ? 'Guess an over to get a rank' : '–'}
+        </h2>
         {mine && <b>{count(mine.points, 'point')}</b>}
       </div>
       {mine && <p className="muted">{mine.text}</p>}

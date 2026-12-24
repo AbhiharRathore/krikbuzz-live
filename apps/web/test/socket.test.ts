@@ -141,7 +141,7 @@ describe('a first visit', () => {
       onBall: () => {},
     });
     await wait(5);
-    expect(statuses.at(-1)).toBe('reconnecting');
+    expect(new Set(statuses)).toEqual(new Set(['unreachable']));
     server.online = true;
     await wait(10);
     expect(statuses.at(-1)).toBe('live');
@@ -164,6 +164,19 @@ describe('when the connection is lost', () => {
     expect(statuses.at(-1)).toBe('live');
     await wait(7);
     expect(shown).toEqual(range(71, 106));
+  });
+
+  it('says that it cannot reach the server once a try has failed, not before', async () => {
+    server.online = false;
+    lose();
+    await wait(0.54); // the first try is on its way
+    expect(statuses).toEqual(['live', 'reconnecting']);
+    await wait(0.1);
+    expect(statuses.at(-1)).toBe('unreachable');
+    server.online = true;
+    await wait(2);
+    lose(); // and the next time, it starts over
+    expect(statuses.slice(-2)).toEqual(['live', 'reconnecting']);
   });
 
   it('waits longer after every failure, up to 10 seconds, and starts over after a ball', async () => {
@@ -215,9 +228,10 @@ describe('when the connection is lost', () => {
     server.online = false;
     server.latest.open = false;
     await wait(20);
-    expect(statuses.at(-1)).toBe('reconnecting');
+    expect(statuses.at(-1)).toBe('unreachable');
     server.online = true;
     following.wake(); // the browser says "online"
+    expect(statuses.at(-1)).toBe('reconnecting');
     await wait(0.1);
     expect(statuses.at(-1)).toBe('live');
     expect(shown).toEqual(range(71, server.newest));

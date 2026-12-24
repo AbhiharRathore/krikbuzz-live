@@ -136,6 +136,15 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - The server makes the scorecard by bowling the match again through the engine that keeps the score. So the two can never disagree, and there is only one place with the rules of cricket.
   - It uses the balls in memory and not the database. The card is made once for every ball, in about 7 ms on my computer, and all visitors get the same text.
   - The page asks for the card again after every ball while the tab is open. It never adds anything up itself.
-  - The page has the balls since it was opened, plus the 30 before. "Show every ball of this match" loads the rest, up to about 250 balls. They are not loaded without asking, because that is about 100 KB.
+  - The page has the balls since it was opened, plus the 30 before. "Show every ball of this match" loads the rest, up to about 250 balls. They are not loaded without asking: a whole match is about 100 KB for the phone to read, although only about 5 KB travel over the network.
   - The scorecard says "caught by Parmar, off Nagar" and not "c Parmar b Nagar", so that nobody has to learn it first.
   - Until the server can answer questions, the Ask screen says "Ask opens on Friday." It never shows an answer that it does not have, and it does not ask for a login just to say so.
+- **A52. Loading, empty, error and offline (24 Dec).**
+  - There are four different cases, and the scoreboard names each of them. "Reconnecting…" means that the connection was just lost. "Can't reach the match. Retrying." means that a try has failed. "Offline. Score after 14.4 overs" means that the browser has no network at all. "First ball coming up" means that everything works and nothing has happened yet.
+  - Offline is what the browser says, but a new ball counts more. A server on the same computer works without any network.
+  - Without a network, the last score stays, the buttons are off, and what was typed stays in the box. When the network is back, everything is on again without a reload.
+  - While the page loads, both scores show "–" and the guess card is already there, greyed. So nothing moves when the match arrives. The names of the teams come in the same answer as the score, so they cannot be shown earlier.
+  - In the last over of a match, the guess card says "Last over. No more guesses in this match". The question above it is already about over 1 of the next match, which can be guessed from then on (A44).
+  - Screen readers read out wickets and the end of an over, with the score and what is left to do. Nobody can listen to a sentence every 2 seconds. The ground is hidden from them.
+  - A button that is off keeps the keyboard focus (`aria-disabled` instead of `disabled`). Otherwise somebody without a mouse would lose their place whenever the network goes.
+  - If the screen is too low for the ground, the panel and the tabs, the whole page scrolls. That is a phone on its side, a laptop at 200%, or very large text. In the chat, the messages then get less room, so the box to write in stays on the screen.

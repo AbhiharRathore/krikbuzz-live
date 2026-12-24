@@ -193,6 +193,31 @@ describe('while the ground plays a ball', () => {
   });
 });
 
+describe('without a network', () => {
+  it('says so at once, and keeps the score', () => {
+    const { events, replay, seqs, state, store } = open();
+    expect(state().isOffline).toBe(false);
+    replay(1, 30);
+    events.onStatus('live');
+    store.setOnline(false);
+    expect(state().isOffline).toBe(true);
+    events.onStatus('reconnecting'); // the connection only notices seconds later
+    events.onStatus('unreachable');
+    expect(state().isOffline).toBe(true);
+    expect(seqs()).toEqual(range(1, 30));
+    store.setOnline(true);
+    expect(state().isOffline).toBe(false);
+  });
+
+  it('believes a new ball more than the browser: the server may be on this computer', () => {
+    const { events, state, store } = open();
+    store.setOnline(false);
+    events.onStatus('live');
+    events.onBall(fakeBall(1), true);
+    expect(state().isOffline).toBe(false);
+  });
+});
+
 describe('the message after a lost connection', () => {
   /** A page that has seen balls 1 to 10 and then lost its connection. */
   function away() {
@@ -240,6 +265,16 @@ describe('the message after a lost connection', () => {
     replay(33, 33);
     events.onStatus('live');
     expect(state().notice).toBe("You're back. You missed 1 ball: 0 runs, 0 wickets.");
+  });
+
+  it('says nothing to somebody who is still waiting for the first ball', () => {
+    const { events, state } = open();
+    events.onReset();
+    events.onStatus('live');
+    events.onStatus('reconnecting');
+    events.onReset();
+    events.onStatus('live');
+    expect(state().notice).toBeNull();
   });
 
   it('says nothing if nothing was missed', () => {

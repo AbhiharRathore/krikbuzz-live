@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { sentenceFor } from '../live/api';
 import { questions, useQuestions } from '../live/ask';
+import { useLive } from '../live/store';
 import { Log } from '../parts/Log';
 import { WriteBox } from '../parts/WriteBox';
 
@@ -13,6 +14,7 @@ const EXAMPLES = [
 export function Ask() {
   const asked = useQuestions((state) => state.asked);
   const draft = useQuestions((state) => state.draft);
+  const isOffline = useLive((state) => state.isOffline);
 
   return (
     <>
@@ -37,7 +39,8 @@ export function Ask() {
             key={name}
             type="button"
             className="link"
-            onClick={() => void questions.ask(question)}
+            aria-disabled={isOffline}
+            onClick={() => !isOffline && void questions.ask(question)}
           >
             {name}
           </button>

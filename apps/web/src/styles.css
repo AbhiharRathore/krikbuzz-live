@@ -59,6 +59,14 @@ button:disabled {
   outline: 3px solid #ffb700;
   outline-offset: 2px;
 }
+/* Yellow is easy to see on the dark ground, but not on white. */
+:is(.panel, dialog) :focus-visible {
+  outline-color: var(--ink);
+}
+/* On the inside: the edge of the screen would cut it off. */
+:is(.content, .log, .tabs button):focus-visible {
+  outline-offset: -3px;
+}
 /* Only for screen readers. */
 .unseen {
   position: absolute;
@@ -158,12 +166,15 @@ button:disabled {
 }
 .top {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 12px;
   margin-bottom: 4px;
   font-size: 0.9375rem;
 }
 /* Easy to hit with a thumb, but no higher than the line it is in. */
 .help {
+  flex: none;
+  align-self: start;
   margin: -12px 0;
   padding: 12px 0;
   font-weight: 700;
@@ -172,10 +183,13 @@ button:disabled {
 }
 .status {
   display: flex;
+  flex: 1;
+  min-width: auto;
   align-items: center;
   gap: 7px;
 }
 .status::before {
+  flex: none;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -187,8 +201,9 @@ button:disabled {
 }
 .row {
   display: flex;
+  flex-wrap: wrap; /* only with very large text */
   align-items: baseline;
-  gap: 9px;
+  column-gap: 9px;
   color: #c5cbe6;
   font:
     600 1.4375rem/1.2 'Barlow Condensed',
@@ -200,6 +215,9 @@ button:disabled {
   height: 0.72em;
   border-radius: 1px;
 }
+.row > * {
+  min-width: auto;
+}
 .row .team {
   flex: 1;
 }
@@ -207,7 +225,9 @@ button:disabled {
   font-weight: 600;
 }
 .row small {
-  width: 82px;
+  flex: none;
+  width: 5.5em;
+  margin-left: auto;
   font:
     500 0.9375rem Barlow,
     sans-serif;
@@ -215,7 +235,7 @@ button:disabled {
 }
 .row.batting {
   color: #fff;
-  font-size: 2.75rem;
+  font-size: min(2.75rem, 4vw + 1.5rem); /* leaves room for 105/6 on a small phone */
   line-height: 1.05;
 }
 .goal {
@@ -240,21 +260,30 @@ button:disabled {
 .notice.shown {
   opacity: 1;
 }
+/* There, the ground is gone. This leaves the score of the batting team free. */
+.app:not(.on-match) .notice {
+  bottom: 22px;
+  padding-block: 6px;
+}
 
 .tabs {
-  display: grid;
+  display: flex;
   flex: none;
-  grid-template-columns: repeat(5, 1fr);
+  flex-wrap: wrap; /* only with very large text */
   order: 1;
   padding: 0 6px max(6px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
 }
 .tabs button {
   display: grid;
+  flex: 1 0 20%;
+  align-content: center;
   justify-items: center;
+  min-width: auto;
+  min-height: 44px;
   gap: 2px;
   margin-top: -1px;
-  padding: 9px 0 5px;
+  padding: 9px 3px 5px;
   border-top: 3px solid transparent;
   color: var(--muted);
   font-size: 0.8125rem;
@@ -294,10 +323,10 @@ button:disabled {
 .chip {
   display: inline-grid;
   place-items: center;
-  min-width: 30px;
-  height: 30px;
+  min-width: 2em;
+  height: 2em;
   padding: 0 7px;
-  border-radius: 15px;
+  border-radius: 1em;
   background: var(--soft);
   font-size: 0.9375rem;
   font-weight: 700;
@@ -316,6 +345,7 @@ button:disabled {
   color: #fff;
 }
 .chip.extra {
+  height: 2.3em;
   font-size: 0.8125rem;
 }
 .chip.to-come {
@@ -379,9 +409,14 @@ button:disabled {
   inset: 0 auto 0 0;
   background: #dbe5ff;
 }
-.ranges :disabled {
+.ranges [aria-disabled='true'] {
   border-color: #b9c4de;
   color: var(--ink);
+  cursor: default;
+}
+.off [aria-disabled='true'],
+.link[aria-disabled='true'] {
+  color: var(--muted);
 }
 .ranges [aria-pressed='true'] {
   border-color: var(--action);
@@ -473,9 +508,13 @@ button:disabled {
   grid-template-columns: 1fr auto;
   gap: 8px;
 }
-.log + .problem {
+.write .problem {
+  grid-column: 1 / -1;
   min-height: 0;
-  margin: 0 0 8px;
+  margin: 0;
+}
+.write input:read-only {
+  background: var(--soft);
 }
 .write input,
 .write button {
@@ -578,7 +617,7 @@ dt {
 }
 .ball-list li {
   display: grid;
-  grid-template-columns: 42px 76px 1fr;
+  grid-template-columns: 2.625rem 4.75rem 1fr;
   align-items: center;
   padding: 8px 0;
   border-top: 1px solid var(--line);
@@ -592,8 +631,81 @@ dt {
   font-size: 0.875rem;
 }
 
+/* A small phone: six balls fit next to "Over 12 finished". */
+@media (max-width: 24em) {
+  .over {
+    gap: 9px;
+  }
+  .chips {
+    gap: 4px;
+  }
+  .over .chip:not(.extra) {
+    font-size: 0.875rem;
+  }
+}
+
+/* A phone with very large text. Here and below, 1em is the text size chosen in the browser. */
+@media (max-width: 16em) {
+  .ball-list li {
+    grid-template-columns: 2.625rem 1fr;
+  }
+  .ball-list span:last-child {
+    grid-column: 1 / -1;
+  }
+  table {
+    font-size: 0.8125rem;
+  }
+  thead th,
+  td small {
+    font-size: 0.6875rem;
+  }
+}
+
+/*
+ * A low screen: a phone on its side or with its keyboard open, a laptop at 200%, or very large
+ * text. The ground, the panel and the tabs do not fit above each other, so the whole page scrolls.
+ */
+@media (max-height: 30em) and (max-width: 56.24em) {
+  html {
+    scroll-padding-bottom: 6rem;
+  }
+  body {
+    overflow: auto;
+  }
+  .app {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .stage {
+    flex: none;
+  }
+  .on-match .stage {
+    min-height: 72vh;
+  }
+  .panel {
+    flex: 1;
+    max-height: none;
+  }
+  /* The list of messages gives way, so that the box to write in stays on the screen. */
+  .log {
+    flex: 1 0 0px;
+    min-height: 4rem;
+  }
+  :is(.on-chat, .on-ask) :is(.batting + .row, .goal) {
+    display: none;
+  }
+  .tabs {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+  }
+  .tabs svg {
+    display: none;
+  }
+}
+
 /* Layout on a laptop: the ground on the left, the panel on the right, on every tab. */
-@media (min-width: 900px) {
+@media (min-width: 56.25em) {
   .app {
     flex-direction: row;
   }
