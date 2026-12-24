@@ -1,4 +1,4 @@
-import type { Ball } from '@krikbuzz/shared/types';
+import type { Ball, Commentary } from '@krikbuzz/shared/types';
 import { fetchBalls, fetchMatch, type MatchInfo, openSocket, sides } from './api';
 import { chat } from './chat';
 import { missedText } from './describe';
@@ -108,6 +108,16 @@ export function createStore(options: StoreOptions) {
     checkTeams();
   }
 
+  /** Adds the line to its ball. If the ball is not on the page yet, the line waits with it. */
+  function addLine({ ballSeq, text, source }: Commentary): void {
+    const add = (list: Ball[]) =>
+      list.map((ball) =>
+        ball.seq === ballSeq ? { ...ball, commentary: text, commentarySource: source } : ball,
+      );
+    balls = add(balls);
+    update({ balls: add(getState().balls) });
+  }
+
   /** Gets the balls from this one up to those that the page has already. */
   async function loadFrom(seq: number): Promise<void> {
     const older = await fetchBalls(seq - 1).catch(() => []);
@@ -132,8 +142,11 @@ export function createStore(options: StoreOptions) {
         onStatus,
         onReset,
         onBall,
-        // The result of an over must not be on the page before its last ball.
-        onNews: (news) => whenHit(() => onNews(news)),
+        onNews(news) {
+          if (news.type === 'commentary') addLine(news);
+          // The result of an over must not be on the page before its last ball.
+          else whenHit(() => onNews(news));
+        },
       }),
   };
 }

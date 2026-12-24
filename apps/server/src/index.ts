@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { createCommentator } from './ai/commentary';
 import { createLlm } from './ai/llm';
 import { createApp } from './app';
 import { loadConfig } from './config';
@@ -18,23 +19,28 @@ const LONGEST_SHUTDOWN_MS = 20_000; // Render stops waiting after 30 s
 
 async function main(): Promise<void> {
   const config = loadConfig();
+  const { jwtSecret } = config;
   const pool = createPool(config.databaseUrl);
   const bus = createPgBus(config.databaseUrl);
   const hub = createHub();
   const feed = await startFeed(pool, bus, MATCH_ID, hub.sendBall);
+  const { ring } = feed;
   const llm = config.llm ? createLlm(pool, config.llm) : undefined;
   console.log(config.llm ? `AI: ${config.llm.model}` : 'No AI: LLM_API_KEY is not set');
-  const news = startNews({ pool, bus, hub, ring: feed.ring, matchId: MATCH_ID });
+  const commentator =
+    llm &&
+    createCommentator({ llm, hourly: config.llm!.hourly.commentary, watchers: () => hub.size() });
+  const news = startNews({ pool, bus, hub, ring, matchId: MATCH_ID });
 
   // The port opens only now, so no visitor ever reaches a server without its balls.
   const server = createServer(
-    createApp({ pool, jwtSecret: config.jwtSecret, ring: feed.ring, bus, llm, webDir: WEB_DIR }),
+    createApp({ pool, jwtSecret, ring, bus, llm, commentator, webDir: WEB_DIR }),
   );
   server.on('error', fail);
-  acceptWebSockets(server, { matchId: MATCH_ID, ring: feed.ring, hub });
+  acceptWebSockets(server, { matchId: MATCH_ID, ring, hub });
   await new Promise<void>((resolve) => server.listen(config.port, resolve));
   console.log(`Server listening on http://localhost:${config.port}`);
-  const ticker = startTicker(config.databaseUrl, bus, MATCH_ID);
+  const ticker = startTicker(config.databaseUrl, bus, MATCH_ID, commentator);
 
   const stop = (signal: NodeJS.Signals) => {
     // If this line is missing in Render's log after a deploy, the signal never arrived.

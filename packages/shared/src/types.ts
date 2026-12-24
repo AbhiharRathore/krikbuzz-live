@@ -198,6 +198,14 @@ export interface OverScored extends OverId {
   counts: string;
 }
 
+/** The line for a ball. It comes after the ball, which never waits for it. */
+export interface Commentary {
+  type: 'commentary';
+  ballSeq: number;
+  text: string;
+  source: 'ai' | 'template';
+}
+
 export interface ChatMessage {
   id: number;
   user: { id: number; name: string };

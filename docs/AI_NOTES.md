@@ -534,3 +534,30 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - Good answers are lost, too: "Kale and Desai have 45 and 12 runs" becomes "I don't know".
   - The AI gets all facts for every question, about 350 lines late in a match. That is simple, and the free plan counts calls and not lines.
   - The number in the answer is right, but the sentence around it can still be wrong. The README says so.
+
+## 25 Dec 2026 — 4.3 Commentary for every ball
+
+- **AI generated:** `ai/commentary.ts`, `ai/lineCheck.ts`, `ai/templates.ts` with its 112 lines, the instructions for the AI, the small changes in the ticker, the bus, the memory of balls and the page, and the tests. The tests were written first, and 87 of them failed against empty functions.
+- **How it works:**
+  - When an over is rolled, `commentary.ts` asks the AI for lines about the balls to come, and does not wait.
+  - When a ball is bowled, `lineFor` takes the AI's line if there is one and `lineCheck.ts` says that it fits. If not, it takes a template. The line is stored together with the ball and sent right after it.
+  - The server adds the line to the ball in its memory, so somebody who loads the page later gets both together.
+- **How it is tested:**
+  - 34 words such as "six", "chauka" or "leg bye" are each tried on all 14 kinds of balls, and must be allowed only where they are true.
+  - All 112 templates go through the same check on the balls of 60 matches.
+  - The AI answers, refuses, hangs, writes nonsense, or answers in the next over: every ball still has a line, and none comes later than without AI.
+  - The real server ran with a make-believe AI and a real browser of 360 x 640 pixels. The AI was not asked before the browser came. Every live ball had its line, the page never showed another text in between, and all templates fit in two rows.
+  - 52 mistakes were made on purpose in a copy of the code. The tests found 47. For 3 of the others there are now tests: the AI asked about the wrong ball, an admin's ball without AI, and a run out on a wide. One was only a short pause that no test needs to notice, and one is in `index.ts`, which the run with the browser covers.
+- **What broke:**
+  - One of my own templates was rejected: "sets off at once" has a number word in it.
+  - A template that did not fit would have stopped the match, because the line is made in the same step as the ball. Now it tries the next template, and in the end it says "Nagar to Kale."
+  - If an over did not get its own call to the AI, the lines of the over before stayed, and a late answer could still add to them. Now every over starts with an empty list.
+- **To check by hand:**
+  - [ ] Watch the live website for 5 minutes and read every line. Does it fit the ball and the picture?
+  - [ ] Read the templates and change what does not sound like me
+  - [ ] Explain why the first ball of an over never has a line from the AI
+  - [ ] Agree with decision A57
+- **Trade-offs:**
+  - With 10 calls an hour, only about 1 ball in 40 has a line of the AI. All others are templates.
+  - The check knows a list of words. A line without them can still be wrong, such as "blocks it" on a ball that was missed.
+  - The same 8 lines come back often for the most usual balls.

@@ -44,3 +44,26 @@ it('starts again if balls are missing, so it never hides a gap', () => {
   ring.add(fakeBall(7));
   expect(ring.after(2)).toMatchObject({ balls: [{ seq: 7 }], truncated: true });
 });
+
+const said = (ballSeq: number) =>
+  ({ type: 'commentary', ballSeq, text: 'Kale waits.', source: 'ai' }) as const;
+
+it('adds the commentary to its ball, also for a client that is still catching up', () => {
+  const ring = filled(1, 8);
+  const waiting = ring.after(4).balls; // as in `replay`, while the first page is on its way
+  ring.comment(said(6));
+  const expected = fakeBall(6, { commentary: 'Kale waits.', commentarySource: 'ai' });
+  expect(waiting[1]).toEqual({ seq: 6, text: JSON.stringify(expected) });
+  expect(ring.after(5).balls[0]).toEqual(waiting[1]);
+  expect(ring.after(6).balls.map(({ text }) => text)).toEqual(
+    [7, 8].map((seq) => JSON.stringify(fakeBall(seq))),
+  );
+});
+
+it('ignores the commentary of a ball that it does not have', () => {
+  const ring = filled(1, 8);
+  const before = structuredClone(ring.after(0));
+  for (const seq of [1, 3, 9]) ring.comment(said(seq));
+  expect(ring.after(0)).toEqual(before);
+  new RingBuffer().comment(said(1));
+});

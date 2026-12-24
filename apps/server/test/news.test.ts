@@ -8,12 +8,14 @@ import WebSocket from 'ws';
 import { addMessage } from '../src/chat/repo';
 import { migrate } from '../src/db/migrate';
 import { seed } from '../src/db/seed';
+import { listBalls } from '../src/matches/repo';
 import { type News, startNews } from '../src/predictions/news';
 import { addPrediction } from '../src/predictions/repo';
 import { type Bus, createPgBus } from '../src/realtime/bus';
 import { type Feed, startFeed } from '../src/realtime/feed';
 import { createHub, type Hub } from '../src/realtime/hub';
 import { acceptWebSockets } from '../src/realtime/wsServer';
+import { range } from './balls';
 import { bowl, createTestDb } from './testDb';
 
 // Two whole servers and one fan at each, as during a deploy: both fans must hear the same.
@@ -99,6 +101,22 @@ async function finishOver() {
   do await bowlOne();
   while ((await planned()) > 0);
 }
+
+it('sends the line of a ball after the ball, and keeps it for those who come later', async () => {
+  for (let i = 0; i < 3; i++) await bowlOne();
+  await both('commentary', (m) => expect(m.map(({ ballSeq }) => ballSeq)).toEqual([1, 2, 3]));
+  for (const { messages, feed } of servers) {
+    const order = messages
+      .filter(({ type }) => type === 'ball' || type === 'commentary')
+      .map(({ type, seq, ballSeq }) => `${type} ${seq ?? ballSeq}`);
+    expect(order).toEqual(range(1, 3).flatMap((seq) => [`ball ${seq}`, `commentary ${seq}`]));
+    const kept = feed.ring.after(0).balls.map(({ text }) => JSON.parse(text) as Ball);
+    expect(kept).toEqual(await listBalls(pool, 'demo', 0));
+    expect(kept.map(({ commentary }) => commentary)).toEqual(
+      heard('commentary')[0]!.map(({ text }) => text),
+    );
+  }
+});
 
 it('announces which over is open, with its promise, when an over starts', async () => {
   await bowlOne();

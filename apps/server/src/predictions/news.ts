@@ -22,7 +22,7 @@ export interface News {
   stop(): Promise<void>;
 }
 
-/** Sends the fans of this server the chat and everything about predictions. */
+/** Sends the fans of this server the commentary, the chat and everything about predictions. */
 export function startNews({ pool, bus, hub, ring, matchId }: NewsDeps, countEveryMs = 1000): News {
   bus.subscribe((message) => {
     if (message.type === 'ball') return; // the feed sends those

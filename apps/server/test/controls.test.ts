@@ -60,6 +60,11 @@ const simulate = (body?: object, server = app) =>
 const match = async () => (await pool.query('SELECT * FROM matches')).rows[0];
 const setMatch = (sql: string) => pool.query(`UPDATE matches SET ${sql}`);
 const balls = () => listBalls(pool, 'demo', 0);
+/** The newest ball as it was sent: its commentary comes after it. */
+const newestAsSent = async () => ({
+  ...(await balls()).at(-1)!,
+  ...{ commentary: null, commentarySource: null },
+});
 const errorBody = (error: string) => ({ error, message: expect.any(String) });
 /**
  * Plays `n` balls and then goes back to the normal pace. The latest ball is a second old, so a
@@ -82,10 +87,17 @@ describe('step', () => {
     await play(8);
     const res = await simulate(body);
     expect(res.status).toBe(200);
-    const stored = await balls();
-    expect(stored.map((b) => b.seq)).toEqual(range(1, 9));
-    expect(res.body).toEqual({ action: 'step', ball: stored.at(-1) });
-    expect(announced).toEqual([stored.at(-1)]);
+    expect((await balls()).map((b) => b.seq)).toEqual(range(1, 9));
+    expect(res.body).toEqual({ action: 'step', ball: await newestAsSent() });
+    expect(announced).toEqual([res.body.ball]);
+  });
+
+  it('uses the lines of the AI, like the ball that comes by itself', async () => {
+    const commentator = { startOver: () => {}, lineFor: () => 'Kale waits.' };
+    const deps = { pool, jwtSecret: SECRET, ring: new RingBuffer(), bus: noBus };
+    await play(1);
+    await simulate({}, createApp({ ...deps, commentator }));
+    expect((await balls()).map((ball) => ball.commentarySource)).toEqual(['template', 'ai']);
   });
 
   it('is followed by the next ball one interval later, so fans never wait longer', async () => {
@@ -222,7 +234,7 @@ describe('new_match', () => {
     expect(res.status).toBe(200);
     const { cycle, battingFirst } = (await match()).state;
     expect({ cycle, battingFirst }).toEqual({ cycle: 2, battingFirst: 'b' });
-    expect(res.body).toEqual({ action: 'new_match', ball: (await balls()).at(-1) });
+    expect(res.body).toEqual({ action: 'new_match', ball: await newestAsSent() });
     expect(res.body.ball).toMatchObject({ seq: 51, cycle: 2, innings: 1, over: 0 });
     expect(res.body.ball.score.target).toBeNull();
     expect(res.body.ball.score.legalBalls).toBeLessThanOrEqual(1);

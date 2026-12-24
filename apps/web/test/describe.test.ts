@@ -146,6 +146,11 @@ describe('what a screen reader says', () => {
     expect(say({ wicket: out })).toBe('Out! Kale is caught by Parmar, off Nagar. 112 for 5.');
   });
 
+  it('says how somebody is out, also when the commentary is only about the drama', () => {
+    const said = say({ wicket: out, commentary: 'What a moment for Parmar!' });
+    expect(said).toBe('Out! Kale is caught by Parmar, off Nagar. 112 for 5.');
+  });
+
   it('is the end of an over, and what is left to do', () => {
     const over = 'Over 15 finished. 112 for 5. Konkan Comets need 47 runs from 30 balls.';
     expect(say({ ballInOver: 6 })).toBe(over);

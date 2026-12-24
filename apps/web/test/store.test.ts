@@ -193,6 +193,45 @@ describe('while the ground plays a ball', () => {
   });
 });
 
+describe('the line that follows a ball', () => {
+  const line = (ballSeq: number) =>
+    ({ type: 'commentary', ballSeq, text: `Line ${ballSeq}`, source: 'ai' }) as const;
+  const lines = (balls: Ball[]) => balls.map(({ commentary }) => commentary);
+
+  it('is there when the ball appears, and does not give the ball away before', () => {
+    const { events, seqs, state } = open({ drawDelay: 700 });
+    events.onStatus('live');
+    events.onBall(fakeBall(1), true);
+    events.onNews(line(1));
+    vi.advanceTimersByTime(690);
+    expect(seqs()).toEqual([]);
+    vi.advanceTimersByTime(20);
+    expect(state().balls).toEqual([fakeBall(1, { commentary: 'Line 1', commentarySource: 'ai' })]);
+  });
+
+  it('is added at once to a ball that is on the page already, and only to that one', () => {
+    const { events, onNews, replay, state } = open({ drawDelay: 700 });
+    replay(1, 3);
+    events.onStatus('live');
+    events.onNews(line(2));
+    expect(lines(state().balls)).toEqual([null, 'Line 2', null]);
+    vi.advanceTimersByTime(1000);
+    expect(onNews).not.toHaveBeenCalled(); // it is not about guesses or the chat
+  });
+
+  it('is kept while the page catches up, and stays with the ball', () => {
+    const { events, replay, state } = open();
+    replay(1, 2);
+    events.onNews(line(2));
+    events.onNews(line(9)); // a ball that is still on its way will bring its line along
+    expect(state().balls).toEqual([]);
+    replay(3, 3);
+    events.onStatus('live');
+    events.onBall(fakeBall(4), true);
+    expect(lines(state().balls)).toEqual([null, 'Line 2', null, null]);
+  });
+});
+
 describe('without a network', () => {
   it('says so at once, and keeps the score', () => {
     const { events, replay, seqs, state, store } = open();

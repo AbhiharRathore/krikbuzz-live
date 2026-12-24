@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import type { ZodType } from 'zod';
 import { takeCall } from './budget';
 
 const MINUTE = 60_000;
@@ -63,6 +64,16 @@ export function createLlm(pool: pg.Pool, config: LlmConfig): Llm {
       return null;
     }
   };
+}
+
+/** Reads the JSON in an answer. Some models put a frame or a few words around it. */
+export function readJson<T>(answer: string, shape: ZodType<T>): T {
+  const json = answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1);
+  try {
+    return shape.parse(JSON.parse(json));
+  } catch {
+    throw new Error('the answer is not the JSON we asked for'); // never the answer itself
+  }
 }
 
 interface LlmAnswer {

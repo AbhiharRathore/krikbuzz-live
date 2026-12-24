@@ -37,10 +37,12 @@ export async function startFeed(
 
   for (const ball of await listBalls(pool, matchId, 0)) ring.add(ball);
   // A ball bowled between these two steps is not lost: the next ball or the watchdog finds it.
-  bus.subscribe((ball) => {
-    if (ball.type !== 'ball') return;
-    if (ball.seq > ring.latestSeq + 1) loadMissing().catch(logFailure);
-    else accept(ball);
+  bus.subscribe((message) => {
+    // If its ball is not here yet, it will come from the database, together with its commentary.
+    if (message.type === 'commentary') ring.comment(message);
+    if (message.type !== 'ball') return;
+    if (message.seq > ring.latestSeq + 1) loadMissing().catch(logFailure);
+    else accept(message);
   });
 
   async function watch(): Promise<void> {

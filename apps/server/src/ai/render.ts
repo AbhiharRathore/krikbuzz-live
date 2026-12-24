@@ -7,7 +7,8 @@ export type Rendered =
 /** The only words that may have a capital letter. Everything else could be a name. */
 export const CAPITALS =
   'The They Their This That These Those There It Its In On At After Before With From For So But ' +
-  'And Also Both No Not Yes Only Nobody Most Best Right Now';
+  'And Also Both No Not Yes Only Nobody Most Best Right Now A An Good Great Big Huge Quick Well ' +
+  'What Up Too Just';
 
 const LONGEST = 300;
 const PLACEHOLDER = /\{\{\s*([\w.]+)\s*\}\}/;
@@ -71,16 +72,21 @@ export function renderAnswer(text: string, facts: Facts): Rendered {
 
   if (about !== null && !isNamed) return reject('a number without its name');
   if (sources.size === 0) return reject('no ball stands behind it');
-  answer = answer
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/(^|[.!?] )([a-z])/g, (_all, before, letter) => before + letter.toUpperCase());
+  answer = tidy(answer);
   if (answer.length > LONGEST) return reject('too long');
   return { ok: true, answer, sources: [...sources].sort((a, b) => a - b) };
 }
 
-/** Why this text, which is not from the facts, must not be in an answer. */
-function problemWith(text: string): string | null {
+/** Every sentence starts with a capital letter, and there are no spaces too many. */
+export function tidy(text: string): string {
+  return text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/(^|[.!?] )([a-z])/g, (_all, before, letter) => before + letter.toUpperCase());
+}
+
+/** Why these words, which the AI wrote itself, must not be shown. */
+export function problemWith(text: string): string | null {
   if (!PLAIN_TEXT.test(text)) return 'a digit or another character that is not allowed';
   if (NUMBER_WORD.test(text)) return 'a number word';
   const words = text.match(/[A-Za-z]+/g) ?? [];

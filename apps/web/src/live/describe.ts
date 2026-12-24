@@ -120,7 +120,7 @@ export const isBigNews = (ball: Ball) => ball.wicket !== null || isLastOfOver(ba
 
 export function announcement(ball: Ball, batting: string, bowling: string): string {
   const { over, wicket, score } = ball;
-  const out = wicket ? `Out! ${commentary(ball).rest} ` : '';
+  const out = wicket ? `Out! ${restOf(ball)} ` : ''; // always says how
   const total = `${score.runs} for ${score.wickets}.`;
   if (!isLastOfOver(ball)) return out + total;
   return `${out}Over ${over + 1} finished. ${total} ${goalText(score, batting, bowling)}.`;

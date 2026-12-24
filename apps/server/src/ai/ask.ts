@@ -4,7 +4,7 @@ import { ballsOfThisMatch } from '../matches/scorecard';
 import type { RingBuffer } from '../realtime/ringBuffer';
 import { directAnswer } from './direct';
 import { buildFacts, type Facts } from './facts';
-import type { Llm } from './llm';
+import { type Llm, readJson } from './llm';
 import { CAPITALS, renderAnswer } from './render';
 
 export interface Answer {
@@ -79,16 +79,6 @@ async function askAi(question: string, { entries }: Facts, llm?: Llm): Promise<s
   const asked = question.replace(/[<>]/g, ' '); // so that it cannot end its own frame
   const said = await llm('ask', INSTRUCTIONS, `${facts.join('')}<question>${asked}</question>`);
   if (said === null) return null;
-  // Some models put a frame or a few words around the JSON.
-  const reply = readReply(said.slice(said.indexOf('{'), said.lastIndexOf('}') + 1));
-  if (!reply) throw new Error('the answer is not the JSON we asked for');
+  const reply = readJson(said, REPLY);
   return reply.answerable ? reply.text : null;
-}
-
-function readReply(json: string): z.infer<typeof REPLY> | null {
-  try {
-    return REPLY.parse(JSON.parse(json));
-  } catch {
-    return null;
-  }
 }

@@ -43,8 +43,10 @@ describe('one tick', () => {
     await bowl(pool, 9);
     const ball = await tick(pool, noBus, 'demo');
     expect(ball).toMatchObject({ type: 'ball', seq: 10, matchId: 'demo', cycle: 1, innings: 1 });
-    // The same format as over REST, so a client cannot tell the difference.
-    expect(ball).toEqual((await listBalls(pool, 'demo', 9))[0]);
+    // The same format as over REST. Only the commentary comes later (decision A57).
+    const [kept] = await listBalls(pool, 'demo', 9);
+    expect(kept).toMatchObject({ commentary: expect.any(String), commentarySource: 'template' });
+    expect(ball).toEqual({ ...kept, commentary: null, commentarySource: null });
     expect(await seqs()).toEqual(upTo(10));
 
     const { last_seq, cycle, cur_innings, cur_over, state } = await match();

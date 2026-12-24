@@ -1,6 +1,7 @@
 import express from 'express';
 import type pg from 'pg';
 import { adminRoutes } from './admin/routes';
+import type { Commentator } from './ai/commentary';
 import type { Llm } from './ai/llm';
 import { askRoutes } from './ai/routes';
 import { authRoutes } from './auth/routes';
@@ -21,6 +22,8 @@ export interface AppDeps {
   bus: Bus;
   /** Without it, everything works without AI. */
   llm?: Llm;
+  /** For the balls an admin asks for. Without it, all commentary comes from templates. */
+  commentator?: Commentator;
   /** The folder with the built website. Without it, only the API is served. */
   webDir?: string;
 }

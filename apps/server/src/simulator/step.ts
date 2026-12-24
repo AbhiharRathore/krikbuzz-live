@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
+import type { Commentator } from '../ai/commentary';
 import { withTransaction } from '../db/pool';
 import { HttpError } from '../errors';
 import type { Bus } from '../realtime/bus';
@@ -14,12 +15,17 @@ const LONGEST_WAIT_MS = 5000;
  * interval later. Steps that come together take turns. The turns are in the match row, so all
  * servers share one queue, and nobody holds a connection or a lock while waiting.
  */
-export async function step(pool: pg.Pool, bus: Bus, matchId: string): Promise<Ball | null> {
+export async function step(
+  pool: pg.Pool,
+  bus: Bus,
+  matchId: string,
+  commentator?: Commentator,
+): Promise<Ball | null> {
   const giveUpAt = Date.now() + LONGEST_WAIT_MS;
   let startAt = await takeTurn(pool, matchId, giveUpAt);
   while (true) {
     await sleep(Math.max(0, startAt - Date.now()));
-    const result = await bowlUnlessTooEarly(pool, bus, matchId);
+    const result = await bowlUnlessTooEarly(pool, bus, matchId, commentator);
     if (typeof result !== 'number') return result;
     startAt = result;
     refuseIfTooLate(startAt, giveUpAt);
@@ -45,13 +51,14 @@ function bowlUnlessTooEarly(
   pool: pg.Pool,
   bus: Bus,
   matchId: string,
+  commentator?: Commentator,
 ): Promise<Ball | number | null> {
   return withTransaction(pool, async (client) => {
     const { latestBallAt } = await lockForStep(client, matchId);
     const allowedAt = latestBallAt + SHORTEST_GAP_MS;
     if (Date.now() < allowedAt) return allowedAt;
     await client.query('UPDATE matches SET next_ball_at = now() WHERE id = $1', [matchId]);
-    return bowlIfDue(client, bus, matchId);
+    return bowlIfDue(client, bus, matchId, commentator);
   });
 }
 

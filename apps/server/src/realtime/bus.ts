@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type {
   Ball,
   ChatNews,
+  Commentary,
   CrowdSplit,
   OverScored,
   PredictionWindow,
@@ -9,7 +10,7 @@ import type {
 import pg from 'pg';
 
 /** A chat message, or what happens in the transaction of a ball. */
-export type BusMessage = Ball | ChatNews | CrowdSplit | OverScored | PredictionWindow;
+export type BusMessage = Ball | ChatNews | Commentary | CrowdSplit | OverScored | PredictionWindow;
 
 /** Carries every new ball and chat message to all servers, whichever of them stored it. */
 export interface Bus {

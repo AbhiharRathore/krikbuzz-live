@@ -1,5 +1,6 @@
 import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
+import type { Commentator } from '../ai/commentary';
 import { withTransaction } from '../db/pool';
 import { HttpError } from '../errors';
 import type { Bus } from '../realtime/bus';
@@ -28,6 +29,7 @@ export async function startNewMatch(
   pool: pg.Pool,
   bus: Bus,
   matchId: string,
+  commentator?: Commentator,
 ): Promise<Ball | null> {
   return withTransaction(pool, async (client) => {
     // This also locks the match, so of two requests at once the second one waits, and is refused.
@@ -42,6 +44,6 @@ export async function startNewMatch(
     }
     const next = newMatch(rows[0].cycle + 1);
     await client.query('UPDATE matches SET state = $2 WHERE id = $1', [matchId, next]);
-    return bowlIfDue(client, bus, matchId);
+    return bowlIfDue(client, bus, matchId, commentator);
   });
 }

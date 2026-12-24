@@ -1,4 +1,4 @@
-import type { Ball } from '@krikbuzz/shared/types';
+import type { Ball, Commentary } from '@krikbuzz/shared/types';
 import { HISTORY_BALLS } from '../matches/repo';
 
 export interface StoredBall {
@@ -33,6 +33,17 @@ export class RingBuffer {
     if (this.balls.length > this.size) this.balls.shift();
     this.latest = ball;
     return stored;
+  }
+
+  /**
+   * Adds the commentary to its ball. A client that is catching up holds the same `StoredBall`, so
+   * it gets the commentary too if the ball has not been sent yet.
+   */
+  comment({ ballSeq, text, source }: Commentary): void {
+    const stored = this.balls[ballSeq - this.oldestSeq];
+    if (!stored) return;
+    const ball = JSON.parse(stored.text) as Ball;
+    stored.text = JSON.stringify({ ...ball, commentary: text, commentarySource: source });
   }
 
   /** Balls after `since`, oldest first. `truncated` means that some of them are gone. */

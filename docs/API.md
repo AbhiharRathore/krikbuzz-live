@@ -120,7 +120,7 @@ The live feed. It needs no login, and every message is JSON. After connecting, a
 
 2. Every ball after `since`, oldest first, in the same format as above.
 3. One `{ "type": "replay_done", "lastSeq": 1042, "truncated": false }`. `truncated` has the same meaning as in `GET /balls`: some balls after `since` are gone, so forget the older ones you have.
-4. From then on, every new ball the moment it is bowled, and the news about predictions and the chat below.
+4. From then on, every new ball the moment it is bowled, and the commentary and news below.
 
 `seq` goes up by exactly 1 from ball to ball, also from step 2 to step 4. To reconnect without a gap or a repeat, connect again with the last `seq` you received as `since`.
 
@@ -134,6 +134,14 @@ The live feed. It needs no login, and every message is JSON. After connecting, a
   | 1012 | the server is restarting | reconnect with your last `seq` |
 
 - The connection is also dropped, without a code, if a client does not answer two pings in a row (25 s apart), falls more than 1 MB behind, or sends a message over 1 KB. Clients never need to send anything.
+
+### Commentary
+
+`{ "type": "commentary", "ballSeq": 1042, "text": "Kale finds the gap, and nobody can stop it.", "source": "template" }` follows every live ball. `source` is `"ai"` or `"template"`.
+
+- The ball itself comes first, with `commentary: null`, and never waits for its line.
+- The text never repeats the result, so show it next to the ball. It has no digits.
+- It is not sent again after a reconnect, because every older ball already has its line in `commentary`. If you get a line for a ball that you do not have yet, ignore it: the ball will bring its line along.
 
 ### News about predictions
 

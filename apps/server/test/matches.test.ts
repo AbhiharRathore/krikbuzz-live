@@ -152,8 +152,8 @@ describe('GET /api/matches/:id/balls', () => {
         target: null,
         requiredRate: null,
       },
-      commentary: null,
-      commentarySource: null,
+      commentary: expect.any(String),
+      commentarySource: 'template',
       serverTs: expect.any(Number),
     });
     // From this server's clock, not the database's: Docker's clock drifts by seconds.
@@ -161,7 +161,7 @@ describe('GET /api/matches/:id/balls', () => {
     expect(ball.serverTs).toBeLessThanOrEqual(Date.now());
   });
 
-  it('fills in the commentary of a ball once there is some', async () => {
+  it('says when the commentary of a ball is by the AI', async () => {
     await bowl(1);
     await pool.query(`UPDATE balls SET commentary = 'Driven!', commentary_source = 'ai'`);
     const [ball] = (await getBalls()).body.balls;

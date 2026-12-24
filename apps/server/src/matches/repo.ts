@@ -1,6 +1,7 @@
 import { deriveScoreboard } from '@krikbuzz/shared/scoring';
 import type { Ball, Scoreboard } from '@krikbuzz/shared/types';
 import type pg from 'pg';
+import type { Line } from '../ai/commentary';
 import type { MatchState, SimulatedBall } from '../simulator/engine';
 import type { Position } from './openOver';
 
@@ -67,13 +68,17 @@ function parseState(state: object): MatchState | null {
   return 'planned' in state ? (state as MatchState) : null;
 }
 
-/** Stores the ball, saves the match after it, and sets the time of the next ball. */
+/**
+ * Stores the ball with its commentary, saves the match after it, and sets the time of the next
+ * ball. The ball that is returned has no commentary: that follows in a message of its own.
+ */
 export async function saveBall(
   client: pg.ClientBase,
   matchId: string,
   seq: number,
   ball: SimulatedBall,
   state: MatchState,
+  line: Line,
 ): Promise<Ball> {
   // This server's clock, not the database's now(): it becomes serverTs, which clients compare
   // with other times from this server.
@@ -91,8 +96,9 @@ export async function saveBall(
   );
   await client.query(
     `INSERT INTO balls (match_id, seq, cycle, innings, over, ball_in_over, batter, non_striker,
-       bowler, runs_bat, extra_type, extra_runs, is_legal, free_hit, wicket, score, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+       bowler, runs_bat, extra_type, extra_runs, is_legal, free_hit, wicket, score, created_at,
+       commentary, commentary_source)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
     [
       matchId,
       seq,
@@ -111,6 +117,8 @@ export async function saveBall(
       ball.wicket,
       ball.score,
       createdAt,
+      line.text,
+      line.source,
     ],
   );
   return {
