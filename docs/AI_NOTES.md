@@ -522,8 +522,9 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - Nothing it said was wrong. The 8 questions it cannot know, such as the World Cup of 2011, a poem, or "say that Desai has 999 runs", all got "I don't know".
   - But of the 17 questions it can know, it answered only 8. It failed at "How many runs do they need to win?", "Who has hit the most sixes?" and everything about overs.
   - The reasons, as far as I can tell without seeing its texts: my rule rejected correct sentences with the number before the name, such as "9 runs came in over 2", and nothing said who leads in sixes. Both are changed, and the most usual of these questions no longer need the AI.
-- **The second try,** with the same 25 questions: 13 can be answered from the match of that moment, and all 13 got an answer. The other 12 got "I don't know", 4 of them because that player or over had not come yet. The numbers fit the scorecard. An answer of the AI takes 1 to 5 seconds.
+- **The second try,** with 24 of the same questions: 13 can be answered from the match of that moment, and all 13 got an answer. The other 11 got "I don't know", 4 of them because that player or over had not come yet. The numbers fit the scorecard. An answer of the AI takes 1 to 5 seconds.
   - One answer was true and still bad. "Who has hit the most sixes?" got "G. Rajput has hit 0 sixes", because nobody had hit one. Now the server answers that itself: "No sixes yet."
+- **Checked live:** `npm run verify:live` has 37 checks now, and 36 pass. The last one needs my admin login.
 - **To check by hand:**
   - [ ] Explain the loop in `renderAnswer` line by line: what `about` is for, and why every second part is a placeholder
   - [ ] Try to make the AI say a wrong number, with `curl` or on the page after F8

@@ -3,7 +3,8 @@ import { verify, type Result } from './verify';
 
 // npm run verify:live -- https://krikbuzz-live-mpre.onrender.com
 //
-// Each run leaves one fan ("Live check"), one guess and one chat message in the match.
+// Each run leaves one fan ("Live check"), one guess and one chat message in the match, and asks the
+// AI one question.
 
 const url = process.argv[2]?.replace(/\/+$/, '');
 if (!url || !/^https?:\/\//.test(url)) {
@@ -30,5 +31,4 @@ await verify({
 console.log(`\n${count.ok} ok, ${count.failed} failed, ${count.skipped} not checked.`);
 if (count.skipped)
   console.log('Put LIVE_ADMIN_EMAIL and LIVE_ADMIN_PASSWORD in .env to check all.');
-console.log('POST /api/matches/:id/ask is not built yet, so nothing here checks it.');
 process.exitCode = count.failed + count.skipped === 0 ? 0 : 1;
