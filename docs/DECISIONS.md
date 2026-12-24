@@ -156,6 +156,6 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
 - **A54. Before it closes a connection, the server says why in a normal message (24 Dec).**
   - On the live website, our close codes never arrive. A visitor with a wrong address hears nothing for 10 to 20 seconds, and then the connection breaks with 1006, which means "no code". The same checks pass on my computer, and close codes of another service behind Cloudflare do arrive. So it is most likely the proxy of Render's free plan. That proxy also answers pings itself, and lets every normal message through.
   - So the server first sends `{"type":"closing","code":4404,"message":"There is no such match"}`, and then closes with the same code as before. The contract has not changed: whoever gets the code gets the right one.
-  - The same goes for a restart (code 1012). The page reconnects as soon as it reads the message, instead of after 4 seconds of silence (A41).
+  - The same goes for a restart (code 1012), and the page reconnects as soon as it reads the message. That works with two servers on my computer. During a deploy on Render, nobody got the message, so there the page still needs its 4 seconds of silence (A41). `LOAD_TEST.md` has the numbers.
   - `verify:live` accepts the message if the code is lost, and says so in its output. A wrong code is still a failure.
   - A client that is too slow or no longer answers gets no message. It would not read it.

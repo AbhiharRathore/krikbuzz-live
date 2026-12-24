@@ -6,17 +6,17 @@
 npm run loadtest -- https://krikbuzz-live-mpre.onrender.com 120    # seconds
 ```
 
-## Results, 23 Dec 2026
+## Results, 23 and 24 Dec 2026
 
-| Measured | Normal run, 2 min | Deploy, reconnecting only when the connection closes | Deploy, reconnecting after 4 s of silence |
-|---|---|---|---|
-| Balls bowled | 59 | 135 | 130 |
-| Balls missing / repeated / out of order | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
-| Delay from bowled to received: median / p95 / longest | 85 / 357 / 494 ms | 82 / 290 / 776 ms | 86 / 397 / 1861 ms |
-| From the first fan to the last: median / p95 / longest | 13 / 374 / 421 ms | 9 / 388 / 706 ms | 15 / 875 / 1778 ms |
-| Longest time between two balls on the server | 2.0 s | 2.0 s | 2.1 s |
-| **Longest wait between two balls, for a fan who stayed connected** | **2.4 s** | **12.4 s** | **5.6 s** |
-| Longest wait, for a fan the test cut off | 3.1 s | 12.4 s | 5.5 s |
+| Measured | Normal run, 2 min | Deploy, reconnecting only when the connection closes | Deploy, reconnecting after 4 s of silence | Deploy on 24 Dec, with a goodbye message |
+|---|---|---|---|---|
+| Balls bowled | 59 | 135 | 130 | 74 |
+| Balls missing / repeated / out of order | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Delay from bowled to received: median / p95 / longest | 85 / 357 / 494 ms | 82 / 290 / 776 ms | 86 / 397 / 1861 ms | 78 / 105 / 329 ms |
+| From the first fan to the last: median / p95 / longest | 13 / 374 / 421 ms | 9 / 388 / 706 ms | 15 / 875 / 1778 ms | 7 / 44 / 256 ms |
+| Longest time between two balls on the server | 2.0 s | 2.0 s | 2.1 s | 2.0 s |
+| **Longest wait between two balls, for a fan who stayed connected** | **2.4 s** | **12.4 s** | **5.6 s** | **5.5 s** |
+| Longest wait, for a fan the test cut off | 3.1 s | 12.4 s | 5.5 s | 5.3 s |
 
 - **Normal run:** nobody misses a ball, and nobody who stays connected waits 3 seconds. The 3.1 s belong to a fan who was cut off just before a ball and needed 1.1 s to come back.
 - **During a deploy:** nobody misses a ball, but everybody waits. At first that took 12.4 s, for the reason below. Since then, the website reconnects after 4 seconds without a ball (A41), and the test uses the same code. Now the wait is between 4.7 and 5.6 s: 4 s to notice, and about 1 s to connect.
@@ -37,9 +37,12 @@ The match itself does not stop: the balls stay 2 seconds apart. What stops is th
 | 168.8 s | All 50 connections break within the same tenth of a second, with code 1006: nobody said goodbye. |
 | 170.1 s | The fans are back, and get the balls they missed. |
 
-Our server says goodbye with code 1012 when it is told to stop, and that works in a Linux container. Here, no fan ever got it. On 23 Dec we thought that Render takes the old server off the network too early. **That was wrong.** On 24 Dec, `npm run verify:live` showed that no close from our server ever reaches a visitor, also without a deploy: the proxy of Render's free plan most likely keeps it to itself, and ends the connection 10 to 20 seconds later.
+Our server says goodbye with code 1012 when it is told to stop, and that works in a Linux container. Here, no fan ever got it. We know one reason for sure, and it is not enough:
 
-A normal message does get through. So since 24 Dec, the server says why in a message before it closes, and the website reconnects as soon as it reads it ([decision A54](DECISIONS.md)). The results above are from before that.
+- **The code never arrives.** No close from our server reaches a visitor of the live website, also without a deploy. `npm run verify:live` found that on 24 Dec. Most likely the proxy of Render's free plan keeps it to itself. So the server now says why in a normal message first, and that message does arrive ([decision A54](DECISIONS.md)).
+- **During a deploy, the message does not arrive either.** In the run of 24 Dec, all fans got their last ball at the same moment, then nothing. So the old server cannot reach its fans any more when it is told to stop, or it is never told. The line "SIGTERM received" in Render's log would show which. Until we know, the 4 seconds of silence (A41) are what brings everybody back.
+
+For an hour, this page said that the first reason explains the deploys, too. That was a guess, and the run above showed that it was wrong.
 
 ## What these numbers do not show
 

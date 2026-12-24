@@ -458,11 +458,29 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 
 ## 24 Dec 2026 — Fix: nobody on the live website heard why the server closed a connection
 
-- **What broke:** a connection with an unknown match must be closed with code 4404. On the live website it stayed open for 10 to 20 seconds and then ended without a code. During a deploy, no visitor got our "restarting" for the same reason.
+- **What broke:** a connection with an unknown match must be closed with code 4404. On the live website it stayed open for 10 to 20 seconds and then ended without a code. During a deploy, no visitor got our "restarting" either.
 - **How I found it:** `npm run verify:live` failed in three places, although the same checks pass on my computer. Then I watched the raw bytes: the message before the close arrives, the close never does. Another service behind Cloudflare closes connections to the same computer with the right code.
 - **The fix:** `goodbye.ts` sends the reason as a normal message and then closes as before. The page reconnects as soon as it reads it (A54).
 - **AI generated:** the search for the reason, the tests, which failed first, and the fix.
 - **How it is tested:** the test with two servers now hides the end of the connection from the page, as Render does. All 20 fans still change to the next server without losing a ball. The checker has two new tests: one with a proxy that keeps the code to itself, and one that loses the message as well, which must be found.
 - **To check by hand:**
-  - [ ] In Render's log, after a deploy: "Told … clients to reconnect, 0 did not answer"
+  - [ ] In Render's log, at a deploy: is there a line "SIGTERM received"?
+- **What the AI got wrong:** it was sure that this would also make deploys quicker, and wrote so in `LOAD_TEST.md`. Then 50 fans followed the next deploy, and nobody got the message: the longest wait is still 5.5 s. The page is corrected.
 - **Trade-offs:** the code itself still does not arrive on the live website. That would need another host, or perhaps a paid plan, which I have not tried.
+
+## 24 Dec 2026 — F7 Checks on the live website
+
+- **AI generated:** the scripts that drove real browsers against the live website. They are not in the repo. This commit has no new code, only results.
+- **Checked by AI, on the live website:**
+  - Two new browsers at the same time, one the size of a phone and one the size of a laptop: both are live after 2 seconds. Guesses, points, the ranking and the chat arrive in both, chat in less than half a second.
+  - 20 seconds without a network: the page says "Offline. Score after 19.3 overs". Afterwards it is back in 0.6 seconds, with "You missed 11 balls: 23 runs, 2 wickets". All balls on the page are the ones on the server.
+  - 5 minutes open: 180 balls, none missing, no errors, and the memory stays at about 5 MB. In one of three later runs, the page reconnected once without a reason in the network. The computer was busy with three browsers. Nothing was lost.
+  - `npm run verify:live`: 31 of 32 checks pass. The last one needs the admin login, so I have to run it myself.
+- **What broke:** on 24 Dec, no ball was bowled from 15:54 to 19:17 (Indian time). Render's free plan puts the server to sleep when nobody visits, and the monitor that visits it every 5 minutes had stopped. No ball is missing: the match went on where it was. Since then, it has run without a pause.
+- **To check by hand (a browser the size of a phone is not a phone):**
+  - [ ] My phone on mobile data for 5 minutes: smooth, and not hot
+  - [ ] The same phone, 20 seconds in airplane mode: nothing is lost
+  - [ ] Somebody else's phone: open the page and make a guess
+  - [ ] Ask 3 people after 5 seconds: "Who's winning, and what can you do here?"
+  - [ ] `npm run verify:live` with my admin login: 32 of 32
+  - [ ] Find out why the monitor stopped
