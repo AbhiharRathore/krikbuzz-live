@@ -15,9 +15,7 @@ export function Scoreboard({ onHelp }: { onHelp(): void }) {
   const latest = useLive((state) => state.balls.at(-1));
   const match = useLive((state) => state.match);
 
-  // Between two innings, the names of the new teams are on their way for a moment.
-  const isStale = latest && (match?.cycle !== latest.cycle || match.innings !== latest.innings);
-  const teams = isStale ? null : sides(match);
+  const teams = sides(match, latest);
   const score = latest?.score ?? match?.scoreboard ?? null;
 
   return (

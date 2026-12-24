@@ -8,8 +8,9 @@ import { createStore } from '../src/live/store';
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
+const teams = [{ name: 'A' }, { name: 'B' }];
 const info = (change: Partial<MatchInfo> = {}) =>
-  ({ cycle: 1, innings: 1, latestSeq: 0, ...change }) as MatchInfo;
+  ({ cycle: 1, innings: 1, latestSeq: 0, teams, battingTeam: 'A', ...change }) as MatchInfo;
 
 /** A store, and a way to play the part of the connection and of the server. */
 function open({ drawDelay = 0 } = {}) {
@@ -302,6 +303,17 @@ describe('the teams', () => {
     expect(state().match).toMatchObject({ innings: 2 });
     events.onBall(fakeBall(4, { innings: 2 }), true);
     expect(fetchMatch).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again at the first ball if nobody was batting yet', async () => {
+    const { events, state, setServer } = open();
+    setServer({ battingTeam: null });
+    await events.newestSeq();
+    events.onStatus('live');
+    setServer({ battingTeam: 'B' });
+    events.onBall(fakeBall(1), true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state().match).toMatchObject({ battingTeam: 'B' });
   });
 
   it('asks again with the next ball if that failed', async () => {

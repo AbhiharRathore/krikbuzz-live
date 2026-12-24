@@ -30,8 +30,15 @@ export interface MatchInfo {
   firstInnings: Scoreboard | null;
 }
 
-/** Which team is batting. Null before the first ball. */
-export function sides(match: MatchInfo | null): { batting: Team; bowling: Team } | null {
+/**
+ * Which team is batting. Null before the first ball, or if this ball is from another innings than
+ * the match: then the new teams are still on their way.
+ */
+export function sides(
+  match: MatchInfo | null,
+  ball?: Ball,
+): { batting: Team; bowling: Team } | null {
+  if (ball && (match?.cycle !== ball.cycle || match.innings !== ball.innings)) return null;
   const batting = match?.teams.find(({ name }) => name === match.battingTeam);
   const bowling = match?.teams.find(({ name }) => name !== match.battingTeam);
   return batting && bowling ? { batting, bowling } : null;

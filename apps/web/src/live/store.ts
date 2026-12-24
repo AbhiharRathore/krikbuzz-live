@@ -1,5 +1,5 @@
 import type { Ball } from '@krikbuzz/shared/types';
-import { fetchBalls, fetchMatch, type MatchInfo, openSocket } from './api';
+import { fetchBalls, fetchMatch, type MatchInfo, openSocket, sides } from './api';
 import { chat } from './chat';
 import { missedText } from './describe';
 import { fan } from './fan';
@@ -56,7 +56,7 @@ export function createStore(options: StoreOptions) {
   function checkTeams(): void {
     const ball = balls.at(-1);
     const { match } = getState();
-    if (!ball || !match || (match.cycle === ball.cycle && match.innings === ball.innings)) return;
+    if (!ball || !match || sides(match, ball)) return;
     loadMatch().catch(() => {}); // the next ball asks again
   }
 

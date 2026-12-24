@@ -409,3 +409,10 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain why the server bowls the match again instead of storing the card
   - [ ] Agree with decision A51
 - **Trade-offs:** the card asks the server every 2 seconds while the tab is open. The page now keeps up to 300 balls instead of 30. Until the call is connected, every question gets "Ask opens on Friday."
+
+## 24 Dec 2026 — Fix: no team names for whoever came before the first ball
+
+- **What broke:** before the first ball, the server cannot say who is batting. The page then kept that answer for the whole first innings, because it only asked again when the innings changed. The scoreboard showed no names and no score.
+- **How I found it:** by reading `store.ts` while planning the empty states. A new test failed first, and in Chrome with an empty database the board stayed empty.
+- **The fix:** `sides(match, ball)` says which teams belong to this ball, or that they are not known yet. As long as they are not, the page asks again with every ball.
+- **AI generated:** the test and the fix.
