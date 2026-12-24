@@ -495,12 +495,13 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **How it is tested:** `fakeLlm.ts` is a small server on my computer that plays the provider. It can answer, refuse, send nonsense, never answer, or stop halfway. Then I ran the real server with it: a message goes out after 0.74 seconds if the provider hangs, and the 6th message in a row gets a 429. 25 mistakes were made on purpose in a copy of the code. The tests found 24, and the test for the last one is now stricter.
 - **Not tested:** the instructions for the AI have never been tried with a real model, because there is no key yet. I don't know how often it is wrong, or whether it is fast enough for 0.7 seconds.
 - **To check by hand:**
-  - [ ] Get a Gemini key, look up my real limits in AI Studio, and write them into A55
-  - [ ] Decide whether chat messages may go to Google's free plan (A55, "Privacy")
-  - [ ] With the key: normal messages pass, sly insults are blocked, and Render's log has no "timeout"
+  - [x] Get a Gemini key, look up my real limits in AI Studio, and write them into A55
+  - [x] Decide whether chat messages may go to Google's free plan (A55, "Privacy")
+  - [ ] See the key work once. Nothing on the live website uses it before 4.2.
   - [ ] Explain why the call is counted before it is sent, and not after
   - [ ] Agree with decision A55
 - **Trade-offs:**
   - If the provider hangs, every chat message waits 0.7 seconds, until the provider works again.
   - The pause after a "too many" is in the memory of one server. A second server finds out for itself, with one call.
   - One fan who writes a lot can use up the chat checks of an hour. Then the word list works alone.
+- **Decided by me on 25 Dec:** what fans write does not go to Google. The AI had set 60 chat checks an hour as the default, so a missing setting would have sent it there. Now the default is 0.

@@ -66,9 +66,9 @@ The server is a free Render web service and the database is a free Supabase Post
 
 ## The AI
 
-Every use of AI has a way to go on without it, so the app also works with no key at all. So far, the AI does one thing: it reads the chat messages that the word list lets through, and can block abuse, hate and sexual messages. If it has not answered after 0.7 seconds, the message goes out.
+Every use of AI has a way to go on without it, so the app also works with no key at all. The first thing it can do is a second check of the chat, after the word list. That check is switched off on the live website: with the free plan of the provider, people there may read what fans write. The word list works without AI.
 
-Calls are limited per hour, separately for each use, and the limits hold for all servers together. The provider gets the text of a message, but not who wrote it. More in [decision A55](docs/DECISIONS.md).
+Calls are limited per hour, separately for each use, and the limits hold for all servers together. More in [decision A55](docs/DECISIONS.md).
 
 ## API contract
 

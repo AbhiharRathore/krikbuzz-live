@@ -23,7 +23,7 @@ const envSchema = z
       .optional(),
     LLM_MODEL: z.string().optional(),
     LLM_HOURLY_ASK: hourly(60),
-    LLM_HOURLY_MODERATION: hourly(60),
+    LLM_HOURLY_MODERATION: hourly(0), // off: the provider may keep what fans write (A55)
     LLM_HOURLY_COMMENTARY: hourly(10),
   })
   .refine((e) => !e.DEMO_FAN_EMAIL === !e.DEMO_FAN_PASSWORD, {

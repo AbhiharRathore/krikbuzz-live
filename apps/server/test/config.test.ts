@@ -60,9 +60,9 @@ describe('the AI', () => {
     });
   });
 
-  it('has small budgets if none are set', () => {
+  it('has small budgets if none are set, and never gets the chat of the fans by accident', () => {
     const { ask, moderation, commentary } = parseConfig({ ...env, ...llm }).llm!.hourly;
-    expect([ask, moderation, commentary]).toEqual([60, 60, 10]);
+    expect([ask, moderation, commentary]).toEqual([60, 0, 10]);
   });
 
   it('is off without a key, whatever else is set', () => {
