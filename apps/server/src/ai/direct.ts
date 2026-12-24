@@ -21,6 +21,8 @@ const QUESTIONS: [asks: RegExp, answer: (facts: Facts, innings: string) => strin
   [/^extras?$/, (_, i) => `{{${i}.name}} have {{${i}.extras}}.`],
   [/^(runs )?(last|previous) over$/, lastOver],
   [/^who bowled (last|previous) over$/, lastBowler],
+  [/^(who )?most sixes$/, (facts) => mostHits(facts, 'sixes')],
+  [/^(who )?most fours$/, (facts) => mostHits(facts, 'fours')],
   [/^sixes$/, () => '{{match.name}} has had {{match.sixes}}.'],
   [/^fours$/, () => '{{match.name}} has had {{match.fours}}.'],
 ];
@@ -48,6 +50,11 @@ function topScorer(facts: Facts): string {
   if (!has(facts, 'lead.bat.name')) return 'No runs yet.';
   const best = 'Most runs in this match: {{lead.bat.name}} with {{lead.bat.runs}}';
   return has(facts, 'lead.bat.balls') ? `${best} from {{lead.bat.balls}}.` : `${best}.`;
+}
+
+function mostHits(facts: Facts, what: 'sixes' | 'fours'): string {
+  if (!has(facts, `lead.${what}.name`)) return `No ${what} yet.`;
+  return `Most ${what} in this match: {{lead.${what}.name}} with {{lead.${what}.${what}}}.`;
 }
 
 function bestBowler(facts: Facts): string {

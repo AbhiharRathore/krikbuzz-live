@@ -52,6 +52,11 @@ it.each([
   ['How many runs came in the last over', LAST],
   ['How many sixes have been hit?', 'This match has had 2 sixes.'],
   ['how many fours', 'This match has had 1 four.'],
+  [
+    'Who has hit the most sixes?',
+    'Most sixes in this match: R. Kale and V. Sawant with 1 six each.',
+  ],
+  ['most fours', 'Most fours in this match: R. Kale with 1 four.'],
   ['Who is winning?', SCORE],
   ['Who bowled the last over?', 'Over 1 of innings 1 was bowled by H. Nagar.'],
 ])('answers "%s" without AI', (question, answer) => expect(ask(question)).toBe(answer));
@@ -83,6 +88,8 @@ describe('when there is nothing to tell yet', () => {
   it.each([
     ['Who is the top scorer?', 'No runs yet.'],
     ['Who is the best bowler?', 'No wickets yet.'],
+    ['Who has hit the most sixes?', 'No sixes yet.'],
+    ['Who has hit the most fours?', 'No fours yet.'],
     ['What is the required run rate?', 'There is no target before the second innings.'],
     ['What happened in the last over?', 'No over is finished yet.'],
     ['Who bowled the last over?', 'No over is finished yet.'],
