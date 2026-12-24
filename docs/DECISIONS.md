@@ -148,3 +148,8 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - Screen readers read out wickets and the end of an over, with the score and what is left to do. Nobody can listen to a sentence every 2 seconds. The ground is hidden from them.
   - A button that is off keeps the keyboard focus (`aria-disabled` instead of `disabled`). Otherwise somebody without a mouse would lose their place whenever the network goes.
   - If the screen is too low for the ground, the panel and the tabs, the whole page scrolls. That is a phone on its side, a laptop at 200%, or very large text. In the chat, the messages then get less room, so the box to write in stays on the screen.
+- **A53. Checking the live website (24 Dec).**
+  - `npm run verify:live -- <url>` goes through the API contract like somebody who has only read the README. It shares no code with the server, so a mistake in our own types cannot hide a mistake in an answer.
+  - Every run makes a new fan with an address like `check-…@example.com`. That fan stays, with one guess and one chat message. The four rude messages are blocked, so nobody sees them. To remove these fans later, first delete their rows in `predictions` and `chat_messages`, then the rows in `users` with `email LIKE 'check-%@example.com'`.
+  - Without the admin login, one check is skipped and the command does not count as passed. The login comes from the git-ignored `.env`, never from the command line, which the terminal would remember.
+  - It never starts a new match and never changes the speed, because real people may be watching. It does bowl two balls.

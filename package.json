@@ -21,6 +21,7 @@
     "lint": "eslint . && prettier --check . && npm run typecheck",
     "format": "prettier --write .",
     "loadtest": "tsx scripts/loadtest/run.ts",
+    "verify:live": "tsx scripts/verifyLive/run.ts",
     "migrate": "npm run migrate -w apps/server"
   },
   "devDependencies": {

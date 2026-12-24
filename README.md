@@ -49,6 +49,8 @@ npm test                 # needs Postgres running; each test file uses its own t
 npm run lint             # ESLint, Prettier and the TypeScript compiler
 ```
 
+After every deploy, `npm run verify:live -- https://krikbuzz-live-mpre.onrender.com` checks the live website line by line against the [API contract](#api-contract) below. It uses nothing from the code of the server, and leaves one fan, one guess and one chat message behind.
+
 ## How it is deployed
 
 The server is a free Render web service and the database is a free Supabase Postgres. The reasons and limits are in [decision A29](docs/DECISIONS.md).

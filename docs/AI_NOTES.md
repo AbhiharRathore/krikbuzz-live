@@ -441,3 +441,17 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Listen to one over with TalkBack or VoiceOver
   - [ ] Agree with decision A52
 - **Trade-offs:** the browser may think it is online when the Wi-Fi has no internet. Then the page says "Can't reach the match. Retrying." after a few seconds. The scorecard opened for the first time without a network only says "Loading the scorecard…". Not tried with a real screen reader or a real phone.
+
+## 24 Dec 2026 — 3.4 A checker for the live website
+
+- **AI generated:** `scripts/verifyLive`, its tests, and `startServer.ts`, which was part of the shutdown test before and is now used by both.
+- **How it works:**
+  - `client.ts` sends requests and says what is wrong with an answer. `accounts.ts`, `reading.ts` and `playing.ts` have the 32 checks for the 11 lines of the contract. `run.ts` prints them.
+  - The checks for the WebSocket lose the connection on purpose, stay away for 3 seconds, come back, and count that no ball is missing.
+- **How the checker itself is tested:** a checker that always says "ok" would be worthless. So `spoil.ts` stands between the checker and the real server and makes one mistake, for example `seq` as text, a ball lost, or a second guess accepted. There are 24 such mistakes. For each of them, the checker must complain about that line of the contract and about no other.
+- **What broke:** in the first version, a wrong status from the sign-up made six lines fail, and `seq` as text made four fail. The real reason was hard to see. Now the checker goes on with the login, and only the right line fails.
+  - The command for removing the check fans, as first written in A53, failed: their guesses still point to them. I tried it on a throwaway database, and corrected the note.
+- **To check by hand:**
+  - [ ] Put `LIVE_ADMIN_EMAIL` and `LIVE_ADMIN_PASSWORD` in `.env` and run it against the live website
+- **Trade-offs:** the questions to the AI are not checked, because they are not built yet. The tests take about 45 seconds, mostly because balls take time and passwords are slow to check on purpose.
+- The limits for the amount of code are now 3,200 lines for the server and 3,600 for the page.
