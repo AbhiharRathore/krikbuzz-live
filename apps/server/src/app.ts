@@ -1,6 +1,7 @@
 import express from 'express';
 import type pg from 'pg';
 import { adminRoutes } from './admin/routes';
+import type { Llm } from './ai/llm';
 import { authRoutes } from './auth/routes';
 import { chatRoutes } from './chat/routes';
 import { allowAnyOrigin } from './cors';
@@ -17,6 +18,8 @@ export interface AppDeps {
   ring: RingBuffer;
   /** Announces chat messages, and the balls an admin asks for. */
   bus: Bus;
+  /** Without it, everything works without AI. */
+  llm?: Llm;
   /** The folder with the built website. Without it, only the API is served. */
   webDir?: string;
 }

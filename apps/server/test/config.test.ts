@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { parseConfig } from '../src/config';
 
 const env = {
@@ -16,6 +16,7 @@ it('reads the environment, lower-cases the admin email and defaults the port', (
     adminEmail: 'admin@example.com',
     adminPassword: 'long-enough',
     demoFan: null,
+    llm: null,
   });
   expect(parseConfig({ ...env, PORT: '8080' }).port).toBe(8080);
 });
@@ -42,6 +43,45 @@ it.each([
   { DEMO_FAN_EMAIL: 'ADMIN@example.com', DEMO_FAN_PASSWORD: 'fan-password' },
 ])('rejects half a demo fan, or one with the admin email: %j', (fan) => {
   expect(() => parseConfig({ ...env, ...fan })).toThrow('DEMO_FAN_EMAIL');
+});
+
+describe('the AI', () => {
+  const llm = {
+    LLM_BASE_URL: 'https://ai.example.com/v1',
+    LLM_API_KEY: 'some-key',
+    LLM_MODEL: 'some-model',
+  };
+
+  it('has an address, a key, a model and hourly budgets', () => {
+    const budgets = { LLM_HOURLY_ASK: '3', LLM_HOURLY_MODERATION: '0', LLM_HOURLY_COMMENTARY: '1' };
+    expect(parseConfig({ ...env, ...llm, ...budgets }).llm).toEqual({
+      ...{ baseUrl: 'https://ai.example.com/v1', apiKey: 'some-key', model: 'some-model' },
+      hourly: { ask: 3, moderation: 0, commentary: 1 },
+    });
+  });
+
+  it('has small budgets if none are set', () => {
+    const { ask, moderation, commentary } = parseConfig({ ...env, ...llm }).llm!.hourly;
+    expect([ask, moderation, commentary]).toEqual([60, 60, 10]);
+  });
+
+  it('is off without a key, whatever else is set', () => {
+    expect(parseConfig({ ...env, ...llm, LLM_API_KEY: '' }).llm).toBeNull();
+  });
+
+  it.each(['LLM_BASE_URL', 'LLM_MODEL'])('needs %s if there is a key', (name) => {
+    expect(() => parseConfig({ ...env, ...llm, [name]: '' })).toThrow(name);
+  });
+
+  it.each([
+    ['LLM_BASE_URL', 'ai.example.com'],
+    ['LLM_HOURLY_ASK', '-1'],
+    ['LLM_HOURLY_MODERATION', 'many'],
+    // fetch would print such a key in its error message.
+    ['LLM_API_KEY', 'some\nkey'],
+  ])('rejects %s=%j', (name, value) => {
+    expect(() => parseConfig({ ...env, ...llm, [name]: value })).toThrow(name);
+  });
 });
 
 it('never prints a rejected password', () => {

@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { createLlm } from './ai/llm';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
@@ -21,11 +22,13 @@ async function main(): Promise<void> {
   const bus = createPgBus(config.databaseUrl);
   const hub = createHub();
   const feed = await startFeed(pool, bus, MATCH_ID, hub.sendBall);
+  const llm = config.llm ? createLlm(pool, config.llm) : undefined;
+  console.log(config.llm ? `AI: ${config.llm.model}` : 'No AI: LLM_API_KEY is not set');
   const news = startNews({ pool, bus, hub, ring: feed.ring, matchId: MATCH_ID });
 
   // The port opens only now, so no visitor ever reaches a server without its balls.
   const server = createServer(
-    createApp({ pool, jwtSecret: config.jwtSecret, ring: feed.ring, bus, webDir: WEB_DIR }),
+    createApp({ pool, jwtSecret: config.jwtSecret, ring: feed.ring, bus, llm, webDir: WEB_DIR }),
   );
   server.on('error', fail);
   acceptWebSockets(server, { matchId: MATCH_ID, ring: feed.ring, hub });

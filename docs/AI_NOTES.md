@@ -484,3 +484,23 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Ask 3 people after 5 seconds: "Who's winning, and what can you do here?"
   - [ ] `npm run verify:live` with my admin login: 32 of 32
   - [ ] Find out why the monitor stopped
+
+## 24 Dec 2026 — 4.1 The AI client, its budgets, and the second check of the chat
+
+- **AI generated:** `ai/llm.ts`, `ai/budget.ts`, `aiObjects` in `chat/moderation.ts` with its instructions, the new settings, and the tests. The tests were written first, and 37 of them failed against an empty function.
+- **How it works:**
+  - `llm.ts` asks the provider once and gives back the text, or `null` for any reason. It never throws.
+  - `budget.ts` takes one call from this hour's budget. One SQL statement checks the count and raises it.
+  - The chat route asks the word list first, then the AI, and only then stores the message.
+- **How it is tested:** `fakeLlm.ts` is a small server on my computer that plays the provider. It can answer, refuse, send nonsense, never answer, or stop halfway. Then I ran the real server with it: a message goes out after 0.74 seconds if the provider hangs, and the 6th message in a row gets a 429. 25 mistakes were made on purpose in a copy of the code. The tests found 24, and the test for the last one is now stricter.
+- **Not tested:** the instructions for the AI have never been tried with a real model, because there is no key yet. I don't know how often it is wrong, or whether it is fast enough for 0.7 seconds.
+- **To check by hand:**
+  - [ ] Get a Gemini key, look up my real limits in AI Studio, and write them into A55
+  - [ ] Decide whether chat messages may go to Google's free plan (A55, "Privacy")
+  - [ ] With the key: normal messages pass, sly insults are blocked, and Render's log has no "timeout"
+  - [ ] Explain why the call is counted before it is sent, and not after
+  - [ ] Agree with decision A55
+- **Trade-offs:**
+  - If the provider hangs, every chat message waits 0.7 seconds, until the provider works again.
+  - The pause after a "too many" is in the memory of one server. A second server finds out for itself, with one call.
+  - One fan who writes a lot can use up the chat checks of an hour. Then the word list works alone.

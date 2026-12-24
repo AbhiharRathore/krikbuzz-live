@@ -1,8 +1,10 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import type { LlmConfig } from './ai/llm';
 
 const email = z.string().toLowerCase().pipe(z.email());
+const hourly = (most: number) => z.coerce.number().int().min(0).default(most);
 
 const envSchema = z
   .object({
@@ -13,6 +15,16 @@ const envSchema = z
     ADMIN_PASSWORD: z.string().min(8),
     DEMO_FAN_EMAIL: email.optional(),
     DEMO_FAN_PASSWORD: z.string().min(8).optional(),
+    LLM_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+    // Only what fits in a header. Otherwise the error message of fetch would show the key.
+    LLM_API_KEY: z
+      .string()
+      .regex(/^[\x21-\x7e]+$/)
+      .optional(),
+    LLM_MODEL: z.string().optional(),
+    LLM_HOURLY_ASK: hourly(60),
+    LLM_HOURLY_MODERATION: hourly(60),
+    LLM_HOURLY_COMMENTARY: hourly(10),
   })
   .refine((e) => !e.DEMO_FAN_EMAIL === !e.DEMO_FAN_PASSWORD, {
     path: ['DEMO_FAN_EMAIL'],
@@ -21,6 +33,14 @@ const envSchema = z
   .refine((e) => e.DEMO_FAN_EMAIL !== e.ADMIN_EMAIL, {
     path: ['DEMO_FAN_EMAIL'],
     message: 'must be different from ADMIN_EMAIL',
+  })
+  .refine((e) => !e.LLM_API_KEY || e.LLM_BASE_URL, {
+    path: ['LLM_BASE_URL'],
+    message: 'must be set together with LLM_API_KEY',
+  })
+  .refine((e) => !e.LLM_API_KEY || e.LLM_MODEL, {
+    path: ['LLM_MODEL'],
+    message: 'must be set together with LLM_API_KEY',
   });
 
 export interface Config {
@@ -31,6 +51,8 @@ export interface Config {
   adminPassword: string;
   /** The public test login. Null when it is not configured. */
   demoFan: { email: string; password: string } | null;
+  /** The AI provider. Null without a key, and then everything works without AI. */
+  llm: LlmConfig | null;
 }
 
 export function parseConfig(env: NodeJS.ProcessEnv): Config {
@@ -52,6 +74,19 @@ export function parseConfig(env: NodeJS.ProcessEnv): Config {
     demoFan:
       e.DEMO_FAN_EMAIL && e.DEMO_FAN_PASSWORD
         ? { email: e.DEMO_FAN_EMAIL, password: e.DEMO_FAN_PASSWORD }
+        : null,
+    llm:
+      e.LLM_API_KEY && e.LLM_BASE_URL && e.LLM_MODEL
+        ? {
+            baseUrl: e.LLM_BASE_URL,
+            apiKey: e.LLM_API_KEY,
+            model: e.LLM_MODEL,
+            hourly: {
+              ask: e.LLM_HOURLY_ASK,
+              moderation: e.LLM_HOURLY_MODERATION,
+              commentary: e.LLM_HOURLY_COMMENTARY,
+            },
+          }
         : null,
   };
 }

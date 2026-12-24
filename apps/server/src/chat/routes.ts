@@ -4,7 +4,7 @@ import type { AppDeps } from '../app';
 import { requireAuth } from '../auth/middleware';
 import { HttpError, parseBody } from '../errors';
 import { requireMatch } from '../matches/requireMatch';
-import { isAbusive } from './moderation';
+import { aiObjects, isAbusive } from './moderation';
 import { countAttempt } from './rateLimiter';
 import { addMessage, listMessages } from './repo';
 
@@ -19,7 +19,7 @@ const chatBody = z.object({
     .regex(/^[^\0]*$/, 'Postgres cannot store this character'),
 });
 
-export function chatRoutes({ pool, jwtSecret, bus }: AppDeps): Router {
+export function chatRoutes({ pool, jwtSecret, bus, llm }: AppDeps): Router {
   const router = Router();
 
   router.post(
@@ -30,7 +30,7 @@ export function chatRoutes({ pool, jwtSecret, bus }: AppDeps): Router {
     async (req, res) => {
       const { text } = parseBody(chatBody, req.body);
       await countAttempt(pool, req.user!.id, LIMIT); // 429
-      if (isAbusive(text)) {
+      if (isAbusive(text) || (llm && (await aiObjects(llm, text)))) {
         throw new HttpError(422, 'message_blocked', 'Please keep the chat friendly');
       }
       const message = await addMessage(pool, bus, req.params.id, req.user!.id, text);

@@ -217,7 +217,7 @@ Needs a login. The body is `{ "text": "What a shot!" }`. The answer is a 201:
 ```
 
 - `text` has 1 to 280 characters. Spaces at both ends are removed first. An emoji counts as 2 or more.
-- A message with abuse is a 422 `message_blocked`. Nobody else sees it, and it is not stored.
+- A message with abuse is a 422 `message_blocked`. Nobody else sees it, and it is not stored. A word list decides first, then an AI if the server has one. That can take up to 0.7 seconds.
 - A fan has 5 attempts in any 10 seconds, and blocked messages count too. The next one is a 429 `rate_limited` with `retryAfterMs`, the time after which there is room again.
 - Show `text` and `name` as plain text, never as HTML. They are stored as they were written.
 
