@@ -98,6 +98,9 @@ const TRUE_ON: [word: string, kinds: string[]][] = [
   ['no run', ['dot']],
   ['dot', ['dot']],
   ['run', KINDS.filter((kind) => kind !== 'dot')],
+  ['ropes', ['four', 'six']],
+  ['misses it', KINDS.filter((kind) => kind !== 'dot')],
+  ['beaten', KINDS.filter((kind) => kind !== 'dot')],
 ];
 
 describe('words that say what happened', () => {

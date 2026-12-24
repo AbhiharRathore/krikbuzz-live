@@ -552,6 +552,9 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - One of my own templates was rejected: "sets off at once" has a number word in it.
   - A template that did not fit would have stopped the match, because the line is made in the same step as the ball. Now it tries the next template, and in the end it says "Nagar to Kale."
   - If an over did not get its own call to the AI, the lines of the over before stayed, and a late answer could still add to them. Now every over starts with an empty list.
+- **The real AI, on the live website:** 15 lines in 3 overs, 6 minutes apart. 12 were used, and none of them named a wrong result, for example "Qureshi taps it gently and dashes across the pitch." For the other 3 there was a template.
+  - Three of the 12 were still not good enough. "Bairagi beats Desai completely" and one more like it were on balls without a run, and there the 3D ground shows the batter hitting the ball. And "ropes" got past my rule for "rope", although it was true that time. Both are fixed, in a commit of their own.
+  - All 438 balls after the deploy had a line. By the server's clock, the longest wait between two balls was 2.07 seconds, the same as before.
 - **To check by hand:**
   - [ ] Watch the live website for 5 minutes and read every line. Does it fit the ball and the picture?
   - [ ] Read the templates and change what does not sound like me

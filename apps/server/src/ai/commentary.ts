@@ -53,7 +53,7 @@ A line is one short, lively sentence in plain English about that ball: at most 1
 - Never write a name. Write {{batter}}, {{bowler}} or {{fielder}} in double braces, and the name takes its place. Every line has {{batter}}. Use {{fielder}} only where the ball has it, and {{bowler}} not on a catch or a run out.
 - No digits and no words for numbers, not even "one", "once" or "first".
 - Say only what the ball tells you. Nobody knows where the ball went, the score, or what happened before. So no fielding positions, no left or right, no dropped catches, and nothing about the match.
-- "four" and "boundary" only on a four, "six" only on a six, "rope" only on those two. "out", "gone", "wicket" and "stumps" only when somebody is out. "run" never when there is no run.
+- "four" and "boundary" only on a four, "six" only on a six, "rope" only on those two. "out", "gone", "wicket" and "stumps" only when somebody is out. "run" never when there is no run, and then {{batter}} always hits or blocks the ball and never misses it.
 - Never "he" or "she".
 - Only these words may have a capital letter: ${CAPITALS}. Start with one of them or with a name.
 

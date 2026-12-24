@@ -14,16 +14,16 @@ export type Checked = { ok: true; text: string } | { ok: false; reason: string }
 const LONGEST = 75;
 const PLACEHOLDER = /\{\{\s*(\w+)\s*\}\}/g;
 const WICKETS: BallKind[] = ['bowled', 'caught', 'lbw', 'stumped', 'runout'];
-const WITH_RUNS: BallKind[] = [
+const NOT_A_DOT: BallKind[] = [
   ...(['single', 'runs', 'four', 'six', 'wide', 'noball', 'bye', 'legbye'] as const),
-  ...WICKETS, // "runs in and takes the catch"
+  ...WICKETS, // "runs in and takes the catch", "misses it and hears the stumps fall"
 ];
 
 /** Words that say what happened, and the only balls on which they are true. The order matters. */
 const CLAIMS: [words: RegExp, kinds: BallKind[]][] = [
   [/\b(?:fours?|boundary|boundaries|chau+ka|chowka)\b/gi, ['four']],
   [/\b(?:six(?:es|ers?)?|chh?akk?a|maximums?)\b/gi, ['six']],
-  [/\b(?:rope|stands)\b/gi, ['four', 'six']],
+  [/\b(?:ropes?|stands)\b/gi, ['four', 'six']],
   [/\brun[ -]?out\b/gi, ['runout']],
   [/\b(?:lbw|leg[ -]before(?: wicket)?)\b/gi, ['lbw']],
   [/\bbowled\b/gi, ['bowled']],
@@ -36,7 +36,8 @@ const CLAIMS: [words: RegExp, kinds: BallKind[]][] = [
   [/\bbyes?\b/gi, ['bye']],
   [/\b(?:no runs?|dots?)\b/gi, ['dot']],
   [/\bsingles?\b/gi, ['single']],
-  [/\b(?:runs?|running|ran)\b/gi, WITH_RUNS],
+  // The 3D ground shows a dot ball being hit to a fielder nearby.
+  [/\b(?:runs?|running|ran|miss(?:es|ed)?|beat(?:s|en)?)\b/gi, NOT_A_DOT],
 ];
 /** The match has no such data, and the 3D ground makes up its own direction for every shot. */
 const UNKNOWN =
