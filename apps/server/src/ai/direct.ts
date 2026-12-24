@@ -1,0 +1,65 @@
+import type { Facts } from './facts';
+
+/** Words that do not change what a question asks for, in English and Hinglish. */
+const FILLER = new Set(
+  (
+    'a an the in of on this match game is are was were has have had been be did do does there it ' +
+    'so far now right currently current please tell me what whats s how many much hit came come ' +
+    'scored made taken got happened kya hai hain ka ki ke kitna kitne kitni batao abhi tak'
+  ).split(' '),
+);
+
+const QUESTIONS: [asks: RegExp, answer: (facts: Facts, innings: string) => string][] = [
+  [/^(total )?(score|runs|total)$/, score],
+  [/^(who )?most runs$/, topScorer],
+  [/^(who )?(top|highest|leading|best) (run )?(scorer|batter|batsman)$/, topScorer],
+  [/^wickets?( (fallen|lost|down|fell))?$/, (_, i) => `{{${i}.name}} have lost {{${i}.wickets}}.`],
+  [/^(run ?rate|crr|rr)$/, (_, i) => `{{${i}.name}} are scoring {{${i}.run_rate}}.`],
+  [/^(required|needed|asking) (run )?rate$|^(run )?rate (required|needed)$|^rrr$/, requiredRate],
+  [/^(who )?(best|top|leading) bowler$|^(who )?most wickets$/, bestBowler],
+  [/^extras?$/, (_, i) => `{{${i}.name}} have {{${i}.extras}}.`],
+  [/^(runs )?(last|previous) over$/, lastOver],
+  [/^sixes$/, () => '{{match.name}} has had {{match.sixes}}.'],
+  [/^fours$/, () => '{{match.name}} has had {{match.fours}}.'],
+];
+
+/**
+ * The answer to one of the usual questions, with placeholders like those of the AI. Null for any
+ * other question: if a single word is left that we do not know, the AI must read it.
+ */
+export function directAnswer(question: string, facts: Facts): string | null {
+  const words = question.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u);
+  const asked = words.filter((word) => word && !FILLER.has(word)).join(' ');
+  const innings = facts.entries['i2.total.name'] ? 'i2.total' : 'i1.total';
+  return QUESTIONS.find(([asks]) => asks.test(asked))?.[1](facts, innings) ?? null;
+}
+
+const has = (facts: Facts, key: string) => key in facts.entries;
+
+function score(facts: Facts, innings: string): string {
+  const now = `{{${innings}.name}} are {{${innings}.score}} after {{${innings}.overs}}.`;
+  if (!has(facts, 'now.runs_needed')) return now;
+  return `${now} They need {{now.runs_needed}} from {{now.balls_left}}.`;
+}
+
+function topScorer(facts: Facts): string {
+  if (!has(facts, 'lead.bat.name')) return 'No runs yet.';
+  const best = 'Most runs in this match: {{lead.bat.name}} with {{lead.bat.runs}}';
+  return has(facts, 'lead.bat.balls') ? `${best} from {{lead.bat.balls}}.` : `${best}.`;
+}
+
+function bestBowler(facts: Facts): string {
+  if (!has(facts, 'lead.bowl.name')) return 'No wickets yet.';
+  const best = 'Best bowling in this match: {{lead.bowl.name}} with {{lead.bowl.wickets}}';
+  return has(facts, 'lead.bowl.runs') ? `${best} and {{lead.bowl.runs}}.` : `${best}.`;
+}
+
+function requiredRate(facts: Facts): string {
+  if (has(facts, 'now.required_rate')) return '{{now.name}} need {{now.required_rate}}.';
+  return 'There is no target before the second innings.';
+}
+
+function lastOver(facts: Facts): string {
+  if (!has(facts, 'last_over.name')) return 'No over is finished yet.';
+  return '{{last_over.bowler}} bowled {{last_over.name}}: {{last_over.runs}} and {{last_over.wickets}}.';
+}

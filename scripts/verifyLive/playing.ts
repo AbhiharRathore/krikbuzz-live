@@ -4,7 +4,7 @@ import { SESSION } from './accounts';
 import { type Ball, expectAnswer, expectRefusal } from './client';
 import { DEMO, type Login, NOWHERE, type Run } from './verify';
 
-// Guessing, the ranking, the chat and bowling: everything that needs an account.
+// Guessing, the ranking, the chat, questions and bowling: everything that needs an account.
 
 const LEADERBOARD = z.object({
   leaderboard: z.array(
@@ -120,6 +120,32 @@ export async function checkChat(run: Run): Promise<void> {
   });
   await check(row, 'stops the sixth message within 10 seconds: 429', async () => {
     expectRefusal(await say('Good ball!'), 429);
+  });
+}
+
+export async function checkAsk(run: Run): Promise<void> {
+  const { ask, check, refuseAll, token } = run;
+  const row = 'POST /api/matches/:id/ask';
+  const shape = z.object({ answer: z.string().min(1) });
+  const put = (question: unknown) => ask(`${DEMO}/ask`, { token, body: { question } });
+  await check(row, 'needs a login: 401', async () => {
+    expectRefusal(await ask(`${DEMO}/ask`, { body: { question: 'Score?' } }), 401);
+  });
+  await check(row, 'refuses an empty question: 400', async () => {
+    await refuseAll({ 'an empty one': () => put(''), 'a number': () => put(5) }, 400);
+  });
+  await check(row, 'knows the score: 200', async () => {
+    const { answer } = expectAnswer(await put('What is the score?'), 200, shape);
+    if (!/\d/.test(answer)) throw new Error(`there is no number in "${answer}"`);
+  });
+  await check(row, 'answers without a made-up number if it cannot know: 200', async () => {
+    const { answer } = expectAnswer(await put('Who won the World Cup of 2011?'), 200, shape);
+    if (/\d|india/i.test(answer)) throw new Error(`it says "${answer}"`);
+  });
+  // The README says 10 a minute. Two are used up, and the score needs no AI.
+  await check(row, 'stops the 11th question in a minute: 429', async () => {
+    for (let i = 3; i <= 10; i++) expectAnswer(await put('What is the score?'), 200, shape);
+    expectRefusal(await put('What is the score?'), 429);
   });
 }
 

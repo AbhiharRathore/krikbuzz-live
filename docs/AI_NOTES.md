@@ -505,3 +505,26 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - The pause after a "too many" is in the memory of one server. A second server finds out for itself, with one call.
   - One fan who writes a lot can use up the chat checks of an hour. Then the word list works alone.
 - **Decided by me on 25 Dec:** what fans write does not go to Google. The AI had set 60 chat checks an hour as the default, so a missing setting would have sent it there. Now the default is 0.
+
+## 25 Dec 2026 — 4.2 Ask the match
+
+- **AI generated:** `ai/facts.ts`, `ai/render.ts`, `ai/direct.ts`, `ai/ask.ts`, `ai/routes.ts`, the instructions for the AI, the new checks in `verify:live`, and the tests. The tests were written first, and 99 of them failed against empty functions.
+- **How it works:**
+  - `facts.ts` makes a list from the balls of this match, such as `i1.bat.r_kale.runs = 45 runs`, and keeps the balls behind every number.
+  - `direct.ts` answers the usual questions with a text that has placeholders. For all other questions, the AI writes such a text.
+  - `render.ts` checks the text, fills in the facts and collects the balls. Whatever breaks a rule becomes "I don't know".
+- **How it is tested:** in 60 matches, stopped at any ball, the balls behind every number are added up again and must give that number. Each rule of `render.ts` has its own test, with "Kale has Desai's runs" among them. 49 mistakes were made on purpose in a copy of the code. The tests found 43; 2 of the others change nothing, and for the other 4 there are now tests.
+- **What broke:**
+  - Found before the code was written: with plain numbers as facts, "R. Kale has 30 runs" would pass, although 30 are the balls. So the unit is part of the fact.
+  - Found while writing the tests: with some balls missing in memory, the answer would be a wrong score, and no error. So the facts are compared with the scoreboard first.
+  - A test of the live checker failed once, because it expected three checks that run together to finish in a fixed order. That was a mistake from 24 Dec, and has its own commit.
+- **Not tested yet:** the instructions with the real AI. That is only possible on the live website, because the key is there. The page is not connected before F8, so no fan sees these answers.
+- **To check by hand:**
+  - [ ] Explain the loop in `renderAnswer` line by line: what `about` is for, and why every second part is a placeholder
+  - [ ] Try to make the AI say a wrong number, with `curl` or on the page after F8
+  - [ ] Read the instructions in `ask.ts`
+  - [ ] Agree with decision A56
+- **Trade-offs:**
+  - Good answers are lost, too: whoever puts the number before the name gets "I don't know".
+  - The AI gets all facts for every question, about 350 lines late in a match. That is simple, and the free plan counts calls and not lines.
+  - The number in the answer is right, but the sentence around it can still be wrong. The README says so.

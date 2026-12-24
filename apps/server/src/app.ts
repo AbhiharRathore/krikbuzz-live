@@ -2,6 +2,7 @@ import express from 'express';
 import type pg from 'pg';
 import { adminRoutes } from './admin/routes';
 import type { Llm } from './ai/llm';
+import { askRoutes } from './ai/routes';
 import { authRoutes } from './auth/routes';
 import { chatRoutes } from './chat/routes';
 import { allowAnyOrigin } from './cors';
@@ -42,6 +43,7 @@ export function createApp(deps: AppDeps): express.Express {
   app.use('/api/matches', matchRoutes(deps));
   app.use('/api/matches', predictionRoutes(deps));
   app.use('/api/matches', chatRoutes(deps));
+  app.use('/api/matches', askRoutes(deps));
   app.use('/api/matches', adminRoutes(deps));
 
   app.use('/api', notFound);

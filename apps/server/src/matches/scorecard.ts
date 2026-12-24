@@ -15,7 +15,7 @@ export function scorecardOf(ring: RingBuffer): () => string {
 }
 
 /** Reads backwards and stops at the match before, because the ring has about 8 matches. */
-function ballsOfThisMatch(ring: RingBuffer): Ball[] {
+export function ballsOfThisMatch(ring: RingBuffer): Ball[] {
   const balls: Ball[] = [];
   for (const { text } of ring.after(0).balls.reverse()) {
     const ball = JSON.parse(text) as Ball;

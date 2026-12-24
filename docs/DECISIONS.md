@@ -168,3 +168,14 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - Six messages in a row while the AI hangs take about 4 seconds, so the 6th is still inside the 10 seconds and is refused (decision 13).
   - **Privacy:** the provider gets the text of a message and nothing about the fan. But on Gemini's free plan, Google may use the text, and people may read it. Its terms say not to send personal information, not to offer it in Europe without paying, and not to use it in an app for people under 18. A fan can write anything in a chat. **So I decided on 25 Dec that the chat does not go to Google.** `LLM_HOURLY_MODERATION` is 0 unless somebody sets it, so a forgotten setting cannot change that. The check stays in the code for a provider that keeps nothing.
   - The log says why a call failed, but never what was asked, what came back, or the key. A key with characters that do not belong in a header stops the server at the start, because `fetch` would print it.
+- **A56. Ask the match (25 Dec).**
+  - The AI writes a text with placeholders, and the server fills in the numbers and names. `render.ts` rejects everything that could be made up; the README has the list. Our own direct answers go through the same check.
+  - **Every number brings its unit:** the fact is "30 balls" and not 30, so the AI cannot say that somebody has 30 runs when it was 30 balls. In the same way, a bowler has "20 runs conceded".
+  - **Every number must follow the name it belongs to.** This is one rule for players, teams and overs. It also rejects some good sentences, such as "With 45 runs, Kale leads". I prefer an "I don't know" too many to a wrong number.
+  - Only a short list of words may have a capital letter. That is how a player from the real world is found, also at the start of a sentence. Names in small letters are only found if they are from our two teams.
+  - An answer needs at least one ball behind it. A text without facts, such as "It is a great match", is rejected.
+  - Two players with the same number of runs both lead: "R. Kale and A. Desai with 45 runs each". Bowlers with as many wickets are told apart by the runs they conceded.
+  - **Direct answers** need the whole question to be known. "What is the score?" has one, and "What is the score of Kale?" goes to the AI, because one word is left. Fours and sixes are direct too, because the page has a button for them.
+  - Before it answers, the server compares its facts with the scoreboard on the latest ball. If balls are missing, it says that it does not know, instead of a wrong score.
+  - Answers are always in English. Questions may be in any language, but only an English answer can be checked for number words.
+  - The provider gets the question and the facts, but not who asks. A question goes to Google's free plan, and the README warns about it. The log says why an answer was rejected, but not the question or the answer.

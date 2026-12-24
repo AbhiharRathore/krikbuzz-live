@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { checkAccounts } from './accounts';
 import { type Answer, type Ball, BALL, createClient, expectAnswer, expectRefusal } from './client';
-import { checkChat, checkGuesses, checkSimulate } from './playing';
+import { checkAsk, checkChat, checkGuesses, checkSimulate } from './playing';
 import { checkHealth, checkMatches, checkSocket } from './reading';
 
 export interface Login {
@@ -93,6 +93,7 @@ export async function verify({ url, admin, awayMs, report }: Options): Promise<v
     checkSocket(run, awayMs),
     checkGuesses(run),
     checkChat(run),
+    checkAsk(run),
     checkSimulate(run, admin),
   ]);
 }

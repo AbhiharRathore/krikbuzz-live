@@ -37,7 +37,7 @@ const failedRows = (results: Result[]) => [
 it('finds nothing wrong with our own server', async () => {
   const results = await resultsOf(`http://${server.address}`);
   expect(results.filter(({ outcome, why }) => outcome !== 'ok' || why)).toEqual([]);
-  expect(new Set(results.map(({ row }) => row)).size).toBe(11);
+  expect(new Set(results.map(({ row }) => row)).size).toBe(12);
 }, 30_000);
 
 it('says what it could not check without the admin login', async () => {
@@ -97,6 +97,7 @@ const SOCKET = 'WS /ws';
 const PREDICTIONS = 'POST /api/matches/:id/predictions';
 const LEADERBOARD = 'GET /api/matches/:id/leaderboard';
 const CHAT = 'POST /api/matches/:id/chat';
+const ASK = 'POST /api/matches/:id/ask';
 const SIMULATE = 'POST /api/matches/:id/simulate';
 
 const faults: [name: string, row: string, fault: Fault][] = [
@@ -178,6 +179,21 @@ const faults: [name: string, row: string, fault: Fault][] = [
     'a sixth message at once',
     CHAT,
     on('POST', '/chat', (a) => a.status === 429 && (a.status = 422)),
+  ],
+  [
+    'an answer that is not a text',
+    ASK,
+    on('POST', '/ask', (a) => (a.body.answer &&= { text: '' })),
+  ],
+  [
+    'an answer from somewhere else',
+    ASK,
+    on('POST', '/ask', (a) => a.sent.includes('2011') && (a.body.answer = 'India won it.')),
+  ],
+  [
+    'questions without an end',
+    ASK,
+    on('POST', '/ask', (a) => a.status === 429 && (a.status = 200)),
   ],
   [
     'a fan who can bowl',

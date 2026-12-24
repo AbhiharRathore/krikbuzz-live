@@ -66,7 +66,19 @@ The server is a free Render web service and the database is a free Supabase Post
 
 ## The AI
 
-Every use of AI has a way to go on without it, so the app also works with no key at all. The first thing it can do is a second check of the chat, after the word list. That check is switched off on the live website: with the free plan of the provider, people there may read what fans write. The word list works without AI.
+Every use of AI has a way to go on without it, so the app also works with no key at all.
+
+**Ask the match: how does it not make up numbers?** The AI is never allowed to write a number or a name. It only points at facts, and the server fills them in:
+
+1. The server collects the facts from the balls of this match, and for every number the balls that prove it.
+2. The usual questions, such as the score or the top scorer, are answered without AI.
+3. For any other question, the AI gets the facts and answers with a text like `{{i1.bat.r_kale.name}} has {{i1.bat.r_kale.runs}}.`
+4. The server rejects that text if it has a digit, a number word, or a name of its own, or if a number does not follow the name it belongs to. So "Kale has Desai's runs" cannot get through.
+5. What is left becomes "R. Kale has 45 runs.", together with the balls behind it. If anything goes wrong, the answer is "I don't know."
+
+What it cannot stop: words without a number can still be a stretch ("is dominating"), and a number can stand in a sentence that says something wrong about it ("R. Kale is out. The team has 45 runs."). A fan has 10 questions a minute.
+
+**Chat:** the AI can also check chat messages, after the word list. That is switched off on the live website, because with the free plan of the provider, people there may read what fans write. For the same reason, do not put anything private into a question.
 
 Calls are limited per hour, separately for each use, and the limits hold for all servers together. More in [decision A55](docs/DECISIONS.md).
 
