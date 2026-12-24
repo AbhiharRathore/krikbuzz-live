@@ -53,10 +53,12 @@ it('says so if there is no server at all', async () => {
 }, 60_000);
 
 describe('a proxy that keeps the end of a connection to itself', () => {
+  // These checks run at the same time, so any of them can be the first to finish.
   const closings = (results: Result[]) =>
     results
       .filter(({ check }) => check.startsWith('closes '))
-      .map(({ outcome, why }) => [outcome, why]);
+      .map(({ outcome, why }) => [outcome, why])
+      .sort();
 
   it('is no reason to complain if the server has said why before, but is mentioned', async () => {
     const spoiled = await startSpoiled(server.address, { closeCode: () => null });
@@ -67,7 +69,7 @@ describe('a proxy that keeps the end of a connection to itself', () => {
       'ok',
       `code ${code} was lost on the way, only the message arrived`,
     ];
-    expect(closings(results)).toEqual([lost(4404), lost(4400), lost(4400)]);
+    expect(closings(results)).toEqual([lost(4400), lost(4400), lost(4404)]);
   }, 60_000);
 
   it('is found if the message is lost, too', async () => {
