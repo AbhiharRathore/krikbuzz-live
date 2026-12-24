@@ -37,7 +37,9 @@ The match itself does not stop: the balls stay 2 seconds apart. What stops is th
 | 168.8 s | All 50 connections break within the same tenth of a second, with code 1006: nobody said goodbye. |
 | 170.1 s | The fans are back, and get the balls they missed. |
 
-Our server says goodbye with code 1012 when it is told to stop, and that works in a Linux container. Here, no fan ever got that message. The deploys before this one looked the same: 11.4 s and 11.7 s, the latter with another start command. So the most likely reason is that Render's free plan takes the old server off the network at the moment it switches, and its proxy notices only 10 seconds later. Render's documentation describes 60 seconds in which both servers run, and names no exception for the free plan, so this is our conclusion from the measurements, not a confirmed fact. The server now writes a line to the log when it is told to stop, and another one that says how many clients answered its goodbye. That will show which part is missing.
+Our server says goodbye with code 1012 when it is told to stop, and that works in a Linux container. Here, no fan ever got it. On 23 Dec we thought that Render takes the old server off the network too early. **That was wrong.** On 24 Dec, `npm run verify:live` showed that no close from our server ever reaches a visitor, also without a deploy: the proxy of Render's free plan most likely keeps it to itself, and ends the connection 10 to 20 seconds later.
+
+A normal message does get through. So since 24 Dec, the server says why in a message before it closes, and the website reconnects as soon as it reads it ([decision A54](DECISIONS.md)). The results above are from before that.
 
 ## What these numbers do not show
 
