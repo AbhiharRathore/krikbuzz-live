@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
+import { sayGoodbye } from './goodbye';
 import type { StoredBall } from './ringBuffer';
 
 const MOST_UNSENT_BYTES = 1024 * 1024;
@@ -73,7 +74,7 @@ export function createHub({ pingEveryMs = 25_000 } = {}): Hub {
       clearInterval(pings);
       const pause = spreadMs / Math.max(1, clients.size);
       for (const { socket } of clients) {
-        socket.close(RESTARTING, 'The server is restarting');
+        sayGoodbye(socket, RESTARTING, 'The server is restarting');
         await sleep(pause);
       }
       // Give the last ones a moment to answer, and do not wait for those who never will.

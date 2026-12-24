@@ -1,4 +1,4 @@
-import type { Ball, Hello } from '@krikbuzz/shared/types';
+import type { Ball, Closing, Hello } from '@krikbuzz/shared/types';
 import WebSocket from 'ws';
 import { type ConnectionEvents, followMatch, type Following } from '../../apps/web/src/live/socket';
 
@@ -56,9 +56,12 @@ export class Fan implements FanLog {
     );
     this.socket = socket;
     let over = false;
+    let why = 'silence'; // unless the server says goodbye
     socket.on('message', (data) => {
       const text = String(data);
-      if (this.startSeq < 0) this.startSeq = (JSON.parse(text) as Hello).latestSeq;
+      const message = JSON.parse(text) as Hello | Ball | Closing;
+      if (message.type === 'hello' && this.startSeq < 0) this.startSeq = message.latestSeq;
+      if (message.type === 'closing') why = 'goodbye';
       on.message(text);
     });
     socket.on('open', () => this.note('connected'));
@@ -75,7 +78,7 @@ export class Fan implements FanLog {
       close: () => {
         if (over) return;
         over = true;
-        this.note('lost: silence');
+        this.note(`lost: ${why}`);
         socket.terminate();
       },
     };

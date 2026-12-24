@@ -26,7 +26,7 @@ async function askClock(url: string): Promise<{ aheadMs: number; uncertainMs: nu
 
 interface Loss {
   at: number;
-  /** "code 1006" if the connection was closed, or "silence" if the fan gave up on it. */
+  /** "goodbye" if the server said so, "code 1006" if it was closed, or "silence" if it went dead. */
   how: string;
   /** The time since this fan's latest ball. */
   silentMs: number;

@@ -36,7 +36,7 @@ const failedRows = (results: Result[]) => [
 
 it('finds nothing wrong with our own server', async () => {
   const results = await resultsOf(`http://${server.address}`);
-  expect(results.filter(({ outcome }) => outcome !== 'ok')).toEqual([]);
+  expect(results.filter(({ outcome, why }) => outcome !== 'ok' || why)).toEqual([]);
   expect(new Set(results.map(({ row }) => row)).size).toBe(11);
 }, 30_000);
 
@@ -51,6 +51,33 @@ it('says so if there is no server at all', async () => {
   expect(results.length).toBeGreaterThan(10);
   expect(results.every(({ outcome }) => outcome === 'failed')).toBe(true);
 }, 60_000);
+
+describe('a proxy that keeps the end of a connection to itself', () => {
+  const closings = (results: Result[]) =>
+    results
+      .filter(({ check }) => check.startsWith('closes '))
+      .map(({ outcome, why }) => [outcome, why]);
+
+  it('is no reason to complain if the server has said why before, but is mentioned', async () => {
+    const spoiled = await startSpoiled(server.address, { closeCode: () => null });
+    const results = await resultsOf(spoiled.url, null);
+    spoiled.stop();
+    expect(failedRows(results)).toEqual([]);
+    const lost = (code: number) => [
+      'ok',
+      `code ${code} was lost on the way, only the message arrived`,
+    ];
+    expect(closings(results)).toEqual([lost(4404), lost(4400), lost(4400)]);
+  }, 60_000);
+
+  it('is found if the message is lost, too', async () => {
+    const news = (message: { type: string }) => (message.type === 'closing' ? [] : [message]);
+    const spoiled = await startSpoiled(server.address, { closeCode: () => null, news });
+    const results = await resultsOf(spoiled.url, null);
+    spoiled.stop();
+    expect(closings(results).map(([outcome]) => outcome)).toEqual(['failed', 'failed', 'failed']);
+  }, 90_000);
+});
 
 const on = (method: string, end: string, change: NonNullable<Fault['http']>): Fault => ({
   http(answer) {

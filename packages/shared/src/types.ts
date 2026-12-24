@@ -135,6 +135,13 @@ export interface ReplayDone {
   truncated: boolean;
 }
 
+/** The last message before the server closes a connection, with the same code as the close. */
+export interface Closing {
+  type: 'closing';
+  code: number;
+  message: string;
+}
+
 export interface Prediction extends OverId {
   id: number;
   matchId: string;

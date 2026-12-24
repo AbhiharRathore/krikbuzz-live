@@ -96,12 +96,17 @@ it('forgets a client that leaves', async () => {
   await vi.waitFor(() => expect(hub.size()).toBe(0));
 });
 
-it('closes everybody with code 1012, spread over time so they do not all return at once', async () => {
+it('says why, and closes everybody with code 1012, spread over time so they do not all return at once', async () => {
   const all = [await connect(), await connect(), await connect(), await connect()];
   const times: number[] = [];
   const codes = all.map((c) => c.closed.then((code) => (times.push(Date.now()), code)));
   expect(await hub.close(400)).toBe(0);
   expect(await Promise.all(codes)).toEqual([1012, 1012, 1012, 1012]);
+  for (const { received } of all) {
+    expect(received.map((text) => JSON.parse(text))).toEqual([
+      { type: 'closing', code: 1012, message: 'The server is restarting' },
+    ]);
+  }
   expect(Math.max(...times) - Math.min(...times)).toBeGreaterThan(200);
 });
 

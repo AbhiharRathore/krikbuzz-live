@@ -455,3 +455,14 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Put `LIVE_ADMIN_EMAIL` and `LIVE_ADMIN_PASSWORD` in `.env` and run it against the live website
 - **Trade-offs:** the questions to the AI are not checked, because they are not built yet. The tests take about 45 seconds, mostly because balls take time and passwords are slow to check on purpose.
 - The limits for the amount of code are now 3,200 lines for the server and 3,600 for the page.
+
+## 24 Dec 2026 — Fix: nobody on the live website heard why the server closed a connection
+
+- **What broke:** a connection with an unknown match must be closed with code 4404. On the live website it stayed open for 10 to 20 seconds and then ended without a code. During a deploy, no visitor got our "restarting" for the same reason.
+- **How I found it:** `npm run verify:live` failed in three places, although the same checks pass on my computer. Then I watched the raw bytes: the message before the close arrives, the close never does. Another service behind Cloudflare closes connections to the same computer with the right code.
+- **The fix:** `goodbye.ts` sends the reason as a normal message and then closes as before. The page reconnects as soon as it reads it (A54).
+- **AI generated:** the search for the reason, the tests, which failed first, and the fix.
+- **How it is tested:** the test with two servers now hides the end of the connection from the page, as Render does. All 20 fans still change to the next server without losing a ball. The checker has two new tests: one with a proxy that keeps the code to itself, and one that loses the message as well, which must be found.
+- **To check by hand:**
+  - [ ] In Render's log, after a deploy: "Told … clients to reconnect, 0 did not answer"
+- **Trade-offs:** the code itself still does not arrive on the live website. That would need another host, or perhaps a paid plan, which I have not tried.

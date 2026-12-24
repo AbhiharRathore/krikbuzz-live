@@ -4,6 +4,7 @@ import type { Hello } from '@krikbuzz/shared/types';
 import { WebSocketServer } from 'ws';
 import { openOver } from '../matches/openOver';
 import { parseSince } from '../matches/parseSince';
+import { sayGoodbye } from './goodbye';
 import type { Hub } from './hub';
 import { replay } from './replay';
 import type { RingBuffer } from './ringBuffer';
@@ -28,9 +29,10 @@ export function acceptWebSockets(server: Server, { matchId, ring, hub }: LiveMat
     const askedMatch = params.get('matchId');
     const askedSince = params.has('since') ? parseSince(params.get('since')) : ring.latestSeq;
 
-    if (!askedMatch) return socket.close(BAD_REQUEST, 'matchId is missing');
-    if (askedMatch !== matchId) return socket.close(MATCH_NOT_FOUND, 'There is no such match');
-    if (askedSince === null) return socket.close(BAD_REQUEST, 'since must be 0 or more');
+    if (!askedMatch) return sayGoodbye(socket, BAD_REQUEST, 'matchId is missing');
+    if (askedMatch !== matchId)
+      return sayGoodbye(socket, MATCH_NOT_FOUND, 'There is no such match');
+    if (askedSince === null) return sayGoodbye(socket, BAD_REQUEST, 'since must be 0 or more');
 
     // The order matters. Once the client is in the hub, every new ball waits for it, so nothing
     // can be missed between reading the old balls and going live.

@@ -81,6 +81,8 @@ The server is a free Render web service and the database is a free Supabase Post
 
 Auth header: `Authorization: Bearer <jwt>`. A missing or invalid token gives 401; a valid token with the wrong role gives 403.
 
+Before the server closes a WebSocket, it also says why in a last message: `{"type":"closing","code":4404,"message":"There is no such match"}`. On the live website, only this message arrives, because the proxy in front of it keeps the close code to itself ([decision A54](docs/DECISIONS.md)).
+
 ## Progress
 
 - [ ] Phase 0 (21–22 Dec): foundation and CI

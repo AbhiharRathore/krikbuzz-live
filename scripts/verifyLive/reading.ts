@@ -77,10 +77,13 @@ export async function checkSocket(run: Run, awayMs: number): Promise<void> {
     'matchId=demo&since=abc': 4400,
     'since=0': 4400,
   };
-  for (const [query, code] of Object.entries(codes)) {
-    await check(row, `closes ?${query} with ${code}`, async () => {
-      const got = await listen(query).closed();
-      if (got !== code) throw new Error(`it was ${got}`);
-    });
-  }
+  const checks = Object.entries(codes).map(([query, code]) =>
+    check(row, `closes ?${query} with ${code}`, async () => {
+      const socket = listen(query);
+      const got = await socket.closed().finally(() => socket.drop());
+      if (got.code !== code) throw new Error(`it was ${got.code}`);
+      if (got.lost) return `code ${code} was lost on the way, only the message arrived`;
+    }),
+  );
+  await Promise.all(checks);
 }

@@ -153,3 +153,9 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - Every run makes a new fan with an address like `check-…@example.com`. That fan stays, with one guess and one chat message. The four rude messages are blocked, so nobody sees them. To remove these fans later, first delete their rows in `predictions` and `chat_messages`, then the rows in `users` with `email LIKE 'check-%@example.com'`.
   - Without the admin login, one check is skipped and the command does not count as passed. The login comes from the git-ignored `.env`, never from the command line, which the terminal would remember.
   - It never starts a new match and never changes the speed, because real people may be watching. It does bowl two balls.
+- **A54. Before it closes a connection, the server says why in a normal message (24 Dec).**
+  - On the live website, our close codes never arrive. A visitor with a wrong address hears nothing for 10 to 20 seconds, and then the connection breaks with 1006, which means "no code". The same checks pass on my computer, and close codes of another service behind Cloudflare do arrive. So it is most likely the proxy of Render's free plan. That proxy also answers pings itself, and lets every normal message through.
+  - So the server first sends `{"type":"closing","code":4404,"message":"There is no such match"}`, and then closes with the same code as before. The contract has not changed: whoever gets the code gets the right one.
+  - The same goes for a restart (code 1012). The page reconnects as soon as it reads the message, instead of after 4 seconds of silence (A41).
+  - `verify:live` accepts the message if the code is lost, and says so in its output. A wrong code is still a failure.
+  - A client that is too slow or no longer answers gets no message. It would not read it.

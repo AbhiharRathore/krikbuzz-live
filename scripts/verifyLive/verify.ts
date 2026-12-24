@@ -14,6 +14,7 @@ export interface Result {
   row: string;
   check: string;
   outcome: 'ok' | 'failed' | 'skipped';
+  /** Also for a check that is "ok", but not quite as it should be. */
   why?: string;
 }
 
@@ -49,10 +50,11 @@ function createRun(url: string, report: Options['report']) {
     token: '',
     userId: 0,
 
-    async check(row: string, name: string, run: () => Promise<void>): Promise<void> {
+    /** `run` throws what is wrong. What it returns is only worth mentioning. */
+    async check(row: string, name: string, run: () => Promise<string | void>): Promise<void> {
       try {
-        await run();
-        report({ row, check: name, outcome: 'ok' });
+        const why = await run();
+        report({ row, check: name, outcome: 'ok', ...(why && { why }) });
       } catch (err) {
         report({ row, check: name, outcome: 'failed', why: reason(err) });
       }

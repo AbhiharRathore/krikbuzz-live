@@ -19,7 +19,10 @@ export interface Fault {
   http?(answer: Passing): void;
   /** What the client gets instead of this ball. */
   ball?<T extends { seq: number }>(ball: T): T[];
-  closeCode?(code: number): number;
+  /** Everything on the WebSocket that is not a ball. */
+  news?(message: { type: string }): object[];
+  /** Null: the client never hears that the server has closed. */
+  closeCode?(code: number): number | null;
 }
 
 /** Stands between a client and the server at `target`, and makes one mistake. */
@@ -55,12 +58,13 @@ export async function startSpoiled(target: string, fault: Fault) {
     const real = new WebSocket(`ws://${target}${req.url}`);
     real.on('message', (data) => {
       const message = JSON.parse(String(data)) as { type: string; seq: number };
-      const isBall = message.type === 'ball' && fault.ball;
-      for (const one of isBall ? fault.ball!(message) : [message]) client.send(JSON.stringify(one));
+      const change = message.type === 'ball' ? fault.ball : fault.news;
+      for (const one of change?.(message) ?? [message]) client.send(JSON.stringify(one));
     });
     real.on('close', (code) => {
-      if (code >= 3000) client.close(fault.closeCode?.(code) ?? code);
-      else client.terminate();
+      if (code < 3000) return client.terminate();
+      const changed = fault.closeCode ? fault.closeCode(code) : code;
+      if (changed) client.close(changed);
     });
     real.on('error', () => client.terminate());
     client.on('close', () => real.terminate());

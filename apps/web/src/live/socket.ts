@@ -1,6 +1,7 @@
 import type {
   Ball,
   ChatNews,
+  Closing,
   CrowdSplit,
   Hello,
   LeaderboardNews,
@@ -81,7 +82,7 @@ export function followMatch(options: FollowOptions): Following {
     connection = connect(lastSeq, {
       message(text) {
         if (mine !== current) return;
-        const message = JSON.parse(text) as News | Ball | ReplayDone;
+        const message = JSON.parse(text) as News | Ball | ReplayDone | Closing;
         if (message.type === 'hello') {
           heard();
           // The balls we missed are gone. Start again from the oldest one the server has.
@@ -93,6 +94,8 @@ export function followMatch(options: FollowOptions): Following {
           onStatus('live');
         } else if (message.type === 'ball') {
           receive(message);
+        } else if (message.type === 'closing') {
+          tryAgain(); // on Render, the end of the connection itself comes 10 seconds later
         } else {
           onNews?.(message);
         }

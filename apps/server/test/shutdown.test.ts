@@ -1,3 +1,4 @@
+import type { Closing } from '@krikbuzz/shared/types';
 import { expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { followMatch } from '../../web/src/live/socket';
@@ -8,7 +9,10 @@ import { range } from './balls';
 import { startServer } from './startServer';
 import { createTestDb } from './testDb';
 
-/** The website's own code, on the server at `first`, and on `next` once that one goes away. */
+/**
+ * The website's own code, on the server at `first`, and on `next` once that one says goodbye. The
+ * end of the connection itself is kept from it, as Render's free plan does.
+ */
 function follow(first: string, next: string) {
   const seqs: number[] = [];
   const codes: number[] = [];
@@ -16,10 +20,10 @@ function follow(first: string, next: string) {
   const following = followMatch({
     connect(since, on) {
       const socket = new WebSocket(`ws://${address()}/ws?matchId=demo&since=${since}`);
-      socket.on('message', (data) => on.message(String(data)));
-      socket.on('close', (code) => {
-        codes.push(code);
-        on.closed();
+      socket.on('message', (data) => {
+        const message = JSON.parse(String(data)) as Closing | { type: 'ball' };
+        if (message.type === 'closing') codes.push(message.code);
+        on.message(String(data));
       });
       return { close: () => socket.terminate() };
     },

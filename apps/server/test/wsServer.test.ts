@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { Ball, Hello, ReplayDone } from '@krikbuzz/shared/types';
+import type { Ball, Closing, Hello, ReplayDone } from '@krikbuzz/shared/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { createHub, type Hub } from '../src/realtime/hub';
@@ -30,7 +30,7 @@ afterEach(async () => {
 const bowl = (seq: number) => hub.sendBall(ring.add(fakeBall(seq)));
 const bowlUpTo = (last: number) => range(ring.latestSeq + 1, last).forEach(bowl);
 
-type Message = Hello | Ball | ReplayDone;
+type Message = Hello | Ball | ReplayDone | Closing;
 function connect(path: string) {
   const messages: Message[] = [];
   const socket = new WebSocket(address + path);
@@ -98,10 +98,10 @@ describe('connecting', () => {
     ['/ws?matchId=demo&since=abc', 4400],
     ['/ws?matchId=demo&since=-1', 4400],
     ['/ws?matchId=demo&since=', 4400],
-  ])('closes %s with %i', async (path, code) => {
+  ])('says why, and closes %s with %i', async (path, code) => {
     const fan = connect(path);
     expect(await fan.closed).toBe(code);
-    expect(fan.messages).toEqual([]);
+    expect(fan.messages).toEqual([{ type: 'closing', code, message: expect.any(String) }]);
     expect(hub.size()).toBe(0);
   });
 

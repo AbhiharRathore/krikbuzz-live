@@ -166,6 +166,22 @@ describe('when the connection is lost', () => {
     expect(shown).toEqual(range(71, 106));
   });
 
+  it('leaves at once when the server says that it is closing, and misses nothing', async () => {
+    await wait(4);
+    const old = server.latest;
+    old.on.message(JSON.stringify({ type: 'closing', code: 1012, message: 'Restarting' }));
+    expect(statuses.at(-1)).toBe('reconnecting');
+    expect(old.open).toBe(false);
+    old.on.closed(); // the connection ends as well, sooner or later
+    await wait(0.6);
+    expect(server.connections).toHaveLength(2);
+    expect(server.latest.since).toBe(102);
+    expect(statuses.at(-1)).toBe('live');
+    expect(news.map(({ type }) => type)).toEqual(['hello', 'hello']);
+    await wait(7);
+    expect(shown).toEqual(range(71, server.newest));
+  });
+
   it('says that it cannot reach the server once a try has failed, not before', async () => {
     server.online = false;
     lose();

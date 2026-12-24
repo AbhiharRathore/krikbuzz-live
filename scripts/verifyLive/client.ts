@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { z } from 'zod';
 
@@ -14,6 +15,7 @@ export const BALL = z.object({
   over: z.number().int(),
 });
 export type Ball = z.infer<typeof BALL>;
+const CLOSING = z.object({ code: z.number().int(), message: z.string().min(1) });
 
 export interface Answer {
   status: number;
@@ -87,6 +89,8 @@ export function expectNoGap(balls: Ball[], since: number): void {
 /** One WebSocket connection, and everything that has arrived on it. */
 export class Listener {
   readonly balls: Ball[] = [];
+  /** The code in the server's last message, before it closes. */
+  private announced: number | null = null;
   /** Why this connection is useless. */
   private problem: string | null = null;
   private closeCode: number | null = null;
@@ -98,6 +102,7 @@ export class Listener {
       try {
         const message = JSON.parse(String(data)) as { type?: unknown };
         if (message.type === 'ball') this.balls.push(BALL.parse(message));
+        if (message.type === 'closing') this.announced = CLOSING.parse(message).code;
       } catch {
         this.problem ??= `not a message from the contract: ${String(data).slice(0, 160)}`;
       }
@@ -113,9 +118,15 @@ export class Listener {
     throw new Error(`closed with ${this.closeCode} after ${this.balls.length} balls`);
   }
 
-  async closed(): Promise<number> {
-    await this.until(() => this.closeCode !== null);
-    return this.closeCode!;
+  /**
+   * How the server closed this connection. Some proxies keep the code to themselves (1006 means
+   * "no code"). Then the message that came before it counts, and `lost` is true.
+   */
+  async closed(): Promise<{ code: number; lost: boolean }> {
+    await this.until(() => this.closeCode !== null || this.announced !== null);
+    for (let i = 0; i < 50 && this.closeCode === null; i++) await sleep(20);
+    const lost = this.announced !== null && (this.closeCode ?? 1006) === 1006;
+    return { code: lost ? this.announced! : this.closeCode!, lost };
   }
 
   /** Goes away without a word, like a phone in a tunnel. */
@@ -128,7 +139,7 @@ export class Listener {
     while (!isDone()) {
       if (this.problem) throw new Error(this.problem);
       if (Date.now() > end) throw new Error(`nothing after ${TIMEOUT_MS / 1000} s`);
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await sleep(20);
     }
     if (this.problem) throw new Error(this.problem);
   }
