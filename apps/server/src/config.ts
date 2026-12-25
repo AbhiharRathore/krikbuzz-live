@@ -25,6 +25,7 @@ const envSchema = z
     LLM_HOURLY_ASK: hourly(60),
     LLM_HOURLY_MODERATION: hourly(0), // off: the provider may keep what fans write (A55)
     LLM_HOURLY_COMMENTARY: hourly(10),
+    LLM_HOURLY_SUMMARY: hourly(6),
   })
   .refine((e) => !e.DEMO_FAN_EMAIL === !e.DEMO_FAN_PASSWORD, {
     path: ['DEMO_FAN_EMAIL'],
@@ -85,6 +86,7 @@ export function parseConfig(env: NodeJS.ProcessEnv): Config {
               ask: e.LLM_HOURLY_ASK,
               moderation: e.LLM_HOURLY_MODERATION,
               commentary: e.LLM_HOURLY_COMMENTARY,
+              summary: e.LLM_HOURLY_SUMMARY,
             },
           }
         : null,

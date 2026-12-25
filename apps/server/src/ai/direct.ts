@@ -11,13 +11,16 @@ const FILLER = new Set(
 
 const QUESTIONS: [asks: RegExp, answer: (facts: Facts, innings: string) => string][] = [
   [/^(total )?(score|runs|total)$|^who (winning|ahead)$/, score],
-  [/^(who )?most runs$/, topScorer],
-  [/^(who )?(top|highest|leading|best) (run )?(scorer|batter|batsman)$/, topScorer],
+  [/^(who )?most runs$/, (facts) => topScorer(facts)],
+  [
+    /^(who )?(top|highest|leading|best) (run )?(scorer|batter|batsman)$/,
+    (facts) => topScorer(facts),
+  ],
   [/^wickets?( (fallen|lost|down|fell))?$/, (_, i) => `{{${i}.name}} have lost {{${i}.wickets}}.`],
   [/^(run ?rate|crr|rr)$/, (_, i) => `{{${i}.name}} are scoring {{${i}.run_rate}}.`],
   [/^(required|needed|asking) (run )?rate$|^(run )?rate (required|needed)$|^rrr$/, requiredRate],
   [/^(runs )?(need|needs|needed|required)( win)?$|^target$/, needed],
-  [/^(who )?(best|top|leading) bowler$|^(who )?most wickets$/, bestBowler],
+  [/^(who )?(best|top|leading) bowler$|^(who )?most wickets$/, (facts) => bestBowler(facts)],
   [/^extras?$/, (_, i) => `{{${i}.name}} have {{${i}.extras}}.`],
   [/^(runs )?(last|previous) over$/, lastOver],
   [/^who bowled (last|previous) over$/, lastBowler],
@@ -46,10 +49,13 @@ function score(facts: Facts, innings: string): string {
   return `${now} They need {{now.runs_needed}} from {{now.balls_left}}.`;
 }
 
-function topScorer(facts: Facts): string {
-  if (!has(facts, 'lead.bat.name')) return 'No runs yet.';
-  const best = 'Most runs in this match: {{lead.bat.name}} with {{lead.bat.runs}}';
-  return has(facts, 'lead.bat.balls') ? `${best} from {{lead.bat.balls}}.` : `${best}.`;
+/** Of the match, or of one innings with `i1.` or `i2.`. */
+export function topScorer(facts: Facts, innings = ''): string {
+  const lead = `${innings}lead.bat`;
+  if (!has(facts, `${lead}.name`)) return 'No runs yet.';
+  const where = innings ? 'innings' : 'match';
+  const best = `Most runs in this ${where}: {{${lead}.name}} with {{${lead}.runs}}`;
+  return has(facts, `${lead}.balls`) ? `${best} from {{${lead}.balls}}.` : `${best}.`;
 }
 
 function mostHits(facts: Facts, what: 'sixes' | 'fours'): string {
@@ -57,10 +63,12 @@ function mostHits(facts: Facts, what: 'sixes' | 'fours'): string {
   return `Most ${what} in this match: {{lead.${what}.name}} with {{lead.${what}.${what}}}.`;
 }
 
-function bestBowler(facts: Facts): string {
-  if (!has(facts, 'lead.bowl.name')) return 'No wickets yet.';
-  const best = 'Best bowling in this match: {{lead.bowl.name}} with {{lead.bowl.wickets}}';
-  return has(facts, 'lead.bowl.runs') ? `${best} and {{lead.bowl.runs}}.` : `${best}.`;
+export function bestBowler(facts: Facts, innings = ''): string {
+  const lead = `${innings}lead.bowl`;
+  if (!has(facts, `${lead}.name`)) return 'No wickets yet.';
+  const where = innings ? 'innings' : 'match';
+  const best = `Best bowling in this ${where}: {{${lead}.name}} with {{${lead}.wickets}}`;
+  return has(facts, `${lead}.runs`) ? `${best} and {{${lead}.runs}}.` : `${best}.`;
 }
 
 function requiredRate(facts: Facts, innings: string): string {

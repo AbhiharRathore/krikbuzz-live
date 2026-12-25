@@ -53,16 +53,19 @@ describe('the AI', () => {
   };
 
   it('has an address, a key, a model and hourly budgets', () => {
-    const budgets = { LLM_HOURLY_ASK: '3', LLM_HOURLY_MODERATION: '0', LLM_HOURLY_COMMENTARY: '1' };
+    const budgets = {
+      ...{ LLM_HOURLY_ASK: '3', LLM_HOURLY_MODERATION: '0' },
+      ...{ LLM_HOURLY_COMMENTARY: '1', LLM_HOURLY_SUMMARY: '2' },
+    };
     expect(parseConfig({ ...env, ...llm, ...budgets }).llm).toEqual({
       ...{ baseUrl: 'https://ai.example.com/v1', apiKey: 'some-key', model: 'some-model' },
-      hourly: { ask: 3, moderation: 0, commentary: 1 },
+      hourly: { ask: 3, moderation: 0, commentary: 1, summary: 2 },
     });
   });
 
   it('has small budgets if none are set, and never gets the chat of the fans by accident', () => {
-    const { ask, moderation, commentary } = parseConfig({ ...env, ...llm }).llm!.hourly;
-    expect([ask, moderation, commentary]).toEqual([60, 0, 10]);
+    const { hourly } = parseConfig({ ...env, ...llm }).llm!;
+    expect(hourly).toEqual({ ask: 60, moderation: 0, commentary: 10, summary: 6 });
   });
 
   it('is off without a key, whatever else is set', () => {

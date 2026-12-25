@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { Ball } from '@krikbuzz/shared/types';
 import { createCommentator } from './ai/commentary';
 import { createLlm } from './ai/llm';
+import { createSummarizer, latestSummary } from './ai/summary';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
@@ -36,17 +37,24 @@ async function main(): Promise<void> {
       watchers: () => hub.size(),
       said: ring.after(0).balls.map(({ text }) => JSON.parse(text) as Ball),
     });
+  const summarize = createSummarizer({
+    ...{ pool, bus, ring, matchId: MATCH_ID, llm },
+    hourly: config.llm?.hourly.summary ?? 0,
+    watchers: () => hub.size(),
+  });
   const news = startNews({ pool, bus, hub, ring, matchId: MATCH_ID });
+  const summary = await latestSummary(pool, MATCH_ID);
+  if (summary) hub.latestSummary ??= JSON.stringify(summary); // unless a newer one just came
 
   // The port opens only now, so no visitor ever reaches a server without its balls.
   const server = createServer(
-    createApp({ pool, jwtSecret, ring, bus, llm, commentator, webDir: WEB_DIR }),
+    createApp({ pool, jwtSecret, ring, bus, llm, commentator, summarize, webDir: WEB_DIR }),
   );
   server.on('error', fail);
   acceptWebSockets(server, { matchId: MATCH_ID, ring, hub });
   await new Promise<void>((resolve) => server.listen(config.port, resolve));
   console.log(`Server listening on http://localhost:${config.port}`);
-  const ticker = startTicker(config.databaseUrl, bus, MATCH_ID, commentator);
+  const ticker = startTicker(config.databaseUrl, bus, MATCH_ID, commentator, summarize);
 
   const stop = (signal: NodeJS.Signals) => {
     // If this line is missing in Render's log after a deploy, the signal never arrived.

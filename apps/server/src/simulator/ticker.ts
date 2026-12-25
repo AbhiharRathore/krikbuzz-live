@@ -3,6 +3,7 @@ import { isInningsOver } from '@krikbuzz/shared/scoring';
 import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import { type Commentator, lineFor } from '../ai/commentary';
+import type { Summarize } from '../ai/summary';
 import { createPool, withTransaction } from '../db/pool';
 import { deleteOldBalls, lockDueMatch, msUntilNextBall, saveBall } from '../matches/repo';
 import { announceOpenOver, finishOver } from '../predictions/overs';
@@ -97,6 +98,7 @@ export function startTicker(
   bus: Bus,
   matchId: string,
   commentator?: Commentator,
+  summarize?: Summarize,
 ): Ticker {
   const pool = createPool(databaseUrl, 1);
   let running = true;
@@ -105,7 +107,10 @@ export function startTicker(
       try {
         const wait = await msUntilNextBall(pool, matchId);
         if (wait > 0) await sleep(Math.min(wait, LONGEST_SLEEP_MS));
-        else await tick(pool, bus, matchId, commentator);
+        else {
+          const ball = await tick(pool, bus, matchId, commentator);
+          if (ball) void summarize?.(ball); // the next ball does not wait for it
+        }
       } catch (err) {
         // Only the message: the details of a database error can contain secret seeds.
         console.error('Ticker failed:', err instanceof Error ? err.message : err);

@@ -51,7 +51,9 @@ export function buildFacts(balls: Ball[]): Facts {
     facts.addLeader(`${key}.lead.bowl`, 'wickets', bowling);
     batters.push(...batting);
     bowlers.push(...bowling);
-    overs.push(...addOvers(facts, card, own));
+    const ownOvers = addOvers(facts, card, own);
+    facts.addLeader(`${key}.lead.over`, 'runs', ownOvers);
+    overs.push(...ownOvers);
   }
   facts.addLeader('lead.bat', 'runs', batters);
   facts.addLeader('lead.bowl', 'wickets', bowlers);
@@ -62,8 +64,15 @@ export function buildFacts(balls: Ball[]): Facts {
   }
   facts.add('match', 'this match', { ...hits(balls), wickets: wicketsIn(balls, balls) });
   if (innings.length > 0) addNow(facts, innings.at(-1)!, balls);
+  if (innings.length === 2) addResult(facts, innings, balls);
   return { asOfSeq, entries: facts.entries };
 }
+
+/** As the AI gets them, one on each line. */
+export const listFacts = ({ entries }: Facts): string =>
+  Object.entries(entries)
+    .map(([key, { value }]) => `${key} = ${value}\n`)
+    .join('');
 
 type Collector = ReturnType<typeof collector>;
 
@@ -205,4 +214,17 @@ function addNow(facts: Collector, card: InningsCard, balls: Ball[]): void {
   const { kind, fielder, playerOut } = last.wicket!;
   const how = describeOut({ kind, fielder, bowler: last.bowler });
   facts.add('last_wicket', playerOut, { how: [how, [last]] }, [last]);
+}
+
+/** Who won, and by how much. Nothing while the match goes on. */
+function addResult(facts: Collector, [first, second]: InningsCard[], balls: Ball[]): void {
+  const { battingTeam: chasing, score } = second!;
+  if (!isInningsOver(score)) return;
+  const defending = first!.battingTeam;
+  const short = score.target! - 1 - score.runs; // the target is one more than the first team made
+  let [name, how] = [defending, `won by ${count(short, 'run')}`];
+  if (short === 0) [name, how] = [`${defending} and ${chasing}`, 'tied the match'];
+  if (short < 0) [name, how] = [chasing, `won by ${count(10 - score.wickets, 'wicket')}`];
+  const latest = balls.slice(-1);
+  facts.add('result', name, { how: [how, latest] }, latest);
 }

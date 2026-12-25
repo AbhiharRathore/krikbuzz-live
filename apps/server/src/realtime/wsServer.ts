@@ -47,6 +47,7 @@ export function acceptWebSockets(server: Server, { matchId, ring, hub }: LiveMat
     };
     socket.send(JSON.stringify(hello));
     if (hub.latestSplit) socket.send(hub.latestSplit);
+    if (hub.latestSummary) socket.send(hub.latestSummary);
     replay(client, ring, Math.min(askedSince, ring.latestSeq)).catch((err: unknown) => {
       console.error('Replay failed:', err instanceof Error ? err.message : err);
       socket.terminate(); // the client reconnects and tries again

@@ -206,6 +206,17 @@ export interface Commentary {
   source: 'ai' | 'template';
 }
 
+/** What an innings was about. The latest one is also sent after `hello`, to those who come later. */
+export interface InningsSummary {
+  type: 'innings_summary';
+  cycle: number;
+  innings: 1 | 2;
+  text: string;
+  /** Always three. `sources` are the balls that the numbers come from. */
+  highlights: { text: string; sources: number[] }[];
+  source: 'ai' | 'template';
+}
+
 export interface ChatMessage {
   id: number;
   user: { id: number; name: string };

@@ -88,6 +88,14 @@ describe('facts', () => {
     });
   });
 
+  it('have a result, but only once the match is over', () => {
+    for (const cycle of range(1, 20)) {
+      const balls = numbered(cycle);
+      expect(buildFacts(balls.slice(0, -1)).entries['result.how']).toBeUndefined();
+      expect(buildFacts(balls).entries['result.how']!.value).toMatch(/^(won by \d+|tied)/);
+    }
+  });
+
   it('never have anything of the match before', () => {
     const old = numbered(1);
     const first = fakeBall(old.at(-1)!.seq + 1, { ...numbered(2)[0]!, seq: 999 });

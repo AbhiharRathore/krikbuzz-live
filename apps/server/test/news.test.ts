@@ -1,12 +1,13 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { runsInOver } from '@krikbuzz/shared/scoring';
-import type { Ball } from '@krikbuzz/shared/types';
+import type { Ball, InningsSummary } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { addMessage } from '../src/chat/repo';
 import { migrate } from '../src/db/migrate';
+import { withTransaction } from '../src/db/pool';
 import { seed } from '../src/db/seed';
 import { listBalls } from '../src/matches/repo';
 import { type News, startNews } from '../src/predictions/news';
@@ -199,6 +200,22 @@ it('tells the result of an over with its seed, and then the new leaderboard', as
   const order = messages.map((m) => (m.type === 'ball' ? `ball ${m.over}` : m.type));
   expect(order.lastIndexOf('ball 0')).toBeLessThan(order.indexOf('over_scored'));
   expect(order.indexOf('over_scored')).toBeLessThan(order.indexOf('leaderboard'));
+});
+
+it('sends the summary of an innings, also to somebody who joins later', async () => {
+  const highlight = { text: 'Kale has 45 runs.', sources: range(1, 40) };
+  const summary: InningsSummary = {
+    ...{ type: 'innings_summary', cycle: 1, innings: 1, text: 'Comets made 150 for 7.' },
+    ...{ highlights: [highlight, highlight, highlight], source: 'ai' },
+  };
+  expect((await servers[1]!.join()).map(({ type }) => type)).not.toContain('innings_summary');
+  await withTransaction(pool, (client) => servers[0]!.bus.publish(client, summary));
+  await both('innings_summary', (m) => expect(m).toEqual([summary]));
+  for (const server of servers) {
+    const messages = await server.join();
+    expect(messages[0]!.type).toBe('hello');
+    expect(messages).toContainEqual(summary);
+  }
 });
 
 it('sends a chat message to the fans of all servers, as large as it can be', async () => {

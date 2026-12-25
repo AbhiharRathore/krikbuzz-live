@@ -23,6 +23,8 @@ export interface Hub {
   sendNews(text: string): void;
   /** The latest votes, for everybody who joins between two changes. */
   latestSplit: string | null;
+  /** The latest summary of an innings, for everybody who comes after its end. */
+  latestSummary: string | null;
   size(): number;
   /**
    * Tells everybody to reconnect, spread over `spreadMs` so they do not all return at once.
@@ -46,6 +48,7 @@ export function createHub({ pingEveryMs = 25_000 } = {}): Hub {
 
   return {
     latestSplit: null,
+    latestSummary: null,
 
     add(socket) {
       const client: Client = { socket, replaying: true, waiting: [], alive: true };

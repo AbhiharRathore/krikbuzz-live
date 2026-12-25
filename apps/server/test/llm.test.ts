@@ -142,7 +142,7 @@ describe('the hourly budget', () => {
 });
 
 describe('when the provider says "too many" (429)', () => {
-  it('commentary stops first and longest, then the chat check, and questions never', async () => {
+  it('commentary and summaries stop first and longest, then the chat check, and questions never', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const llm = createLlm(pool, fake.config());
     fake.reply = refuses(429);
@@ -150,7 +150,7 @@ describe('when the provider says "too many" (429)', () => {
     fake.reply = says('ok');
 
     const working = async () => {
-      const purposes: Purpose[] = ['ask', 'moderation', 'commentary'];
+      const purposes: Purpose[] = ['ask', 'moderation', 'commentary', 'summary'];
       const answers = await Promise.all(purposes.map((purpose) => llm(purpose, 'a', 'b')));
       return purposes.filter((_, i) => answers[i] === 'ok');
     };
@@ -161,7 +161,7 @@ describe('when the provider says "too many" (429)', () => {
     minutesLater(8.9);
     expect(await working()).toEqual(['ask', 'moderation']);
     minutesLater(0.1);
-    expect(await working()).toEqual(['ask', 'moderation', 'commentary']);
+    expect(await working()).toEqual(['ask', 'moderation', 'commentary', 'summary']);
     // What was not sent is not counted either.
     expect(await calls('commentary')).toBe(1);
   });

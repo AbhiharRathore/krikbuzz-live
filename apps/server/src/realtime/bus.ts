@@ -4,13 +4,15 @@ import type {
   ChatNews,
   Commentary,
   CrowdSplit,
+  InningsSummary,
   OverScored,
   PredictionWindow,
 } from '@krikbuzz/shared/types';
 import pg from 'pg';
 
-/** A chat message, or what happens in the transaction of a ball. */
-export type BusMessage = Ball | ChatNews | Commentary | CrowdSplit | OverScored | PredictionWindow;
+/** A chat message, a summary, or what happens in the transaction of a ball. */
+export type BusMessage =
+  Ball | ChatNews | Commentary | CrowdSplit | InningsSummary | OverScored | PredictionWindow;
 
 /** Carries every new ball and chat message to all servers, whichever of them stored it. */
 export interface Bus {

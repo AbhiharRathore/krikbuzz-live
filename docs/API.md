@@ -120,7 +120,9 @@ The live feed. It needs no login, and every message is JSON. After connecting, a
 
 2. Every ball after `since`, oldest first, in the same format as above.
 3. One `{ "type": "replay_done", "lastSeq": 1042, "truncated": false }`. `truncated` has the same meaning as in `GET /balls`: some balls after `since` are gone, so forget the older ones you have.
-4. From then on, every new ball the moment it is bowled, and the commentary and news below.
+4. From then on, every new ball the moment it is bowled, and the commentary, summaries and news below.
+
+Between 1 and 2, there may be one `crowd_split` and one `innings_summary`, the latest ones.
 
 `seq` goes up by exactly 1 from ball to ball, also from step 2 to step 4. To reconnect without a gap or a repeat, connect again with the last `seq` you received as `since`.
 
@@ -142,6 +144,28 @@ The live feed. It needs no login, and every message is JSON. After connecting, a
 - The ball itself comes first, with `commentary: null`, and never waits for its line.
 - The text never repeats the result, so show it next to the ball. It has no digits.
 - It is not sent again after a reconnect, because every older ball already has its line in `commentary`. If you get a line for a ball that you do not have yet, ignore it: the ball will bring its line along.
+
+### Summary of an innings
+
+Comes a moment after the last ball of an innings, for example:
+
+```json
+{
+  "type": "innings_summary", "cycle": 1, "innings": 1,
+  "text": "Konkan Comets made 164 for 7 in 20.0 overs.",
+  "highlights": [
+    { "text": "Most runs in this innings: R. Kale with 57 runs from 41 balls.", "sources": [1003, 1004, 1009] },
+    { "text": "...", "sources": [1021] },
+    { "text": "...", "sources": [1088, 1089] }
+  ],
+  "source": "template"
+}
+```
+
+- There are always three highlights. `sources` are the balls that the numbers come from, as in `POST /ask`.
+- `source` is `"ai"` or `"template"`. In both cases, the server fills in all numbers and names.
+- With AI, it can take up to 8 seconds. By then the next innings or match may have begun, so look at `cycle` and `innings`.
+- The latest summary is sent again after every `hello`. An innings that is cut off by a new match has none.
 
 ### News about predictions
 

@@ -10,6 +10,12 @@ export const CAPITALS =
   'And Also Both No Not Yes Only Nobody Most Best Right Now A An Good Great Big Huge Quick Well ' +
   'What Up Too Just';
 
+/** What the AI hears about these checks. */
+export const RULES = `- Every number needs its name: the key with the same beginning that ends in ".name". Write the name first, then its numbers, then the next name. An over and a team have a name, too.
+- A value already has its unit. Write {{i1.bat.x_example.runs}}, and not {{i1.bat.x_example.runs}} runs.
+- No digits, and no words for numbers or ranks, such as "one", "first" or "fifty". Only "first innings" and "second innings" are allowed.
+- Only these words may have a capital letter: ${CAPITALS}.`;
+
 const LONGEST = 300;
 const PLACEHOLDER = /\{\{\s*([\w.]+)\s*\}\}/;
 const PLAIN_TEXT = /^[A-Za-z\s.,;:!?'’"()–—-]*$/;

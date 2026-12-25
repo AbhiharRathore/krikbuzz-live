@@ -17,7 +17,8 @@ const simulateBody = z.discriminatedUnion(
   { error: 'must be step, speed or new_match' },
 );
 
-export function adminRoutes({ pool, jwtSecret, bus, commentator }: AppDeps): Router {
+export function adminRoutes(deps: AppDeps): Router {
+  const { pool, jwtSecret, bus, commentator, summarize } = deps;
   const router = Router();
 
   router.post(
@@ -35,7 +36,9 @@ export function adminRoutes({ pool, jwtSecret, bus, commentator }: AppDeps): Rou
         res.json({ action, intervalMs: body.intervalMs, resetsAt: until.getTime() });
       } else {
         const bowl = action === 'step' ? step : startNewMatch;
-        res.json({ action, ball: await bowl(pool, bus, matchId, commentator) });
+        const ball = await bowl(pool, bus, matchId, commentator);
+        res.json({ action, ball });
+        if (ball) void summarize?.(ball);
       }
     },
   );

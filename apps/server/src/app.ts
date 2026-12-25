@@ -4,6 +4,7 @@ import { adminRoutes } from './admin/routes';
 import type { Commentator } from './ai/commentary';
 import type { Llm } from './ai/llm';
 import { askRoutes } from './ai/routes';
+import type { Summarize } from './ai/summary';
 import { authRoutes } from './auth/routes';
 import { chatRoutes } from './chat/routes';
 import { allowAnyOrigin } from './cors';
@@ -24,6 +25,8 @@ export interface AppDeps {
   llm?: Llm;
   /** For the balls an admin asks for. Without it, all commentary comes from templates. */
   commentator?: Commentator;
+  /** Also for those balls: one of them may end an innings. */
+  summarize?: Summarize;
   /** The folder with the built website. Without it, only the API is served. */
   webDir?: string;
 }

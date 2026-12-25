@@ -22,11 +22,13 @@ export interface News {
   stop(): Promise<void>;
 }
 
-/** Sends the fans of this server the commentary, the chat and everything about predictions. */
+/** Sends the fans of this server everything but the balls: commentary, summaries, chat, votes. */
 export function startNews({ pool, bus, hub, ring, matchId }: NewsDeps, countEveryMs = 1000): News {
   bus.subscribe((message) => {
     if (message.type === 'ball') return; // the feed sends those
-    hub.sendNews(JSON.stringify(message));
+    const text = JSON.stringify(message);
+    if (message.type === 'innings_summary') hub.latestSummary = text;
+    hub.sendNews(text);
     if (message.type === 'over_scored' && message.counts !== NO_VOTES) {
       sendLeaderboard().catch(logFailure);
     }

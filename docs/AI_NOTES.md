@@ -579,9 +579,33 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **What broke:**
   - One test collected all balls of a match that never ends, until the memory was full. It now takes only the first ball.
   - A template said "has to try again", which the new check does not allow. My first new wording had "do" in it, which is Hindi for two.
+- **On the live website:** of the first 400 balls after the deploy, 159 had a line of the AI, and in the second half it was every other ball. Before, it was 1 in 40. All 40 lines fit their kind of ball, and every name was right.
 - **To check by hand:**
   - [ ] Leave the live website open for an hour, and then read 20 lines. Do they still fit?
   - [ ] Agree with decision A58
 - **Trade-offs:**
   - A bad line that gets past the check now comes back until 100 newer ones have replaced it, or until the check is changed.
   - It took about 50 lines of code, twice as many as planned, because of the restart and the stricter check.
+
+## 25 Dec 2026 — 4.4 Summary of an innings
+
+- **AI generated:** `ai/summary.ts` with the instructions for the AI, the new facts (the result, and the biggest over of an innings), the small changes that send the summary to the fans, and the tests. The tests were written first, and 25 of them failed against an empty function.
+- **How it works:**
+  - After the last ball of an innings is stored, the server that bowled it collects the facts of that innings, the same ones as for Ask.
+  - The AI writes a text and five highlights with placeholders. `renderAnswer` checks every sentence and fills in the numbers. The first three highlights that pass are used.
+  - If there is no AI, no answer, a bad text or fewer than three good highlights, all of it comes from templates.
+  - The summary is stored and sent to everybody, and the latest one also goes to every new visitor.
+- **How it is tested:**
+  - In 60 matches, the best batter, the best bowler, the biggest over and the result are compared with the scorecard, and every highlight has balls of that innings behind it.
+  - The AI lies in several ways: a number of its own, a real player, "the best batter" about somebody who was not, too few highlights, no JSON. None of it gets through.
+  - The real server ran with a make-believe AI and a browser through the end of both innings. The summary came 0.9 seconds after the last ball, a new visitor got it too, also after a restart, and the page had no errors.
+  - 43 mistakes were made on purpose in a copy of the code. The tests found 37. For the other 6 there are now better tests, for example that a match has no result while it is still going on.
+- **What broke:** nothing in the code. But the page does not show the summary yet: that is task F8.
+- **To check by hand:**
+  - [ ] Read a few summaries by the real AI
+  - [ ] Agree with decision A59
+- **Trade-offs:**
+  - Only about every third summary is by the AI, because the free plan has few calls.
+  - After the second innings, the next match starts 2 seconds later, so its summary arrives when the new match has begun.
+  - The check for "best" and "most" knows a list of words. "Kale was the hero" can still be wrong.
+  - Old summaries are not deleted. They add less than 1 MB a day.

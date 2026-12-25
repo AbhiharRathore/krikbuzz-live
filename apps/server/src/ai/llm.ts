@@ -5,13 +5,14 @@ import { takeCall } from './budget';
 const MINUTE = 60_000;
 
 /**
- * What the AI is used for. After a "too many" (429) from the provider, commentary stops first and
- * longest. Questions go on, because a fan is waiting for the answer.
+ * What the AI is used for. After a "too many" (429) from the provider, commentary and summaries stop
+ * first and longest. Questions go on, because a fan is waiting for the answer.
  */
 const PURPOSES = {
   ask: { timeoutMs: 8000, pauseMs: 0 },
   moderation: { timeoutMs: 700, pauseMs: 1 * MINUTE },
   commentary: { timeoutMs: 8000, pauseMs: 10 * MINUTE },
+  summary: { timeoutMs: 8000, pauseMs: 10 * MINUTE },
 };
 export type Purpose = keyof typeof PURPOSES;
 

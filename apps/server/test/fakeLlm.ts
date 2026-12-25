@@ -44,7 +44,7 @@ export async function startFakeLlm() {
   function config(hourly = {}) {
     return {
       ...{ baseUrl, apiKey: 'secret-key', model: 'some-model' },
-      hourly: { ask: 100, moderation: 100, commentary: 100, ...hourly },
+      hourly: { ask: 100, moderation: 100, commentary: 100, summary: 100, ...hourly },
     };
   }
   async function stop() {

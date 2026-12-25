@@ -224,6 +224,21 @@ describe('the ticker', () => {
     expect(all.at(-1).score.legalBalls).toBe(legal);
   });
 
+  it('shows every ball to whoever writes the summaries, once it is stored', async () => {
+    await setMatch('interval_ms = 20');
+    const seen: [seq: number, stored: number][] = [];
+    const ticker = startTicker(url, noBus, 'demo', undefined, async ({ seq }) => {
+      seen.push([seq, (await balls()).length]);
+    });
+    await waitForBalls(4);
+    await ticker.stop();
+    expect(seen.length).toBeGreaterThan(2);
+    for (const [i, [seq, stored]] of seen.entries()) {
+      expect(seq).toBe(i + 1);
+      expect(stored).toBeGreaterThanOrEqual(seq);
+    }
+  });
+
   it('bowls on time while visitors use every connection of the server', async () => {
     await setMatch('interval_ms = 20');
     const visitors = await Promise.all(range(1, pool.options.max!).map(() => pool.connect()));
