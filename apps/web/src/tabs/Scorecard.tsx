@@ -1,16 +1,21 @@
-import type { InningsCard, Scorecard as Card } from '@krikbuzz/shared/types';
-import { type MouseEvent, useEffect, useState } from 'react';
-import { fetchScorecard } from '../live/api';
+import type { InningsCard } from '@krikbuzz/shared/types';
+import { type MouseEvent, useEffect } from 'react';
 import { howOut } from '../live/describe';
-import { loadBallsFrom, useLive } from '../live/store';
+import { isCutOff, loadBallsFrom, loadCard, useLive } from '../live/store';
 import { BallList } from '../parts/BallList';
 import { Summary } from '../parts/Summary';
 
 export function Scorecard() {
   const balls = useLive((state) => state.balls);
   const summary = useLive((state) => state.summary);
-  const card = useCard(balls.at(-1)?.seq);
-  if (!card) return <p className="muted">Loading the scorecard…</p>;
+  const card = useLive((state) => state.card);
+  const isOld = useLive(isCutOff);
+  const latestSeq = balls.at(-1)?.seq;
+  // Again after every ball. The numbers always come from the server.
+  useEffect(() => void loadCard(), [latestSeq]);
+
+  const loading = isOld ? 'The scorecard needs a connection.' : 'Loading the scorecard…';
+  if (!card) return <p className="muted">{loading}</p>;
 
   const innings = [...card.innings].reverse(); // the team that is batting comes first
   const own = balls.filter(({ seq }) => seq >= card.firstSeq);
@@ -25,6 +30,9 @@ export function Scorecard() {
 
   return (
     <>
+      {isOld && innings[0] && (
+        <p className="muted">No connection. Scorecard after {innings[0].score.overs} overs.</p>
+      )}
       {summary && isOfThisMatch && <Summary title="The first innings in short" {...summary} />}
       {innings.map((team) => (
         <Innings key={team.innings} {...team} />
@@ -42,7 +50,7 @@ export function Scorecard() {
           )
         );
       })}
-      {own.length > 0 && !isComplete && (
+      {own.length > 0 && !isComplete && !isOld && (
         <button
           type="button"
           className="link"
@@ -54,18 +62,6 @@ export function Scorecard() {
       <p className="small">This is a simulated match, and all players are made up.</p>
     </>
   );
-}
-
-/** Asks for the card again after every ball. The numbers always come from the server. */
-function useCard(latestSeq: number | undefined): Card | null {
-  const [card, setCard] = useState<Card | null>(null);
-  useEffect(() => {
-    // On a slow network, an older answer can come after a newer one.
-    const keepNewer = (next: Card) =>
-      setCard((last) => (last && last.asOfSeq > next.asOfSeq ? last : next));
-    fetchScorecard().then(keepNewer, () => {}); // the next ball asks again
-  }, [latestSeq]);
-  return card;
 }
 
 function Innings({ battingTeam, score, extras, batting, bowling }: InningsCard) {

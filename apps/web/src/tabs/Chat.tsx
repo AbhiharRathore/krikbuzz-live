@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { chat, useChat } from '../live/chat';
 import { useFan } from '../live/fan';
+import { isCutOff, useLive } from '../live/store';
 import { Log } from '../parts/Log';
 import { WriteBox } from '../parts/WriteBox';
 
@@ -11,6 +12,7 @@ export function Chat() {
   const problem = useChat((state) => state.problem);
   const isSending = useChat((state) => state.isSending);
   const me = useFan((state) => state.session?.user.id);
+  const loading = useLive(isCutOff) ? 'The messages need a connection.' : 'Loading messages…';
   const mine = messages?.filter(({ user }) => user.id === me);
 
   return (
@@ -28,9 +30,7 @@ export function Chat() {
             ))}
           </ol>
         ) : (
-          <p className="muted">
-            {messages ? 'Nobody has spoken yet. Start it.' : 'Loading messages…'}
-          </p>
+          <p className="muted">{messages ? 'Nobody has spoken yet. Start it.' : loading}</p>
         )}
       </Log>
       <WriteBox

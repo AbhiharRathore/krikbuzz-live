@@ -92,6 +92,12 @@ Calls are limited per hour, separately for each use, and the limits hold for all
 
 **The chance of winning** is exact for this simulator, not a model of real cricket. The server works backwards from the end of an innings: the chance now is the average of the chances after every ball that could come next ([decision A60](docs/DECISIONS.md)).
 
+## On your phone, and without a network
+
+The website can be installed as an app: in Chrome on Android with "Add to Home screen" or "Install app" in the menu, on an iPhone with "Share" and "Add to Home Screen". After one visit it opens without a network, installed or not, and shows the last score and scorecard with the time they are from: "Offline: score as of 14:32". When the network is back, it catches up by itself. More in [decision A61](docs/DECISIONS.md).
+
+To try it: open the website, wait for a few balls, switch on airplane mode and load the page again.
+
 ## API contract
 
 | Method / path | Auth | Body | Success | Errors |

@@ -3,6 +3,7 @@ import type { Bucket, CrowdSplit, LeaderboardEntry, OverId } from '@krikbuzz/sha
 import * as server from './api';
 import type { LoginForm, Session } from './api';
 import { type Guess, isSameOver, mergeGuesses, type Remark } from './guess';
+import { createMemory, type Memory } from './memory';
 import type { News } from './socket';
 import { createState, useStore } from './state';
 
@@ -26,7 +27,7 @@ export interface FanState {
 interface FanOptions {
   api: Pick<typeof server, 'signUp' | 'logIn' | 'fetchGuesses' | 'sendGuess' | 'fetchRanking'>;
   /** Keeps the login for the next visit. */
-  memory: { load(): Session | null; save(session: Session | null): void };
+  memory: Memory<Session>;
 }
 
 export function createFan({ api, memory }: FanOptions) {
@@ -181,25 +182,6 @@ export function createFan({ api, memory }: FanOptions) {
   };
 }
 
-const KEY = 'krikbuzz-login';
-/** Some browsers block this memory. Then the login lasts until the page is closed. */
-const memory: FanOptions['memory'] = {
-  load() {
-    try {
-      return JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    } catch {
-      return null;
-    }
-  },
-  save(session) {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(session));
-    } catch {
-      // see above
-    }
-  },
-};
-
 export type Fan = ReturnType<typeof createFan>;
-export const fan = createFan({ api: server, memory });
+export const fan = createFan({ api: server, memory: createMemory('krikbuzz-login') });
 export const useFan = <T>(pick: (state: FanState) => T): T => useStore(fan, pick);

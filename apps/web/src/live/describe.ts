@@ -108,13 +108,25 @@ const STATUS = {
   unreachable: "Can't reach the match. Retrying.",
 };
 
-/** The line at the top, about the connection. */
+/** The line at the top, about the connection. An old score says from when it is. */
 export function statusText(
   { status, isOffline }: Pick<State, 'status' | 'isOffline'>,
-  score: Scoreboard | null,
+  latest?: Ball,
+  now = new Date(),
 ): string {
-  if (!isOffline) return STATUS[status];
-  return score ? `Offline. Score after ${score.overs} overs` : "You're offline";
+  if (isOffline) return latest ? `Offline: score as of ${timeOf(latest, now)}` : "You're offline";
+  if (status !== 'unreachable' || !latest) return STATUS[status];
+  return `Retrying. Score as of ${timeOf(latest, now)}`;
+}
+
+/** "14:32", or "24 Dec, 14:32" if that was not today. */
+function timeOf({ serverTs }: Ball, now: Date): string {
+  const time = new Date(serverTs);
+  const isToday = time.toDateString() === now.toDateString();
+  return time.toLocaleString('en-GB', {
+    ...(!isToday && { day: 'numeric', month: 'short' }),
+    ...{ hour: '2-digit', minute: '2-digit' },
+  });
 }
 
 const isLastOfOver = ({ ballInOver, score }: Ball) =>

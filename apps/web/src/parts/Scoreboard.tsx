@@ -19,7 +19,7 @@ export function Scoreboard({ onHelp }: { onHelp(): void }) {
       <h1 className="unseen">{match ? `${match.title}, live` : 'Live cricket'}</h1>
       <div className="top">
         <p className={`status ${isOffline ? 'offline' : status}`} role="status">
-          {statusText({ status, isOffline }, score ?? latest?.score ?? null)}
+          {statusText({ status, isOffline }, latest)}
         </p>
         <button type="button" className="help" onClick={onHelp}>
           New to cricket?

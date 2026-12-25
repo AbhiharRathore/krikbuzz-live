@@ -1,3 +1,4 @@
+import type { Ball } from '@krikbuzz/shared/types';
 import { describe, expect, it } from 'vitest';
 import { fakeBall } from '../../server/test/balls';
 import {
@@ -11,6 +12,7 @@ import {
   statusText,
   thisOver,
 } from '../src/live/describe';
+import type { Status } from '../src/live/socket';
 
 const names = { batter: 'R. Kale', nonStriker: 'A. Desai', bowler: 'H. Nagar' };
 const ball = (change: Parameters<typeof fakeBall>[1]) => fakeBall(1, { ...names, ...change });
@@ -110,7 +112,11 @@ describe('the goal line', () => {
 });
 
 describe('the state of the connection', () => {
-  const score = { ...fakeBall(1).score, overs: '14.4' };
+  const now = new Date(2026, 11, 25, 15, 0);
+  const at = (...time: [day: number, hour: number, minute: number]) =>
+    fakeBall(1, { serverTs: new Date(2026, 11, ...time).getTime() });
+  const say = (status: Status, isOffline: boolean, ball?: Ball) =>
+    statusText({ status, isOffline }, ball, now);
 
   it.each([
     ['connecting', 'Connecting…'],
@@ -118,14 +124,22 @@ describe('the state of the connection', () => {
     ['reconnecting', 'Reconnecting…'],
     ['unreachable', "Can't reach the match. Retrying."],
   ] as const)('%s: %s', (status, text) => {
-    expect(statusText({ status, isOffline: false }, score)).toBe(text);
+    expect(say(status, false)).toBe(text);
   });
 
   it('says how old the score is when there is no network', () => {
-    const offline = { status: 'unreachable', isOffline: true } as const;
-    expect(statusText(offline, score)).toBe('Offline. Score after 14.4 overs');
-    expect(statusText({ ...offline, status: 'live' }, score)).toMatch(/^Offline/);
-    expect(statusText(offline, null)).toBe("You're offline");
+    expect(say('unreachable', true, at(25, 14, 32))).toBe('Offline: score as of 14:32');
+    expect(say('live', true, at(25, 9, 5))).toBe('Offline: score as of 09:05');
+    expect(say('unreachable', true)).toBe("You're offline");
+  });
+
+  it('says so too when only the server is out of reach', () => {
+    expect(say('unreachable', false, at(25, 14, 32))).toBe('Retrying. Score as of 14:32');
+    expect(say('reconnecting', false, at(25, 14, 32))).toBe('Reconnecting…');
+  });
+
+  it('adds the day if that was not today', () => {
+    expect(say('unreachable', true, at(24, 23, 59))).toBe('Offline: score as of 24 Dec, 23:59');
   });
 });
 

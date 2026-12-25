@@ -1,14 +1,20 @@
-import type { Ball, Commentary, InningsSummary } from '@krikbuzz/shared/types';
-import { fetchBalls, fetchMatch, type MatchInfo, openSocket, sides } from './api';
+import type { Ball, Commentary, InningsSummary, Scorecard } from '@krikbuzz/shared/types';
+import { fetchBalls, fetchMatch, fetchScorecard } from './api';
+import { type MatchInfo, openSocket, sides } from './api';
 import { chat } from './chat';
 import { missedText } from './describe';
 import { fairness } from './fairness';
 import { fan } from './fan';
+import { createMemory, type Memory } from './memory';
 import { followMatch, type Following, type FollowOptions, type News, type Status } from './socket';
 import { createState, useStore } from './state';
 
 /** More than a match has. */
 const KEEP = 300;
+/** For a visit without a network. More than an over has, together with its extras. */
+const SAVED = 20;
+/** The scorecard is asked for after so many balls. A page that shows it asks after every ball. */
+const CARD_EVERY = 6;
 const NOTICE_MS = 6000;
 
 /** Everything the page shows. */
@@ -22,28 +28,34 @@ export interface State {
   liveBall: Ball | null;
   /** The teams, and the score before the first ball arrives. */
   match: MatchInfo | null;
+  card: Scorecard | null;
   /** Of the innings that ended last. */
   summary: InningsSummary | null;
   /** A message that goes away by itself. */
   notice: string | null;
 }
 
+/** What the page saves for a visit without a network. */
+export type Visit = Pick<State, 'match' | 'balls' | 'card'>;
+
 interface StoreOptions {
   follow(events: Omit<FollowOptions, 'connect'>): Following;
   fetchMatch(): Promise<MatchInfo>;
   fetchBalls(since: number): Promise<Ball[]>;
+  fetchScorecard(): Promise<Scorecard>;
   /** How long the ground needs until the bat meets the ball, in ms. 0 if it is not playing. */
   drawDelay(): number;
   /** Everything about guesses, the ranking and the chat. */
   onNews(news: News): void;
+  memory: Memory<Visit>;
 }
 
 /** Collects what the server sends. Balls that are caught up appear together, not one by one. */
 export function createStore(options: StoreOptions) {
-  const { follow, fetchMatch, fetchBalls, drawDelay, onNews } = options;
+  const { follow, fetchMatch, fetchBalls, fetchScorecard, drawDelay, onNews, memory } = options;
   const { getState, update, subscribe } = createState<State>({
     ...{ status: 'connecting', isOffline: false },
-    ...{ balls: [], liveBall: null, match: null, summary: null, notice: null },
+    ...{ balls: [], liveBall: null, match: null, card: null, summary: null, notice: null },
   });
 
   /** All balls so far. During a reconnect this runs ahead of the page. */
@@ -51,6 +63,7 @@ export function createStore(options: StoreOptions) {
   /** What arrived since the page was last live. Null on the first visit: nothing was missed. */
   let missed: Ball[] | null = null;
   let wasReset = false;
+  let cardAskedAt = -CARD_EVERY;
 
   async function loadMatch(): Promise<MatchInfo> {
     const match = await fetchMatch();
@@ -58,12 +71,31 @@ export function createStore(options: StoreOptions) {
     return match;
   }
 
-  /** A ball does not name the teams, so ask again whenever another team comes in to bat. */
-  function checkTeams(): void {
+  async function loadCard(): Promise<void> {
+    cardAskedAt = balls.at(-1)?.seq ?? 0;
+    const card = await fetchScorecard().catch(() => null);
+    // On a slow network, an older answer can come after a newer one.
+    if (card && card.asOfSeq >= (getState().card?.asOfSeq ?? 0)) update({ card });
+  }
+
+  /** Asks for what does not come with a ball. If that fails, one of the next balls asks again. */
+  function refresh(): void {
     const ball = balls.at(-1);
     const { match } = getState();
-    if (!ball || !match || sides(match, ball)) return;
-    loadMatch().catch(() => {}); // the next ball asks again
+    if (!ball) return;
+    // Another team has come in to bat.
+    if (match && !sides(match, ball)) loadMatch().catch(() => {});
+    if (ball.seq >= cardAskedAt + CARD_EVERY) void loadCard();
+  }
+
+  /** Without a connection, an empty page shows what the last visit has seen. */
+  function lastVisit(): Partial<State> {
+    return (getState().balls.length === 0 && memory.load()) || {};
+  }
+
+  function save(): void {
+    const { match, balls, card } = getState();
+    if (sides(match, balls.at(-1))) memory.save({ match, balls: balls.slice(-SAVED), card });
   }
 
   let hiding: ReturnType<typeof setTimeout> | undefined;
@@ -75,12 +107,14 @@ export function createStore(options: StoreOptions) {
 
   function onStatus(status: Status): void {
     // Until everything is caught up, the page keeps the last complete score.
-    if (status !== 'live')
-      return update(getState().status === 'live' ? { status, balls } : { status });
+    if (status !== 'live') {
+      if (getState().status === 'live') update({ balls });
+      return update({ status, ...(status === 'unreachable' && lastVisit()) });
+    }
     showNotice(noticeOnReturn(), { status, balls, liveBall: null });
     missed = [];
     wasReset = false;
-    checkTeams();
+    refresh();
   }
 
   function showNotice(notice: string | null, change: Partial<State> = {}): void {
@@ -117,7 +151,8 @@ export function createStore(options: StoreOptions) {
   function show(): void {
     if (getState().status !== 'live') return;
     update({ balls });
-    checkTeams();
+    refresh();
+    save();
   }
 
   /** Adds the line to its ball. If the ball is not on the page yet, the line waits with it. */
@@ -147,7 +182,9 @@ export function createStore(options: StoreOptions) {
     getState,
     subscribe,
     loadFrom,
-    setOnline: (isOnline: boolean) => update({ isOffline: !isOnline }),
+    loadCard,
+    setOnline: (isOnline: boolean) =>
+      update({ isOffline: !isOnline, ...(!isOnline && lastVisit()) }),
     start: () =>
       follow({
         newestSeq: async () => (await loadMatch()).latestSeq,
@@ -169,7 +206,9 @@ const store = createStore({
   follow: (events) => followMatch({ connect: openSocket, ...events }),
   fetchMatch,
   fetchBalls,
+  fetchScorecard,
   drawDelay: () => drawDelay(),
+  memory: createMemory('krikbuzz-visit'),
   onNews(news) {
     fan.onNews(news);
     chat.onNews(news);
@@ -182,7 +221,9 @@ export function setDrawDelay(ask: () => number): void {
   drawDelay = ask;
 }
 
-export const loadBallsFrom = store.loadFrom;
+export const { loadFrom: loadBallsFrom, loadCard } = store;
+/** There is no connection, so what the page shows can be old. */
+export const isCutOff = ({ isOffline, status }: State) => isOffline || status === 'unreachable';
 
 /** Reads one part of the store, and draws the component again when that part changes. */
 export function useLive<T>(pick: (state: State) => T): T {

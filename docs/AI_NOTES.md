@@ -657,3 +657,29 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **Trade-offs:**
   - The check knows a list of words. A new way to say something wrong gets through until somebody reads it.
   - Nearly all AI lines for a dot ball say the same in other words. That is boring, but right.
+
+## 25 Dec 2026 — 5.2 The page as an app, and without a network
+
+- **AI generated:** all of it: the service worker `sw.ts`, the build step that gives it the list of files, `live/memory.ts`, the changes to the store and the Scorecard page, the manifest and the tests. The tests were written first, and the new ones failed. The icons are the ball from `favicon.svg`, drawn at three sizes by a script.
+- **How it works:**
+  - The service worker keeps the files of the page on the device. It never touches the API.
+  - The page saves the teams, the last 20 balls and the scorecard after every ball, about 10 KB. If it opens without a connection, it shows them, with the time of the last ball.
+  - The build lists all files of the page at the top of the service worker, with one hash over their content. When that changes, the browser gets the new files and deletes the old ones.
+- **How it is tested:**
+  - The service worker runs in a made-up browser: offline, with a network, while the server answers 502, with a file missing, and with a new version. Requests to the API are never answered by it.
+  - The real server ran with Chrome at 360×640. The server was killed and the network switched off, and the page was loaded again: same score, right time, 3D ground, and all five tabs. When both were back, the page was live again without being touched, and showed no errors.
+  - Chrome says that the page can be installed.
+  - 34 mistakes were made on purpose in a copy of the code. The tests found 32, and there is a better test for the other two: an old score must not appear while the page is still connecting.
+- **What broke:**
+  - The build asked for the same hash twice and stopped. Now it writes the two values once, at the top of the file.
+  - The first icons were too small and not in the middle, because the script drew them on a page with the layout of a phone.
+  - Without a connection, the Chat page said "Loading messages…" for ever. Now it says that they need a connection.
+- **To check by hand:**
+  - [ ] On a phone: open the live website, wait for a few balls, switch on airplane mode, close the page and open it again
+  - [ ] Install it on the home screen, and open it from there without a network
+  - [ ] Agree with decision A61
+- **Trade-offs:**
+  - Without a network, the scorecard can be up to 6 balls older than the score. It says so.
+  - On a network that is connected but does not answer, the page waits for the browser to give up before it opens from the device.
+  - Chat, ranking and own guesses are not saved, so they are empty without a connection.
+  - An iPhone deletes the saved page after some days without a visit, unless it is on the home screen.

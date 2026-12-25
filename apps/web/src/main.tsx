@@ -8,6 +8,12 @@ import { startLive } from './live/store';
 import './styles.css';
 
 startLive();
+// It is there for the next visit, so it waits until this one has loaded.
+if (import.meta.env.PROD) {
+  addEventListener('load', () => {
+    navigator.serviceWorker?.register('/sw.js').catch(console.warn);
+  });
+}
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

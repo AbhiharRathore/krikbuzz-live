@@ -218,3 +218,11 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - **Ask needs a login,** because there is a limit for every fan. The login opens by itself, and the question goes on after it. The page says that some questions go to Google, before anybody writes one.
   - "See the 20 balls behind this" asks the server for the balls, because the page keeps only the newest 300.
   - The summary of an innings is on the Scorecard page: at the top during the second innings, and below the scores once a new match has begun. A short message says when a new one is there. On a phone, the first page has no room for it.
+- **A61. The page without a network (25 Dec).**
+  - **The service worker keeps the files, and the page keeps the score.** The service worker has the page, the scripts, the fonts and the icons. The page saves the teams, the last 20 balls and the scorecard in the browser's own storage, after every ball. A service worker could also keep the answers of the API, but it only starts to work after the first visit has loaded, and it does not see the balls, which come over the WebSocket. This way the score on the device is never more than one ball old, from the first visit on.
+  - So nothing under `/api` goes through the service worker, neither reading nor writing.
+  - **The time next to an old score is that of its last ball,** not of the last connection: "Offline: score as of 14:32". On another day, the date is there, too. With a network but without the server it says "Retrying. Score as of 14:32".
+  - An old score only appears when there is no connection. While the page is still connecting, it would only confuse.
+  - Every page asks for the scorecard after 6 balls, also if the fan never opens it. So offline, it can be a few balls older than the score, and it says after how many overs it was made. Asking after every ball would be six times as much work for the server.
+  - **The page comes from the network if there is one,** so everybody gets a new version at once. Only files with their version in the name come from the device first. If the server answers with an error, the page opens from the device.
+  - The build writes the list of files into the service worker. All of them are stored or none, so that they always fit together.

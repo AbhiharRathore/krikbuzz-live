@@ -1,9 +1,9 @@
-import type { Ball, InningsSummary } from '@krikbuzz/shared/types';
+import type { Ball, InningsSummary, Scorecard } from '@krikbuzz/shared/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBall, range } from '../../server/test/balls';
 import type { MatchInfo } from '../src/live/api';
 import type { FollowOptions, News } from '../src/live/socket';
-import { createStore } from '../src/live/store';
+import { createStore, type Visit } from '../src/live/store';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -12,19 +12,25 @@ const teams = [{ name: 'A' }, { name: 'B' }];
 const info = (change: Partial<MatchInfo> = {}) =>
   ({ cycle: 1, innings: 1, latestSeq: 0, teams, battingTeam: 'A', ...change }) as MatchInfo;
 
+const card = (asOfSeq: number): Scorecard => ({ asOfSeq, firstSeq: 1, innings: [] });
+
 /** A store, and a way to play the part of the connection and of the server. */
-function open({ drawDelay = 0 } = {}) {
+function open({ drawDelay = 0, saved = null as Visit | null } = {}) {
   let events!: Required<Omit<FollowOptions, 'connect'>>;
   let server = info();
   const fetchMatch = vi.fn(async () => server);
   const fetchBalls = vi.fn<(since: number) => Promise<Ball[]>>(async () => []);
+  const fetchScorecard = vi.fn<() => Promise<Scorecard>>(async () => card(1));
   const onNews = vi.fn();
+  const save = vi.fn<(visit: Visit | null) => void>();
   const store = createStore({
     onNews,
     follow: (given) => ((events = given as typeof events), { wake() {}, stop() {} }),
     fetchMatch,
     fetchBalls,
+    fetchScorecard,
     drawDelay: () => drawDelay,
+    memory: { load: () => saved, save },
   });
   const changes = vi.fn();
   store.subscribe(changes);
@@ -39,6 +45,8 @@ function open({ drawDelay = 0 } = {}) {
     onNews,
     fetchMatch,
     fetchBalls,
+    fetchScorecard,
+    save,
     replay,
     state: store.getState,
     seqs: () => store.getState().balls.map((ball) => ball.seq),
@@ -290,6 +298,125 @@ describe('without a network', () => {
     events.onStatus('live');
     events.onBall(fakeBall(1), true);
     expect(state().isOffline).toBe(false);
+  });
+});
+
+describe('the scorecard', () => {
+  it('is there from the start, and again after every 6 balls, whatever the fan looks at', async () => {
+    const { events, fetchScorecard, replay, state } = open();
+    replay(1, 30);
+    events.onStatus('live');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchScorecard).toHaveBeenCalledTimes(1);
+    expect(state().card).toEqual(card(1));
+    for (const seq of range(31, 35)) events.onBall(fakeBall(seq), true);
+    expect(fetchScorecard).toHaveBeenCalledTimes(1);
+    events.onBall(fakeBall(36), true);
+    expect(fetchScorecard).toHaveBeenCalledTimes(2);
+  });
+
+  it('is not asked for twice by a page that shows it', async () => {
+    const { events, fetchScorecard, replay, store } = open();
+    replay(1, 30);
+    events.onStatus('live');
+    for (const seq of range(31, 42)) {
+      events.onBall(fakeBall(seq), true);
+      void store.loadCard(); // the tab asks after every ball
+    }
+    expect(fetchScorecard).toHaveBeenCalledTimes(1 + 12);
+  });
+
+  it('is never replaced by an older one that was slower, or by nothing', async () => {
+    const { fetchScorecard, state, store } = open();
+    fetchScorecard.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      return card(40);
+    });
+    void store.loadCard();
+    fetchScorecard.mockResolvedValueOnce(card(41));
+    await store.loadCard();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(state().card).toEqual(card(41));
+    fetchScorecard.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await store.loadCard();
+    expect(state().card).toEqual(card(41));
+  });
+});
+
+describe('a visit without a network', () => {
+  const saved: Visit = { match: info(), balls: [fakeBall(8), fakeBall(9)], card: card(8) };
+
+  it('shows what the last visit saw, and then the match again', () => {
+    const { events, replay, seqs, state, store } = open({ saved });
+    store.setOnline(true);
+    events.onStatus('reconnecting');
+    expect(seqs()).toEqual([]); // with a network, an old score would only confuse
+    store.setOnline(false);
+    expect(state()).toMatchObject({ ...saved, isOffline: true });
+    events.onStatus('unreachable');
+    store.setOnline(true);
+    events.onStatus('reconnecting');
+    expect(seqs()).toEqual([8, 9]);
+    events.onReset();
+    replay(501, 530);
+    events.onStatus('live');
+    expect(seqs()).toEqual(range(501, 530));
+    expect(state().notice).toBeNull();
+  });
+
+  it('does the same when there is a network, but no server', () => {
+    const { events, seqs } = open({ saved });
+    events.onStatus('unreachable');
+    expect(seqs()).toEqual([8, 9]);
+  });
+
+  it('never replaces what this visit has seen', () => {
+    const { events, replay, seqs, store } = open({ saved });
+    replay(1, 30);
+    events.onStatus('live');
+    events.onStatus('reconnecting');
+    events.onStatus('unreachable');
+    store.setOnline(false);
+    expect(seqs()).toEqual(range(1, 30));
+  });
+
+  it('is empty on a device that has never seen the match', () => {
+    const { events, state, store } = open();
+    store.setOnline(false);
+    events.onStatus('unreachable');
+    expect(state()).toMatchObject({ balls: [], match: null, card: null });
+  });
+});
+
+describe('what is saved for that visit', () => {
+  it('is the page after every new ball: the teams, the newest balls and the scorecard', async () => {
+    const { events, replay, save } = open({ drawDelay: 700 });
+    await events.newestSeq();
+    replay(1, 30);
+    events.onStatus('live');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).not.toHaveBeenCalled();
+    events.onBall(fakeBall(31), true);
+    vi.advanceTimersByTime(700); // the bat meets the ball
+    expect(save).toHaveBeenCalledTimes(1);
+    const balls = range(12, 31).map((seq) => fakeBall(seq));
+    expect(save).toHaveBeenCalledWith({ match: info(), balls, card: card(1) });
+  });
+
+  it('is not a ball without its teams', async () => {
+    const { events, fetchMatch, save, setServer } = open();
+    await events.newestSeq();
+    events.onStatus('live');
+    fetchMatch.mockRejectedValueOnce(new Error('no network'));
+    setServer({ innings: 2 });
+    events.onBall(fakeBall(1, { innings: 2 }), true); // the teams have changed sides
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).not.toHaveBeenCalled();
+    events.onBall(fakeBall(2, { innings: 2 }), true);
+    await vi.advanceTimersByTimeAsync(0);
+    events.onBall(fakeBall(3, { innings: 2 }), true);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]![0]!.match).toMatchObject({ innings: 2 });
   });
 });
 
