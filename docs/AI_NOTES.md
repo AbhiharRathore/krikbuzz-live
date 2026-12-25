@@ -636,3 +636,24 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - A page has no seal of its own for the over that starts right after it was opened. The proof says so.
   - The check asks for the last 300 balls, although it needs only one over. Compressed, that is about 12 KB.
   - Only somebody who has guessed sees the link to the check.
+
+## 25 Dec 2026 — 5.1 Looking for what is still broken
+
+- **AI generated:** the checks, the fixes and their tests. Every fix has a test that failed first.
+- **What was checked:**
+  - 2,000 balls from the live website: no gap, and at most 2.2 seconds between two of them.
+  - 304 odd requests to a local server: broken JSON, huge texts, wrong types, wrong tokens, strange addresses, and nonsense on the WebSocket.
+  - A new clone of the repository on an empty database, step by step as in the README.
+  - 50 fans on the live website, now with all features: no ball missing, and nobody who stayed connected waited longer than 2.1 seconds.
+  - The live page left open for 14 minutes: it kept up with the match, and its memory stayed at 8 MB.
+  - All 112 different lines that the AI had written for those 2,000 balls, read one by one.
+- **What was broken:**
+  - A zero byte in the email at login, or in the address of a match, gave a 500. Postgres cannot store that character. It is a 400 now.
+  - Somebody whose account was deleted could still use the old token, and a guess or a chat message ended in a 500. It is a 401 now.
+  - A name of invisible characters was accepted, so a line of the chat or the leaderboard could have no name. It is a 400 now.
+  - 51 of 1,308 AI lines were misleading. "Watches the ball go by" was said about a ball that the 3D ground shows being hit. "Extra runs" was said about normal runs, but extras are something else in cricket. "Kale and partners" was said about two batters. The check rejects all three now, also in lines that are already stored.
+- **To check by hand:**
+  - [ ] Read 20 lines of commentary on the live website
+- **Trade-offs:**
+  - The check knows a list of words. A new way to say something wrong gets through until somebody reads it.
+  - Nearly all AI lines for a dot ball say the same in other words. That is boring, but right.

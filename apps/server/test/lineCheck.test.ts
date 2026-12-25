@@ -105,6 +105,8 @@ const TRUE_ON: [word: string, kinds: string[]][] = [
   ['lets it go', KINDS.filter((kind) => kind !== 'dot')],
   ['past', KINDS.filter((kind) => kind !== 'dot')],
   ['through to the keeper', KINDS.filter((kind) => kind !== 'dot')],
+  ['watches it go by', KINDS.filter((kind) => kind !== 'dot')],
+  ['extra', ['wide', 'noball', 'bye', 'legbye']],
   ['again', ['runs']],
   ['another', ['runs']],
   ['next', ['noball']],
@@ -147,6 +149,7 @@ describe('a line is rejected for', () => {
     ['the result of the match', 'nobody can know', '{{batter}} wins the match'],
     ['its place in the over', 'nobody can know', '{{batter}} blocks it to end the over'],
     ['what came before', 'nobody can know', '{{batter}} finally hits it'],
+    ['more than two batters', 'nobody can know', '{{batter}} and partners run hard'],
   ])('%s', (_what, reason, line) => {
     expect(check(line)).toMatch(/^rejected: /);
     expect(check(line)).toContain(reason);

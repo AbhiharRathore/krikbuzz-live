@@ -38,16 +38,18 @@ const CLAIMS: [words: RegExp, kinds: BallKind[]][] = [
   [/\bsingles?\b/gi, ['single']],
   [/\b(?:again|another)\b/gi, ['runs']],
   [/\bnext\b/gi, ['noball']],
+  // In cricket, extras are runs that do not come from the bat.
+  [/\bextras?\b/gi, ['wide', 'noball', 'bye', 'legbye']],
   // The 3D ground shows a dot ball being hit to a fielder nearby.
   [/\b(?:runs?|running|ran|miss(?:es|ed)?|beat(?:s|en)?)\b/gi, NOT_A_DOT],
-  [/\b(?:leaves?|lets?|past|through)\b/gi, NOT_A_DOT],
+  [/\b(?:leaves?|lets?|past|through|go(?:es)? by)\b/gi, NOT_A_DOT],
 ];
 /**
  * The match has no such data, and the 3D ground makes up its own direction for every shot. The
  * place in the over is known, but the line is said again later, about another ball.
  */
 const UNKNOWN =
-  /\b(?:covers?|point|(?:mid|long)[ -]?(?:on|off|wicket)|(?:off|leg|on)[ -]?side|square|fine leg|third man|gully|slips?|straight|left|right|drop(?:s|ped)?|wins?|winning|won|match|game|innings|target|scores?|(?:the|this|that) over|last|final(?:ly)?|previous)\b/i;
+  /\b(?:covers?|point|(?:mid|long)[ -]?(?:on|off|wicket)|(?:off|leg|on)[ -]?side|square|fine leg|third man|gully|slips?|straight|left|right|drop(?:s|ped)?|wins?|winning|won|match|game|innings|target|scores?|(?:the|this|that) over|last|final(?:ly)?|previous|partners)\b/i;
 
 export function kindOf({ wicket, extraType, runsBat }: Bowled): BallKind {
   if (wicket) return wicket.kind;
