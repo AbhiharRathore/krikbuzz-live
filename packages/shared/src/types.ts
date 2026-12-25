@@ -81,6 +81,8 @@ export interface Ball extends Omit<Delivery, 'bowler'> {
   isLegal: boolean;
   freeHit: boolean;
   score: Scoreboard;
+  /** The chance that `teamA` wins the match: 0.01 to 0.99, and 0, 0.5 or 1 once it is over. */
+  winChance: number;
   /** Null on a new ball: the text follows later, so that it never delays the ball. */
   commentary: string | null;
   commentarySource: 'ai' | 'template' | null;

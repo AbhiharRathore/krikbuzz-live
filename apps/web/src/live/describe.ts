@@ -14,8 +14,13 @@ const last = (name: string) => name.split(' ').at(-1)!;
 
 const EXTRAS = { wide: 'Wide', noball: 'No ball', bye: 'Bye', legbye: 'Leg bye' };
 
+/** What happened on a ball, or on one that this device has rolled: there, nobody has a name. */
+export type Happened = Pick<Ball, 'runsBat' | 'extraType' | 'extraRuns'> & {
+  wicket: Ball['wicket'] | boolean;
+};
+
 /** For the small circles: "4", "Out", "Wide", "No ball 5". */
-export function chipLabel({ runsBat, extraType, extraRuns, wicket }: Ball): string {
+export function chipLabel({ runsBat, extraType, extraRuns, wicket }: Happened): string {
   if (wicket) return 'Out';
   const runs = runsBat + extraRuns;
   if (!extraType) return String(runs);

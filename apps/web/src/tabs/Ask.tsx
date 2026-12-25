@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
-import { sentenceFor } from '../live/api';
 import { questions, useQuestions } from '../live/ask';
 import { useLive } from '../live/store';
+import { Behind } from '../parts/Behind';
 import { Log } from '../parts/Log';
 import { WriteBox } from '../parts/WriteBox';
 
@@ -20,15 +20,21 @@ export function Ask() {
     <>
       <Log label="Questions and answers" newestOfMine={asked.length}>
         {asked.length === 0 && (
-          <p className="muted">Ask anything about this match. {sentenceFor('not_open')}</p>
+          <p className="muted">
+            Ask anything about this match. The answers come only from its balls. Some questions go
+            to an AI by Google, so don&apos;t write anything private.
+          </p>
         )}
         <ol>
-          {asked.map(({ question, answer }, i) => (
+          {asked.map(({ question, answer, sources }, i) => (
             <Fragment key={i}>
               <li className="me" dir="auto">
                 {question}
               </li>
-              <li>{answer ?? 'Checking the balls…'}</li>
+              <li>
+                {answer ?? 'Checking the balls…'}
+                {sources.length > 0 && <Behind sources={sources} />}
+              </li>
             </Fragment>
           ))}
         </ol>

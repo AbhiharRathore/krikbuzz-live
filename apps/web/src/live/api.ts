@@ -2,6 +2,7 @@ import type {
   Ball,
   ChatMessage,
   LeaderboardEntry,
+  Roll,
   Scoreboard,
   Scorecard,
 } from '@krikbuzz/shared/types';
@@ -74,7 +75,7 @@ const SENTENCES: Record<string, string> = {
   unauthorized: 'Please log in again.',
   bad_credentials: 'Wrong email or password.',
   name_blocked: 'Please choose another name. Everyone sees it.',
-  not_open: 'Ask opens on Friday.',
+  gone: 'That was too long ago. The server no longer has those balls.',
   email_taken: 'This email already has an account. Log in instead.',
   invalid_request: 'Please check what you typed. The password needs 6 to 72 characters.',
 };
@@ -134,10 +135,14 @@ export async function fetchBalls(since: number): Promise<Ball[]> {
 
 export const fetchScorecard = () => ask<Scorecard>(`${MATCH}/scorecard`);
 
-/** The server cannot answer questions yet. */
-export const askMatch: (question: string) => Promise<string> = async () => {
-  throw new ApiError('not_open');
-};
+/** `sources` are the balls that the numbers in the answer come from. */
+export const askMatch = (token: string, question: string) =>
+  ask<{ answer: string; sources: number[] }>(`${MATCH}/ask`, token, { question });
+
+/** The seal of every over, and the secret of those that are finished. */
+export async function fetchRolls(): Promise<Roll[]> {
+  return (await ask<{ rolls: Roll[] }>(`${MATCH}/rolls`)).rolls;
+}
 
 export async function fetchMatch(): Promise<MatchInfo> {
   const { matches } = await ask<{ matches: MatchInfo[] }>('matches');

@@ -4,15 +4,18 @@ import { fetchScorecard } from '../live/api';
 import { howOut } from '../live/describe';
 import { loadBallsFrom, useLive } from '../live/store';
 import { BallList } from '../parts/BallList';
+import { Summary } from '../parts/Summary';
 
 export function Scorecard() {
   const balls = useLive((state) => state.balls);
+  const summary = useLive((state) => state.summary);
   const card = useCard(balls.at(-1)?.seq);
   if (!card) return <p className="muted">Loading the scorecard…</p>;
 
   const innings = [...card.innings].reverse(); // the team that is batting comes first
   const own = balls.filter(({ seq }) => seq >= card.firstSeq);
   const isComplete = own[0]?.seq === card.firstSeq;
+  const isOfThisMatch = summary?.cycle === balls.at(-1)?.cycle;
 
   async function showEveryBall({ currentTarget }: MouseEvent<HTMLElement>, firstSeq: number) {
     const panel = currentTarget.closest<HTMLElement>('.content');
@@ -22,9 +25,11 @@ export function Scorecard() {
 
   return (
     <>
+      {summary && isOfThisMatch && <Summary title="The first innings in short" {...summary} />}
       {innings.map((team) => (
         <Innings key={team.innings} {...team} />
       ))}
+      {summary && !isOfThisMatch && <Summary title="The last match in short" {...summary} />}
       {own.length > 0 && <h2>{isComplete ? 'Every ball' : 'Latest balls'}</h2>}
       {innings.map(({ innings, battingTeam }) => {
         const list = own.filter((ball) => ball.innings === innings);

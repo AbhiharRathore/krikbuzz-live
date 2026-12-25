@@ -1,7 +1,8 @@
-import type { Ball, Commentary } from '@krikbuzz/shared/types';
+import type { Ball, Commentary, InningsSummary } from '@krikbuzz/shared/types';
 import { fetchBalls, fetchMatch, type MatchInfo, openSocket, sides } from './api';
 import { chat } from './chat';
 import { missedText } from './describe';
+import { fairness } from './fairness';
 import { fan } from './fan';
 import { followMatch, type Following, type FollowOptions, type News, type Status } from './socket';
 import { createState, useStore } from './state';
@@ -21,6 +22,8 @@ export interface State {
   liveBall: Ball | null;
   /** The teams, and the score before the first ball arrives. */
   match: MatchInfo | null;
+  /** Of the innings that ended last. */
+  summary: InningsSummary | null;
   /** A message that goes away by itself. */
   notice: string | null;
 }
@@ -40,7 +43,7 @@ export function createStore(options: StoreOptions) {
   const { follow, fetchMatch, fetchBalls, drawDelay, onNews } = options;
   const { getState, update, subscribe } = createState<State>({
     ...{ status: 'connecting', isOffline: false },
-    ...{ balls: [], liveBall: null, match: null, notice: null },
+    ...{ balls: [], liveBall: null, match: null, summary: null, notice: null },
   });
 
   /** All balls so far. During a reconnect this runs ahead of the page. */
@@ -74,13 +77,22 @@ export function createStore(options: StoreOptions) {
     // Until everything is caught up, the page keeps the last complete score.
     if (status !== 'live')
       return update(getState().status === 'live' ? { status, balls } : { status });
-    const notice = noticeOnReturn();
-    update({ status, balls, liveBall: null, notice });
+    showNotice(noticeOnReturn(), { status, balls, liveBall: null });
     missed = [];
     wasReset = false;
     checkTeams();
+  }
+
+  function showNotice(notice: string | null, change: Partial<State> = {}): void {
+    update({ ...change, notice });
     clearTimeout(hiding);
     if (notice) hiding = setTimeout(() => update({ notice: null }), NOTICE_MS);
+  }
+
+  function showSummary(summary: InningsSummary): void {
+    update({ summary });
+    // The latest one also comes on every new connection, before the balls. That is no news.
+    if (getState().status === 'live') showNotice('The innings in short: see Scorecard.');
   }
 
   function onReset(): void {
@@ -144,6 +156,7 @@ export function createStore(options: StoreOptions) {
         onBall,
         onNews(news) {
           if (news.type === 'commentary') addLine(news);
+          else if (news.type === 'innings_summary') showSummary(news);
           // The result of an over must not be on the page before its last ball.
           else whenHit(() => onNews(news));
         },
@@ -160,6 +173,7 @@ const store = createStore({
   onNews(news) {
     fan.onNews(news);
     chat.onNews(news);
+    fairness.onNews(news);
   },
 });
 

@@ -1,5 +1,5 @@
 import type { Ball } from '@krikbuzz/shared/types';
-import { chipLabel, thisOver } from '../live/describe';
+import { chipLabel, type Happened, thisOver } from '../live/describe';
 
 /** The over so far: a circle for each ball, and a dashed one for each ball to come. */
 export function OverRow({ balls }: { balls: Ball[] }) {
@@ -21,7 +21,7 @@ export function OverRow({ balls }: { balls: Ball[] }) {
   );
 }
 
-export function Chip({ ball }: { ball: Ball }) {
+export function Chip({ ball }: { ball: Happened }) {
   const { wicket, runsBat, extraType } = ball;
   const kind = wicket ? 'out' : extraType ? 'extra' : { 4: 'four', 6: 'six' }[runsBat];
   return <span className={`chip ${kind ?? ''}`}>{chipLabel(ball)}</span>;

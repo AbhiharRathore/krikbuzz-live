@@ -11,6 +11,7 @@ import {
   sharesOf,
 } from '../live/guess';
 import { useLive } from '../live/store';
+import { Fair } from '../sheets/Fair';
 
 const RANGES: [bucket: Bucket, mood: string][] = [
   ['0-5', 'Quiet over'],
@@ -22,12 +23,15 @@ const RANGES: [bucket: Bucket, mood: string][] = [
  * "How many runs in over 16?" The votes of the others stay hidden until the fan has picked. While
  * the page loads or has no network, the card is there, but its buttons are off.
  */
-export function GuessCard({ latest }: { latest: Ball | undefined }) {
+export function GuessCard({ balls }: { balls: Ball[] }) {
+  const latest = balls.at(-1);
   const isOffline = useLive((state) => state.isOffline);
   const open = useFan((state) => state.open);
   const guesses = useFan((state) => state.guesses);
   const split = useFan((state) => state.split);
   const remark = useFan((state) => state.remark);
+  const problem = open && remarkText(remark, open);
+  const results = problem ? [] : latestResults(guesses, balls);
   const picked = open ? guesses.find((guess) => isSameOver(guess, open)) : undefined;
   const shares = picked ? sharesOf(split?.counts) : null;
   const isOff = !open || isOffline;
@@ -55,23 +59,25 @@ export function GuessCard({ latest }: { latest: Ball | undefined }) {
           </button>
         ))}
       </div>
-      <div className="result" role="status">
-        <Result
-          problem={open && remarkText(remark, open)}
-          results={latest ? latestResults(guesses, latest).map(resultText) : []}
-        />
+      <div className="result">
+        <div role="status">
+          {problem && <b>{problem}</b>}
+          {!problem && results.length === 0 && <p>Right range: 10 points. One range away: 3.</p>}
+          {results.map((guess) => (
+            <Result key={`${guess.innings}.${guess.over}`} {...resultText(guess, balls)} />
+          ))}
+        </div>
+        <Fair over={results.find(({ status }) => status === 'scored')} />
       </div>
     </section>
   );
 }
 
-function Result(props: { problem: string | null; results: ReturnType<typeof resultText>[] }) {
-  const { problem, results } = props;
-  if (problem) return <b>{problem}</b>;
-  if (results.length === 0) return <p>Right range: 10 points. One range away: 3.</p>;
-  return results.map(({ text, points }) => (
-    <p key={text}>
+function Result({ text, points, isAbandoned }: ReturnType<typeof resultText>) {
+  return (
+    <p>
+      {isAbandoned && <b>Abandoned. </b>}
       {text} <b>{points}</b>
     </p>
-  ));
+  );
 }

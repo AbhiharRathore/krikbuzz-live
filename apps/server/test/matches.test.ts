@@ -152,6 +152,7 @@ describe('GET /api/matches/:id/balls', () => {
         target: null,
         requiredRate: null,
       },
+      winChance: expect.any(Number),
       commentary: expect.any(String),
       commentarySource: 'template',
       serverTs: expect.any(Number),

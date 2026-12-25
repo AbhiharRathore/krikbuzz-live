@@ -5,6 +5,7 @@ import type {
   Commentary,
   CrowdSplit,
   Hello,
+  InningsSummary,
   LeaderboardNews,
   OverScored,
   PredictionWindow,
@@ -26,7 +27,14 @@ export type Status = 'connecting' | 'live' | 'reconnecting' | 'unreachable';
 
 /** Everything that is not a ball. None of it is repeated after a lost connection. */
 export type News =
-  Hello | Commentary | PredictionWindow | CrowdSplit | OverScored | LeaderboardNews | ChatNews;
+  | Hello
+  | Commentary
+  | InningsSummary
+  | PredictionWindow
+  | CrowdSplit
+  | OverScored
+  | LeaderboardNews
+  | ChatNews;
 
 export interface ConnectionEvents {
   message(text: string): void;

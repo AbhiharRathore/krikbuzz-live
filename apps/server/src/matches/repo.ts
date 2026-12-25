@@ -4,6 +4,7 @@ import type pg from 'pg';
 import type { Line } from '../ai/commentary';
 import type { MatchState, SimulatedBall } from '../simulator/engine';
 import type { Position } from './openOver';
+import { winChanceAfter } from './winChance';
 
 /** How many balls are kept and sent, about 67 minutes. */
 export const HISTORY_BALLS = 2000;
@@ -126,6 +127,7 @@ export async function saveBall(
     seq,
     matchId,
     ...ball,
+    winChance: winChanceAfter(ball),
     commentary: null,
     commentarySource: null,
     serverTs: createdAt.getTime(),
@@ -170,9 +172,11 @@ export async function latestSeqOf(pool: pg.Pool, matchId: string): Promise<numbe
   return rows[0]?.last_seq ?? 0;
 }
 
+type StoredRow = Omit<Ball, 'type' | 'winChance' | 'serverTs'> & { createdAt: Date };
+
 /** Balls after `since`, oldest first, but only from the newest HISTORY_BALLS (decision 11). */
 export async function listBalls(pool: pg.Pool, matchId: string, since: number): Promise<Ball[]> {
-  const { rows } = await pool.query<Omit<Ball, 'type' | 'serverTs'> & { createdAt: Date }>(
+  const { rows } = await pool.query<StoredRow>(
     `SELECT seq, match_id AS "matchId", cycle, innings, over, ball_in_over AS "ballInOver",
        batter, non_striker AS "nonStriker", bowler, runs_bat AS "runsBat",
        extra_type AS "extraType", extra_runs AS "extraRuns", is_legal AS "isLegal",
@@ -187,6 +191,7 @@ export async function listBalls(pool: pg.Pool, matchId: string, since: number): 
   return rows.map(({ createdAt, ...ball }) => ({
     type: 'ball',
     ...ball,
+    winChance: winChanceAfter(ball),
     serverTs: createdAt.getTime(),
   }));
 }

@@ -59,26 +59,38 @@ export function sharesOf(counts: string | undefined): number[] | null {
 }
 
 /**
- * The newest guess with points. If a newer one came to nothing, because its over was not finished,
- * that one comes first. In the first over of an innings, these are still the ones from before.
+ * The newest guess with points. If a guess after it came to nothing, that one comes first. In the
+ * first over of an innings, these are still the ones from the innings before.
  */
-export function latestResults(guesses: Guess[], now: OverId): Guess[] {
-  const oldest = inningsNumber(now) - (now.over === 0 ? 1 : 0);
+export function latestResults(guesses: Guess[], balls: Ball[]): Guess[] {
+  const now = balls.at(-1);
+  if (!now) return [];
+  const isBefore = (ball: Ball) => inningsNumber(ball) < inningsNumber(now);
+  const oldest = (now.over === 0 && balls.filter(isBefore).at(-1)) || now;
   const results = guesses.filter(
-    (guess) => guess.status !== 'pending' && inningsNumber(guess) >= oldest,
+    (guess) => guess.status !== 'pending' && inningsNumber(guess) >= inningsNumber(oldest),
   );
   const withPoints = results.find(({ status }) => status === 'scored');
-  return results.filter((guess, i) => i === 0 || guess === withPoints);
+  const lost = results.slice(0, withPoints && results.indexOf(withPoints)).slice(-1);
+  return withPoints ? [...lost, withPoints] : lost;
 }
 
-export function resultText({ over, bucket, status, actualRuns, points }: Guess) {
+export function resultText(guess: Guess, balls: Ball[]) {
+  const { over, bucket, status, actualRuns, points } = guess;
   const name = `Over ${over + 1}`;
   if (status === 'void') {
-    return { text: `${name} was not finished, so your guess doesn't count.`, points: '' };
+    // A new match can cut an over off. Its secret stays secret then, so nobody can check it.
+    const isAbandoned = balls.some((ball) => isSameOver(ball, guess));
+    return {
+      text: `${name} was ${isAbandoned ? 'not finished' : 'never bowled'}, so your guess doesn't count.`,
+      points: '',
+      isAbandoned,
+    };
   }
   return {
     text: `${name}: ${count(actualRuns ?? 0, 'run')}. You picked ${rangeLabel(bucket)},`,
     points: points ? `+${points} points` : 'no points',
+    isAbandoned: false,
   };
 }
 

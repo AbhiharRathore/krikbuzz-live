@@ -86,6 +86,12 @@ What it cannot stop: words without a number can still be a stretch ("is dominati
 
 Calls are limited per hour, separately for each use, and the limits hold for all servers together. More in [decision A55](docs/DECISIONS.md).
 
+## Fair overs and the chance of winning
+
+**"Was it fair?"** Before every over, the server publishes a seal, the hash of a secret. The secret and the votes of the fans together decide the over. Afterwards the secret is published, and the fan's own device opens the seal, rolls the over again and compares it with the balls that were bowled. This proves that the dice were not swapped after they were announced. It does not prove that nobody looked at them: the server knows the secret, so its operator could work out an over beforehand.
+
+**The chance of winning** is exact for this simulator, not a model of real cricket. The server works backwards from the end of an innings: the chance now is the average of the chances after every ball that could come next ([decision A60](docs/DECISIONS.md)).
+
 ## API contract
 
 | Method / path | Auth | Body | Success | Errors |

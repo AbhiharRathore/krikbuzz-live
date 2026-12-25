@@ -207,3 +207,14 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - The latest summary is stored, and sent to everybody who connects. Without that, a fan who comes in the second innings would never see the first one's.
   - **6 calls an hour, 10 minutes apart.** An innings takes about 4 minutes, so about every third summary is by the AI. With 10 calls for commentary, a page left open all day uses 384 of the 500 calls a day.
   - If the server stops in the seconds between the last ball and the summary, that innings has none. The next one comes 4 minutes later.
+- **A60. Chance of winning, "Was it fair?" and Ask on the page (25 Dec).**
+  - **The chance of winning is exact for this simulator.** A table has every state of an innings: balls left, wickets left, runs still needed, and free hit or not. It is filled from the end of the innings to its start. The chance now is the average of the chances after every possible ball. The odds are the ones the overs are rolled with, so it says nothing about real cricket.
+  - It is worked out on the server, once when it starts, because a phone would freeze meanwhile.
+  - `winChance` is always the chance of `teamA`. So the bar never swaps sides when the teams change, and the page does not need to know who is batting.
+  - **A tie counts as half a win for both,** so that the two numbers always add up to 100%. The page shows 1% to 99% until the match is over, because until then nothing is certain.
+  - It is not stored. Every ball already has the score it needs, so balls from before this change have it too.
+  - **"Was it fair?" is checked on the fan's own device.** It asks for the secret, the votes and the balls, and rolls the over again. If the page was open before the over, it uses the seal it got then, so a server that changes seal and secret afterwards is found out. Otherwise it has to take the seal that the server sends now, and the proof says which one it was.
+  - The check is offered next to the result of a guess. An over that was cut off by a new match says "Abandoned" there (A40), and one that was never bowled says so.
+  - **Ask needs a login,** because there is a limit for every fan. The login opens by itself, and the question goes on after it. The page says that some questions go to Google, before anybody writes one.
+  - "See the 20 balls behind this" asks the server for the balls, because the page keeps only the newest 300.
+  - The summary of an innings is on the Scorecard page: at the top during the second innings, and below the scores once a new match has begun. A short message says when a new one is there. On a phone, the first page has no room for it.

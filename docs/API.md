@@ -62,6 +62,7 @@ Returns `{ "balls": [...] }` with every ball after `since`, oldest first. Each b
     "runs": 132, "wickets": 4, "overs": "14.3", "legalBalls": 87,
     "runRate": 9.1, "target": 171, "requiredRate": 7.09
   },
+  "winChance": 0.75,
   "commentary": null, "commentarySource": null,
   "serverTs": 1766338200123
 }
@@ -69,6 +70,7 @@ Returns `{ "balls": [...] }` with every ball after `since`, oldest first. Each b
 
 `over` counts from 0. `ballInOver` is the number of legal balls in the over after this one. `serverTs` is when the ball was bowled, in milliseconds. `commentary` is `null` on a new ball and is filled in a little later; `commentarySource` is then `"ai"` or `"template"`.
 
+`winChance` is the chance that `teamA` wins this match, after this ball and whoever is batting: 0.01 to 0.99, and only once the match is over 0, 1, or 0.5 for a tie. It is worked out from the score and the odds of the simulator, never from balls that are already rolled.
 
 - `since` is a whole number of 0 or more. Leaving it out means 0. Anything else is a 400.
 - Only the newest 2,000 balls are kept, about 67 minutes. If balls after `since` are already gone, the answer starts at the oldest one left and also has `"truncated": true`. A client should then forget the balls it has and start again from this answer.

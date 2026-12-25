@@ -609,3 +609,29 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - After the second innings, the next match starts 2 seconds later, so its summary arrives when the new match has begun.
   - The check for "best" and "most" knows a list of words. "Kale was the hero" can still be wrong.
   - Old summaries are not deleted. They add less than 1 MB a day.
+
+## 25 Dec 2026 — F8 Ask, "Was it fair?", summary and chance of winning on the page
+
+- **AI generated:** all of it. New are `winChance.ts` (one in `packages/shared` with the odds, one in the server with the side), `live/fairness.ts`, the pop-ups `Reveal.tsx` and `Fair.tsx`, and `WinBar.tsx`, `Behind.tsx` and `Summary.tsx`. Ask, the results of the guesses and the Scorecard page were changed. The look comes from the prototype, which AI made too. The tests were written first, and all of the new ones failed.
+- **How it works:**
+  - **Chance of winning:** the server fills a table from the end of an innings to its start, for every number of balls, wickets and runs left. That takes 0.3 seconds, once when it starts. After that, every ball is a look into the table.
+  - **"Was it fair?":** the page remembers the seal of every over that it hears about. The check asks for the secret, the votes and the balls, rolls the over again with the same shared code, and shows both overs below each other.
+  - **Ask** works like the chat: without a login, that opens first, and then the question goes on by itself. Every number has a link to the balls behind it.
+- **How it is tested:**
+  - The numbers that were worked out before writing the code come out again: 160 runs from 120 balls is 0.485, and 39 from 33 with 6 wickets left is 0.706.
+  - 1,500 whole matches were bowled with the real engine. When the table said 75%, that team won 76% of the time, and the other steps from 3% to 97% were as close.
+  - Every over of a whole match passes the check. It fails if one ball, one vote, the secret or the seal is changed, or if a ball is missing.
+  - The real server ran with Chrome at 360×640 and 1280×800: sign up in the middle of a guess, the check of that over, two questions and their balls, the summary at the end of an innings, and a new match that cuts an over off. Then again with the keyboard alone, with text at 200%, without a network, and with too many questions. The page had no errors.
+  - 57 mistakes were made on purpose in a copy of the code. The tests found 53, and with better tests now all of them.
+- **What broke:**
+  - The new bar made the first page 23 pixels too high for a small phone, so there is less empty space now.
+  - The frame around a selected link went right through the line above it.
+  - After a cut-off match, a less important message pushed "Abandoned" off the screen of a small phone.
+- **To check by hand:**
+  - [ ] On the live website: guess an over, then "Was it fair?" and "Show the proof"
+  - [ ] Ask something that is not one of the examples, and look at the balls behind the answer
+  - [ ] Agree with decision A60
+- **Trade-offs:**
+  - A page has no seal of its own for the over that starts right after it was opened. The proof says so.
+  - The check asks for the last 300 balls, although it needs only one over. Compressed, that is about 12 KB.
+  - Only somebody who has guessed sees the link to the check.

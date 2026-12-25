@@ -29,7 +29,7 @@ const DOT: Result = { runsBat: 0, extraType: null, extraRuns: 0, wicket: false }
 const extra = (extraType: ExtraType): Result => ({ ...DOT, extraType, extraRuns: 1 });
 
 /** Typical T20 odds, doubled to keep them whole numbers. Only their proportions matter. */
-const RESULTS: [weight: number, Result][] = [
+export const RESULTS: [weight: number, Result][] = [
   [68, DOT],
   [72, { ...DOT, runsBat: 1 }],
   [16, { ...DOT, runsBat: 2 }],

@@ -67,10 +67,27 @@ describe('the result of a guess', () => {
     [{}, 'Over 14: 5 runs. You picked 0–5,', '+10 points'],
     [{ bucket: '6-10', points: 3 }, 'Over 14: 5 runs. You picked 6–10,', '+3 points'],
     [{ bucket: '11+', points: 0, actualRuns: 1 }, 'Over 14: 1 run. You picked 11+,', 'no points'],
-    [dropped, "Over 14 was not finished, so your guess doesn't count.", ''],
   ] as [Partial<Guess>, string, string][])('for %o', (change, text, points) => {
-    expect(resultText(guess(at(13), change))).toEqual({ text, points });
+    expect(resultText(guess(at(13), change), [])).toEqual({
+      ...{ text, points, isAbandoned: false },
+    });
   });
+
+  it('is "Abandoned" if a new match has cut the over off', () => {
+    const balls = [fakeBall(1, at(12)), fakeBall(2, at(13)), fakeBall(3, at(0, 1, 2))];
+    expect(resultText(guess(at(13), dropped), balls)).toEqual({
+      text: "Over 14 was not finished, so your guess doesn't count.",
+      ...{ points: '', isAbandoned: true },
+    });
+    // The innings was over before it began.
+    expect(resultText(guess(at(14), dropped), balls)).toEqual({
+      text: "Over 15 was never bowled, so your guess doesn't count.",
+      ...{ points: '', isAbandoned: false },
+    });
+  });
+
+  /** The page has the balls of these overs, one for each. */
+  const seen = (...overs: OverId[]) => overs.map((id, i) => fakeBall(i + 1, id));
 
   it('is the newest one of this innings', () => {
     const guesses = [
@@ -79,25 +96,35 @@ describe('the result of a guess', () => {
       guess(at(12)),
       guess(at(3)),
     ];
-    expect(latestResults(guesses, at(15))).toEqual([guess(at(13))]);
-    expect(latestResults([], at(15))).toEqual([]);
+    expect(latestResults(guesses, seen(at(15)))).toEqual([guess(at(13))]);
+    expect(latestResults([], seen(at(15)))).toEqual([]);
+    expect(latestResults(guesses, [])).toEqual([]);
   });
 
   it('also mentions a newer guess that came to nothing', () => {
     // All out in over 13: over 14 is never bowled.
     const guesses = [guess(at(13), dropped), guess(at(12)), guess(at(11))];
-    expect(latestResults(guesses, at(12))).toEqual([guess(at(13), dropped), guess(at(12))]);
-    expect(latestResults([guess(at(13), dropped)], at(12))).toHaveLength(1);
+    expect(latestResults(guesses, seen(at(12)))).toEqual([guess(at(13), dropped), guess(at(12))]);
+    expect(latestResults([guess(at(13), dropped)], seen(at(12)))).toHaveLength(1);
   });
 
   it('stays for the first over of the next innings or match, and then goes', () => {
     const last = guess(at(19));
-    expect(latestResults([last], at(0, 2))).toEqual([last]);
-    expect(latestResults([last], at(1, 2))).toEqual([]);
-    expect(latestResults([last], at(0, 1, 2))).toEqual([]); // that is a whole innings ago
+    expect(latestResults([last], seen(at(19), at(0, 2)))).toEqual([last]);
+    expect(latestResults([last], seen(at(19), at(0, 2), at(1, 2)))).toEqual([]);
+    // That is a whole innings ago.
+    expect(latestResults([last], seen(at(19), at(19, 2), at(0, 1, 2)))).toEqual([]);
     const end = guess(at(19, 2));
-    expect(latestResults([end], at(0, 1, 2))).toEqual([end]);
-    expect(latestResults([end], at(1, 1, 2))).toEqual([]);
+    expect(latestResults([end], seen(at(19, 2), at(0, 1, 2)))).toEqual([end]);
+    expect(latestResults([end], seen(at(19, 2), at(0, 1, 2), at(1, 1, 2)))).toEqual([]);
+  });
+
+  it('also stays if a new match has cut off the first innings', () => {
+    // Somebody who guesses every over has lost two. The one that was cut off says it all.
+    const guesses = [guess(at(8), dropped), guess(at(7), dropped), guess(at(6)), guess(at(5))];
+    const balls = seen(at(7), at(0, 1, 2));
+    expect(latestResults(guesses, balls)).toEqual(guesses.slice(1, 3));
+    expect(latestResults(guesses.slice(0, 2), balls)).toEqual([guesses[1]]);
   });
 });
 

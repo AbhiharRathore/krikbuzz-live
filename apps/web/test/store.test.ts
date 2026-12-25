@@ -1,4 +1,4 @@
-import type { Ball } from '@krikbuzz/shared/types';
+import type { Ball, InningsSummary } from '@krikbuzz/shared/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBall, range } from '../../server/test/balls';
 import type { MatchInfo } from '../src/live/api';
@@ -229,6 +229,42 @@ describe('the line that follows a ball', () => {
     events.onStatus('live');
     events.onBall(fakeBall(4), true);
     expect(lines(state().balls)).toEqual([null, 'Line 2', null, null]);
+  });
+});
+
+describe('the summary of an innings', () => {
+  const summary: InningsSummary = {
+    ...{ type: 'innings_summary', cycle: 1, innings: 1, text: 'They made 150.', source: 'ai' },
+    highlights: [],
+  };
+
+  it('is announced for a moment when it comes, and stays on the page', () => {
+    const { events, state } = open();
+    events.onStatus('live');
+    events.onNews(summary);
+    expect(state()).toMatchObject({ summary, notice: 'The innings in short: see Scorecard.' });
+    vi.advanceTimersByTime(6000);
+    expect(state()).toMatchObject({ summary, notice: null });
+  });
+
+  it('is there for somebody who comes later, without a message', () => {
+    const { events, state } = open();
+    events.onNews(summary); // it comes right after "hello", before the balls
+    expect(state()).toMatchObject({ summary, notice: null });
+    events.onStatus('live');
+    expect(state()).toMatchObject({ summary, notice: null });
+  });
+
+  it('shows its message for the whole time, also right after another one', () => {
+    const { events, replay, state } = open();
+    events.onStatus('live');
+    events.onStatus('reconnecting');
+    replay(1, 2);
+    events.onStatus('live');
+    vi.advanceTimersByTime(4000);
+    events.onNews(summary);
+    vi.advanceTimersByTime(5000);
+    expect(state().notice).toContain('in short');
   });
 });
 

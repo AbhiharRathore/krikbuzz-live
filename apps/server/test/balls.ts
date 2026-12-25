@@ -28,6 +28,7 @@ export function fakeBall(seq: number, change: Partial<Ball> = {}): Ball {
       target: null,
       requiredRate: null,
     },
+    winChance: 0.5,
     commentary: null,
     commentarySource: null,
     serverTs: 1_766_338_200_000 + seq,
