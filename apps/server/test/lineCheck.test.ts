@@ -1,6 +1,6 @@
 import type { ExtraType, WicketKind } from '@krikbuzz/shared/types';
 import { describe, expect, it } from 'vitest';
-import { type BallKind, finishLine, kindOf } from '../src/ai/lineCheck';
+import { type BallKind, finishLine, kindOf, withoutNames } from '../src/ai/lineCheck';
 import { fakeBall } from './balls';
 
 const names = { batter: 'R. Kale', nonStriker: 'A. Desai', bowler: 'H. Nagar' };
@@ -101,6 +101,13 @@ const TRUE_ON: [word: string, kinds: string[]][] = [
   ['ropes', ['four', 'six']],
   ['misses it', KINDS.filter((kind) => kind !== 'dot')],
   ['beaten', KINDS.filter((kind) => kind !== 'dot')],
+  ['leaves it', KINDS.filter((kind) => kind !== 'dot')],
+  ['lets it go', KINDS.filter((kind) => kind !== 'dot')],
+  ['past', KINDS.filter((kind) => kind !== 'dot')],
+  ['through to the keeper', KINDS.filter((kind) => kind !== 'dot')],
+  ['again', ['runs']],
+  ['another', ['runs']],
+  ['next', ['noball']],
 ];
 
 describe('words that say what happened', () => {
@@ -124,7 +131,7 @@ describe('a line is rejected for', () => {
     ['a tag', 'not allowed', '<b>{{batter}}</b> blocks it'],
     ['an unknown placeholder', 'not allowed', '{{batter}} looks at {{umpire}}'],
     ['a fielder when there is none', 'not allowed', '{{fielder}} stops {{batter}}'],
-    ['a number word', 'number word', '{{batter}} blocks another five'],
+    ['a number word', 'number word', '{{batter}} blocks all five'],
     ['a milestone', 'number word', '{{batter}} is close to a century'],
     ['a typed name', 'typed name', '{{batter}} blocks it, says Desai'],
     ['a typed name in small letters', 'typed name', '{{batter}}, or kale, blocks it'],
@@ -138,6 +145,8 @@ describe('a line is rejected for', () => {
     ['the side', 'nobody can know', '{{batter}} pushes it to the leg side'],
     ['a dropped chance', 'nobody can know', '{{batter}} is dropped'],
     ['the result of the match', 'nobody can know', '{{batter}} wins the match'],
+    ['its place in the over', 'nobody can know', '{{batter}} blocks it to end the over'],
+    ['what came before', 'nobody can know', '{{batter}} finally hits it'],
   ])('%s', (_what, reason, line) => {
     expect(check(line)).toMatch(/^rejected: /);
     expect(check(line)).toContain(reason);
@@ -152,4 +161,15 @@ describe('a line is rejected for', () => {
   it('giving the bowler a run out', () => {
     expect(check('{{bowler}} gets {{batter}}', BALLS.runout)).toMatch(/^rejected/);
   });
+});
+
+it('can take the names out of a line, so that it can be said about other players', () => {
+  const said = 'Parmar holds it off Nagar, and Kale has to go. Well held, Parmar.';
+  expect(withoutNames(said, BALLS.caught)).toBe(
+    '{{fielder}} holds it off {{bowler}}, and {{batter}} has to go. Well held, {{fielder}}.',
+  );
+  const runOut = out('runout', 'T. Rane', 'A. Desai');
+  expect(withoutNames('Desai is run out by Rane.', runOut)).toBe(
+    '{{batter}} is run out by {{fielder}}.',
+  );
 });

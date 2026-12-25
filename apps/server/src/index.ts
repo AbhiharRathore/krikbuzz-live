@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import type { Ball } from '@krikbuzz/shared/types';
 import { createCommentator } from './ai/commentary';
 import { createLlm } from './ai/llm';
 import { createApp } from './app';
@@ -29,7 +30,12 @@ async function main(): Promise<void> {
   console.log(config.llm ? `AI: ${config.llm.model}` : 'No AI: LLM_API_KEY is not set');
   const commentator =
     llm &&
-    createCommentator({ llm, hourly: config.llm!.hourly.commentary, watchers: () => hub.size() });
+    createCommentator({
+      llm,
+      hourly: config.llm!.hourly.commentary,
+      watchers: () => hub.size(),
+      said: ring.after(0).balls.map(({ text }) => JSON.parse(text) as Ball),
+    });
   const news = startNews({ pool, bus, hub, ring, matchId: MATCH_ID });
 
   // The port opens only now, so no visitor ever reaches a server without its balls.

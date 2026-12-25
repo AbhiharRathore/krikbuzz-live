@@ -564,3 +564,24 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - With 10 calls an hour, only about 1 ball in 40 has a line of the AI. All others are templates.
   - The check knows a list of words. A line without them can still be wrong, such as "blocks it" on a ball that was missed.
   - The same 8 lines come back often for the most usual balls.
+
+## 25 Dec 2026 — Good lines of the AI are used again
+
+- **AI generated:** the queue of lines in `ai/commentary.ts`, `withoutNames` and the new words in `ai/lineCheck.ts`, and the tests. The tests were written first, and 19 of them failed.
+- **Why:** with 10 calls an hour, only 1 ball in 40 had a line of the AI. The lines have no names in them, so I decided to use the good ones again.
+- **How it works:** every kind of ball has a queue with our 8 templates and the lines of the AI that were right. The first one that fits the ball is said and goes to the back.
+- **What I found before writing it:** 6 of the 38 lines on the live website would have been wrong the second time or did not fit the picture, such as "taps it gently and sets off again" on a single run, or "watches the ball sail safely past" on a dot ball. So the check became stricter first. It now drops exactly those 6, and the other 32 are kept.
+- **How it is tested:**
+  - A line comes back only after all the others for that kind of ball, with the new batter's name, and never on another kind.
+  - The lines of balls that are not bowled yet never come out early.
+  - After a restart, lines are taken from the stored balls, and a wrong one among them is not.
+  - 19 mistakes were made on purpose in a copy of the code, and the tests found all of them.
+- **What broke:**
+  - One test collected all balls of a match that never ends, until the memory was full. It now takes only the first ball.
+  - A template said "has to try again", which the new check does not allow. My first new wording had "do" in it, which is Hindi for two.
+- **To check by hand:**
+  - [ ] Leave the live website open for an hour, and then read 20 lines. Do they still fit?
+  - [ ] Agree with decision A58
+- **Trade-offs:**
+  - A bad line that gets past the check now comes back until 100 newer ones have replaced it, or until the check is changed.
+  - It took about 50 lines of code, twice as many as planned, because of the restart and the stricter check.

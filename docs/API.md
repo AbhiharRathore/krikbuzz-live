@@ -137,7 +137,7 @@ The live feed. It needs no login, and every message is JSON. After connecting, a
 
 ### Commentary
 
-`{ "type": "commentary", "ballSeq": 1042, "text": "Kale finds the gap, and nobody can stop it.", "source": "template" }` follows every live ball. `source` is `"ai"` or `"template"`.
+`{ "type": "commentary", "ballSeq": 1042, "text": "Kale finds the gap, and nobody can stop it.", "source": "template" }` follows every live ball. `source` is `"ai"` or `"template"`. A good line of the AI may be used again for later balls, with other names.
 
 - The ball itself comes first, with `commentary: null`, and never waits for its line.
 - The text never repeats the result, so show it next to the ball. It has no digits.

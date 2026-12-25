@@ -93,7 +93,8 @@ describe('step', () => {
   });
 
   it('uses the lines of the AI, like the ball that comes by itself', async () => {
-    const commentator = { startOver: () => {}, lineFor: () => 'Kale waits.' };
+    const line = { text: 'Kale waits.', source: 'ai' as const };
+    const commentator = { startOver: () => {}, lineFor: () => line };
     const deps = { pool, jwtSecret: SECRET, ring: new RingBuffer(), bus: noBus };
     await play(1);
     await simulate({}, createApp({ ...deps, commentator }));

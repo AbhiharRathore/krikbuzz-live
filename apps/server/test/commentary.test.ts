@@ -11,6 +11,7 @@ import { type MatchState, newMatch, type SimulatedBall } from '../src/simulator/
 import { TEAMS } from '../src/simulator/roster';
 import { step } from '../src/simulator/step';
 import { tick } from '../src/simulator/ticker';
+import { fakeBall } from './balls';
 import { hangs, refuses, says, startFakeLlm } from './fakeLlm';
 import { bowlFrom } from './simulate';
 import { createTestDb, noBus } from './testDb';
@@ -50,13 +51,17 @@ describe('the AI', () => {
       asked.push(question);
       return new Promise<string | null>((resolve) => (answer = resolve));
     };
-    commentator = createCommentator({ llm, hourly: 10, watchers: () => watchers });
+    commentator = createCommentator({ llm, hourly: 10, watchers: () => watchers, said: [] });
   });
   afterEach(() => void vi.useRealTimers());
 
   const settle = () => new Promise((resolve) => setImmediate(resolve));
+  /** What the AI has said about these balls. Null where a template was used. */
   const linesFor = (balls: SimulatedBall[], firstSeq: number) =>
-    balls.map((ball, i) => commentator.lineFor(firstSeq + i, ball));
+    balls.map((ball, i) => {
+      const said = commentator.lineFor(firstSeq + i, ball);
+      return said?.source === 'ai' ? said.text : null;
+    });
   const plain: SimulatedBall = { ...over.first, runsBat: 0, extraType: null, wicket: null };
 
   it('is asked once per over, for the balls that are still to come', () => {
@@ -73,7 +78,7 @@ describe('the AI', () => {
       if (state.innings.wickets === 3) break;
       commentator = createCommentator({
         llm: async (...question) => (asked.push(question), null),
-        ...{ hourly: 10, watchers: () => 1 },
+        ...{ hourly: 10, watchers: () => 1, said: [] },
       });
       commentator.startOver(1, state);
     }
@@ -100,7 +105,7 @@ describe('the AI', () => {
 
   it('is not waited for, and a line that comes too late is not used', async () => {
     commentator.startOver(1, over.after);
-    expect(commentator.lineFor(2, plain)).toBeNull();
+    expect(linesFor([plain], 2)).toEqual([null]);
     const late = answer;
     commentator.startOver(7, nextOver.after);
     late(reply([line(0), line(1), line(2), line(3), line(4), line(5), line(6)]));
@@ -165,6 +170,106 @@ describe('the AI', () => {
   });
 });
 
+describe('a good line of the AI', () => {
+  const plain = fakeBall(1, { batter: 'R. Kale', bowler: 'H. Nagar' });
+  const single: Ball = { ...plain, runsBat: 1 };
+  const caught = (bowler: string): Ball => ({
+    ...{ ...plain, bowler },
+    wicket: { kind: 'caught', playerOut: 'R. Kale', fielder: 'O. Parmar' },
+  });
+  const { state } = bowlFrom(newMatch(1)).next().value!;
+  let answer: string[];
+  let seq: number;
+  let commentator: Commentator;
+  const start = (said: Ball[] = []) => {
+    const llm = async () => reply(answer);
+    commentator = createCommentator({ llm, hourly: Infinity, watchers: () => 1, said });
+  };
+  beforeEach(() => {
+    seq = 1;
+    start();
+  });
+
+  const say = (ball: Ball) => commentator.lineFor(++seq, ball)!;
+  const sayTimes = (times: number, ball: Ball) => Array.from({ length: times }, () => say(ball));
+  /** The AI writes about the balls that follow. */
+  async function write(...lines: string[]): Promise<void> {
+    answer = lines;
+    commentator.startOver(seq, state);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+
+  it('is said again, about other players, after everything else for that kind of ball', async () => {
+    await write('{{batter}} waits!', '{{batter}} waits!!');
+    expect(sayTimes(2, plain).map(({ text }) => text)).toEqual(['Kale waits!', 'Kale waits!!']);
+    const others = sayTimes(8, plain);
+    expect(new Set(others.map(({ text }) => text)).size).toBe(8);
+    expect(others.every(({ source }) => source === 'template')).toBe(true);
+    const desai = { ...plain, batter: 'A. Desai' };
+    expect([say(desai), say(desai)]).toEqual([
+      { text: 'Desai waits!', source: 'ai' },
+      { text: 'Desai waits!!', source: 'ai' },
+    ]);
+    expect(sayTimes(8, plain)).toEqual(others); // and so on, always in turns
+  });
+
+  it('is not said about another kind of ball', async () => {
+    await write('{{batter}} waits!');
+    say(plain);
+    expect(sayTimes(20, single).some(({ source }) => source === 'ai')).toBe(false);
+  });
+
+  it('stays a secret until its own ball is bowled', async () => {
+    await write('{{batter}} waits!', '{{batter}} waits!!', '{{batter}} waits!!!');
+    say(plain);
+    seq = 100; // these balls have no lines of their own
+    const said = new Set(sayTimes(30, plain).map(({ text }) => text));
+    expect(said).toContain('Kale waits!');
+    expect(said).not.toContain('Kale waits!!');
+  });
+
+  it('is kept only if it was right', async () => {
+    await write('{{batter}} hits a six!');
+    const said = sayTimes(20, plain);
+    expect(said.every(({ source }) => source === 'template')).toBe(true);
+    expect(log).toHaveLength(1); // and nobody tries it again
+  });
+
+  it('has to wait if it does not fit the players', async () => {
+    await write('{{fielder}} holds it off {{bowler}}, and {{batter}} has to go');
+    expect(say(caught('H. Nagar')).source).toBe('ai');
+    // Here the bowler took the catch, so there are not three people to talk about.
+    expect(sayTimes(20, caught('O. Parmar')).some(({ source }) => source === 'ai')).toBe(false);
+    expect(say(caught('T. Rane')).text).toBe('Parmar holds it off Rane, and Kale has to go.');
+  });
+
+  it('has to make room if there are too many', async () => {
+    const wait = (i: number) =>
+      `{{batter}} ${'waits '.repeat(1 + (i % 9))}${'!'.repeat(1 + i / 9)}`;
+    const all = Array.from({ length: 150 }, (_, i) => wait(i));
+    await write(...all);
+    const texts = sayTimes(150, plain).map(({ text }) => text);
+    const again = sayTimes(200, plain).map(({ text }) => text);
+    expect(new Set(again)).toEqual(new Set(texts.slice(-100)));
+  });
+
+  it('is still known after a restart, from the balls in the database', () => {
+    const stored = (text: string, commentarySource: 'ai' | 'template') => {
+      return { ...plain, commentary: text, commentarySource };
+    };
+    start([
+      stored('Kale waits for Nagar!', 'ai'),
+      stored('Kale waits and waits.', 'template'), // an old template, which may be gone by now
+      stored('Kale hits a six.', 'ai'), // an older server let this one through
+      stored('Kale waits for Nagar!', 'ai'),
+      plain,
+    ]);
+    const others = sayTimes(20, { ...plain, batter: 'A. Desai' });
+    const byAi = others.filter(({ source }) => source === 'ai').map(({ text }) => text);
+    expect(byAi).toEqual(['Desai waits for Nagar!', 'Desai waits for Nagar!']);
+  });
+});
+
 describe('every ball', () => {
   let pool: pg.Pool;
   let drop: () => Promise<void>;
@@ -192,7 +297,7 @@ describe('every ball', () => {
     fake.requests.length = 0;
     fake.reply = says(reply(Array.from({ length: 12 }, (_, i) => line(i))));
     const llm = createLlm(pool, fake.config());
-    commentator = createCommentator({ llm, hourly: Infinity, watchers: () => 1 });
+    commentator = createCommentator({ llm, hourly: Infinity, watchers: () => 1, said: [] });
   });
 
   const stored = async (): Promise<{ seq: number; text: string; source: string }[]> =>

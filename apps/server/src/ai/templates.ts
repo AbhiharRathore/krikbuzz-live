@@ -63,7 +63,7 @@ export const TEMPLATES: Record<BallKind, string[]> = {
     'A gift from {{bowler}}. {{batter}} did not have to move.',
     '{{bowler}} loses control, and {{batter}} cannot reach it.',
     'That was never close to {{batter}}. An extra run and an extra ball.',
-    '{{batter}} watches it go by. {{bowler}} has to try again.',
+    '{{batter}} watches it go by. {{bowler}} must aim better.',
     'The ball gets away from {{bowler}}, and {{batter}} stays still.',
   ],
   noball: [

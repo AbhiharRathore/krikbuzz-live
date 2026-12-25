@@ -36,12 +36,18 @@ const CLAIMS: [words: RegExp, kinds: BallKind[]][] = [
   [/\bbyes?\b/gi, ['bye']],
   [/\b(?:no runs?|dots?)\b/gi, ['dot']],
   [/\bsingles?\b/gi, ['single']],
+  [/\b(?:again|another)\b/gi, ['runs']],
+  [/\bnext\b/gi, ['noball']],
   // The 3D ground shows a dot ball being hit to a fielder nearby.
   [/\b(?:runs?|running|ran|miss(?:es|ed)?|beat(?:s|en)?)\b/gi, NOT_A_DOT],
+  [/\b(?:leaves?|lets?|past|through)\b/gi, NOT_A_DOT],
 ];
-/** The match has no such data, and the 3D ground makes up its own direction for every shot. */
+/**
+ * The match has no such data, and the 3D ground makes up its own direction for every shot. The
+ * place in the over is known, but the line is said again later, about another ball.
+ */
 const UNKNOWN =
-  /\b(?:covers?|point|(?:mid|long)[ -]?(?:on|off|wicket)|(?:off|leg|on)[ -]?side|square|fine leg|third man|gully|slips?|straight|left|right|drop(?:s|ped)?|wins?|winning|won|match|game|innings|target|scores?)\b/i;
+  /\b(?:covers?|point|(?:mid|long)[ -]?(?:on|off|wicket)|(?:off|leg|on)[ -]?side|square|fine leg|third man|gully|slips?|straight|left|right|drop(?:s|ped)?|wins?|winning|won|match|game|innings|target|scores?|(?:the|this|that) over|last|final(?:ly)?|previous)\b/i;
 
 export function kindOf({ wicket, extraType, runsBat }: Bowled): BallKind {
   if (wicket) return wicket.kind;
@@ -57,7 +63,7 @@ export const lastName = (name: string) => name.split(' ').at(-1)!;
 
 /**
  * Puts the names into a line like "{{batter}} blocks it", or says why the line must not be used.
- * It has to be true for exactly this ball, whoever wrote it.
+ * It has to be true for every ball of this kind, whoever wrote it.
  */
 export function finishLine(line: string, ball: Bowled): Checked {
   const reject = (reason: string): Checked => ({ ok: false, reason });
@@ -80,6 +86,12 @@ export function finishLine(line: string, ball: Bowled): Checked {
   const text = tidy(line.replace(PLACEHOLDER, (_all, who: string) => people.get(who)!));
   if (text.length > LONGEST) return reject('too long');
   return { ok: true, text: /[.!?]$/.test(text) ? text : `${text}.` };
+}
+
+/** The way back: "Kale blocks it" becomes "{{batter}} blocks it". */
+export function withoutNames(text: string, ball: Bowled): string {
+  for (const [who, name] of peopleOf(ball)) text = text.replaceAll(name, `{{${who}}}`);
+  return text;
 }
 
 /** On a wicket, the batter is the one who is out. */
