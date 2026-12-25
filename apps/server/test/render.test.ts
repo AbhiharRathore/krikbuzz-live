@@ -17,6 +17,8 @@ const facts: Facts = {
     'i1.bat.r_kale.sixes': { value: '1 six', about: 'R. Kale', seqs: [4] },
     'i1.bat.a_desai.name': name('A. Desai'),
     'i1.bat.a_desai.runs': { value: '12 runs', about: 'A. Desai', seqs: [1] },
+    'i1.bowl.x.name': name('H. Nagar'),
+    'i1.bowl.x.runs': { value: '15 runs conceded', about: 'H. Nagar', seqs: [6, 7] },
     'last_over.name': { ...name('over 7 of innings 1'), value: 'over 7 of innings 1' },
     'last_over.runs': { value: '9 runs', about: 'over 7 of innings 1', seqs: [8, 9] },
   },
@@ -63,6 +65,17 @@ describe('a good answer', () => {
       '{{i1.total.name}} have {{i1.total.wickets}} wickets lost.',
       'Konkan Comets have 3 wickets lost.',
     ],
+    [
+      '{{i1.total.name}} ended up losing just {{i1.total.wickets}}.',
+      'Konkan Comets ended up losing just 3 wickets.',
+    ],
+    // The AI wrote this on the live website.
+    [
+      '{{i1.bowl.x.name}} bowled tightly, conceding only {{i1.bowl.x.runs}}.',
+      'H. Nagar bowled tightly, conceding only 15 runs.',
+    ],
+    ['{{i1.bowl.x.name}} concedes {{i1.bowl.x.runs}}.', 'H. Nagar concedes 15 runs.'],
+    ['{{i1.bowl.x.name}} has {{i1.bowl.x.runs}}.', 'H. Nagar has 15 runs conceded.'],
   ])('says a unit only once: %s', (text, expected) => {
     expect(answer(text)).toBe(expected);
   });

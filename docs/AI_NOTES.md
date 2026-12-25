@@ -601,6 +601,7 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - The real server ran with a make-believe AI and a browser through the end of both innings. The summary came 0.9 seconds after the last ball, a new visitor got it too, also after a restart, and the page had no errors.
   - 43 mistakes were made on purpose in a copy of the code. The tests found 37. For the other 6 there are now better tests, for example that a match has no result while it is still going on.
 - **What broke:** nothing in the code. But the page does not show the summary yet: that is task F8.
+- **On the live website:** the first two summaries by the real AI had the right names, numbers and result. But one said "conceding only 15 runs conceded", because the fact ends in the same word. The server already took such a word away after "conceded", and now it also does so after "conceding" and "conceding only".
 - **To check by hand:**
   - [ ] Read a few summaries by the real AI
   - [ ] Agree with decision A59

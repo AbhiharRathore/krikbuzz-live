@@ -70,9 +70,9 @@ export function renderAnswer(text: string, facts: Facts): Rendered {
     about = fact.about;
     isNamed ||= fact.isName === true;
     number = /^\d/.test(fact.value) ? fact.value : '';
-    // "have lost {{…}}" is "have lost 3 wickets", and not "have lost 3 wickets lost".
-    const said = /(lost|conceded)\s+$/.exec(answer)?.[1];
-    answer += said ? fact.value.replace(new RegExp(` ${said}$`), '') : fact.value;
+    // "conceding only {{…}}" is "conceding only 15 runs", and not "15 runs conceded".
+    const said = /\b(los|conced)\w+\s+(?:(?:only|just)\s+)?$/i.exec(answer)?.[1];
+    answer += said ? fact.value.replace(new RegExp(` ${said}\\w+$`, 'i'), '') : fact.value;
     for (const seq of fact.seqs) sources.add(seq);
   }
 
