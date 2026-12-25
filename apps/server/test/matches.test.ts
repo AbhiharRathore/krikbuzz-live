@@ -218,5 +218,7 @@ describe('GET /api/matches/:id/balls', () => {
     const res = await get('/api/matches/nope/balls?since=0');
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: 'match_not_found', message: expect.any(String) });
+    // Postgres does not take this character at all.
+    expect((await get('/api/matches/demo%00/balls')).status).toBe(400);
   });
 });

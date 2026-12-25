@@ -24,6 +24,7 @@ const signupSchema = z.object({
     .trim()
     .min(1)
     .max(50)
+    .regex(/[^\p{C}\p{Z}]/u, 'There is nothing to read')
     .regex(/^\P{Cc}*$/u, 'Control characters are not allowed'),
 });
 

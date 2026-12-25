@@ -104,6 +104,13 @@ describe('POST /api/matches/:id/chat', () => {
     expect(published).toEqual([]);
   });
 
+  it('answers 401 if the account of a valid token is gone, so that the page logs in again', async () => {
+    const gone = Math.max(asha, dev) + 1000;
+    const res = await say(gone, { text: 'hello' });
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual(errorBody('unauthorized'));
+  });
+
   it('accepts 280 characters, and ignores fields a fan must not choose', async () => {
     const text = 'a'.repeat(280);
     const res = await say(asha, { text, userId: dev, user: { name: 'Dev' }, id: 1 });

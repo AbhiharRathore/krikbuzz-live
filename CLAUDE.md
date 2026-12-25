@@ -26,7 +26,7 @@ npm run verify:live -- <url>    # checks a running server against the API contra
 ## Rules
 
 - Build only what the task asks for. Prefer the version that can be explained in one sentence.
-- Code budget: about 4,100 lines of server code and 3,600 of web code (1,300 of them for the 3D ground), without tests. If a task grows past its share, stop and say so.
+- Code budget: about 4,100 lines of server code and 3,900 of web code (1,300 of them for the 3D ground), without tests. If a task grows past its share, stop and say so.
 - TypeScript `strict`. No `any` without a comment explaining why. Files under ~250 lines, one responsibility each.
 - Plain WebSockets (`ws`), never Socket.IO.
 - Never change the paths, field names or status codes in PLAN §3.

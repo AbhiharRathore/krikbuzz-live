@@ -86,6 +86,7 @@ describe('POST /api/auth/signup', () => {
     ['a password under 6 characters', { ...asha, password: '12345' }],
     ['a password over 72 bytes', { ...asha, password: 'é'.repeat(37) }],
     ['a blank name', { ...asha, name: '   ' }],
+    ['a name that nobody can see', { ...asha, name: '\u200b\u2060\u202e' }],
     ['a name with a control character', { ...asha, name: 'A\u0000B' }],
     ['a password that is not text', { ...asha, password: 12345678 }],
   ])('returns 400 for %s', async (_name, body) => {
@@ -123,7 +124,10 @@ describe('POST /api/auth/login', () => {
     expect(unknown.body).toEqual(wrong.body);
   });
 
-  it('returns 400 when a field is missing', async () => {
+  it('returns 400 when a field is missing, or has a character that cannot be stored', async () => {
+    const strange = await login({ email: 'a\u0000b@example.com', password: 'secret-pass' });
+    expect(strange.status).toBe(400);
+    expect(strange.body).toEqual(errorBody('invalid_request'));
     const res = await login({ email: asha.email });
     expect(res.status).toBe(400);
     expect(res.body).toEqual(errorBody('invalid_request'));
