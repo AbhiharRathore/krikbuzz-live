@@ -17,6 +17,7 @@ it('reads the environment, lower-cases the admin email and defaults the port', (
     adminPassword: 'long-enough',
     demoFan: null,
     llm: null,
+    push: null,
   });
   expect(parseConfig({ ...env, PORT: '8080' }).port).toBe(8080);
 });
@@ -43,6 +44,27 @@ it.each([
   { DEMO_FAN_EMAIL: 'ADMIN@example.com', DEMO_FAN_PASSWORD: 'fan-password' },
 ])('rejects half a demo fan, or one with the admin email: %j', (fan) => {
   expect(() => parseConfig({ ...env, ...fan })).toThrow('DEMO_FAN_EMAIL');
+});
+
+describe('the keys for wicket alerts', () => {
+  const keys = { VAPID_PUBLIC_KEY: 'B'.repeat(87), VAPID_PRIVATE_KEY: 'x'.repeat(43) };
+
+  it('are a pair', () => {
+    const push = { publicKey: 'B'.repeat(87), privateKey: 'x'.repeat(43) };
+    expect(parseConfig({ ...env, ...keys }).push).toEqual(push);
+    expect(() => parseConfig({ ...env, ...keys, VAPID_PUBLIC_KEY: '' })).toThrow('VAPID_');
+    expect(() => parseConfig({ ...env, ...keys, VAPID_PRIVATE_KEY: '' })).toThrow('VAPID_');
+  });
+
+  it('have the right length, so that they are not mixed up, and are never printed', () => {
+    const mixedUp = {
+      VAPID_PUBLIC_KEY: keys.VAPID_PRIVATE_KEY,
+      VAPID_PRIVATE_KEY: keys.VAPID_PUBLIC_KEY,
+    };
+    const parse = () => parseConfig({ ...env, ...mixedUp });
+    expect(parse).toThrow('VAPID_PRIVATE_KEY');
+    expect(parse).not.toThrow('xxxx');
+  });
 });
 
 describe('the AI', () => {

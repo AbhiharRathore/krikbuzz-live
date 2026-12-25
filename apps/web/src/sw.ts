@@ -20,6 +20,23 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+self.addEventListener('push', (event) => event.waitUntil(showAlert(event.data!.json())));
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(openPage());
+});
+
+/** A new alert replaces the one before, and makes a sound again. */
+async function showAlert({ title, body }: { title: string; body: string }): Promise<void> {
+  const options = { body, icon: '/icon-192.png', tag: 'wicket', renotify: true };
+  await self.registration.showNotification(title, options);
+}
+
+async function openPage(): Promise<void> {
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  await (pages[0] ? pages[0].focus() : self.clients.openWindow('/'));
+}
+
 /** All of them or none, so that the files on the device always fit together. */
 async function keepFiles(): Promise<void> {
   const cache = await caches.open(VERSION);

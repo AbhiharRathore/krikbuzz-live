@@ -234,3 +234,13 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - The button is only there if the browser can listen and read. Firefox cannot listen, so there is no button.
   - The language is Indian English, because the players have Indian names.
   - The browser may send the sound to the company behind it: Chrome sends it to Google. The page says so before the first question. Our server never gets the sound.
+- **A63. Wicket alerts (25 Dec).**
+  - **They are for one match and then stop by themselves.** Every address is stored with the number of its match, the `cycle`. The first wicket of the next match deletes it. Nobody has to remember to turn anything off.
+  - **At most one a minute for each browser.** The match is quick: a wicket falls about every 48 seconds. The first wicket after the minute is told; the ones in between are not told later, because the score in the next alert includes them.
+  - **One statement in the database chooses who gets an alert** and writes down the time at once. So two servers can never send the same one twice. The server that bowled the ball sends it.
+  - The next ball never waits for the alerts. The server sends 5 at the same time, and has room for 500 fans in a match.
+  - **No login is needed,** because the address of the browser is all that the server has to know. Who has that address can send messages only together with our private key, and it never appears in the log.
+  - The server sends requests to addresses that anybody can give it. So it takes only https addresses of the four push services that browsers use, and never a port.
+  - Turning them off happens in the browser, which works at once. The push service then tells our server at the next wicket that the address is gone (404 or 410), and it is deleted. This needs no extra request, and it also cleans up after somebody who has removed the app.
+  - The button is only there if everything is: the keys on the server, a browser that can show alerts, and a running service worker. An iPhone shows them only for a page on the home screen, so there the page says how to do that.
+  - A phone that is off for more than a minute does not get the alert later. It would be old news.

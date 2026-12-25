@@ -3,7 +3,6 @@ import { isInningsOver } from '@krikbuzz/shared/scoring';
 import type { Ball } from '@krikbuzz/shared/types';
 import type pg from 'pg';
 import { type Commentator, lineFor } from '../ai/commentary';
-import type { Summarize } from '../ai/summary';
 import { createPool, withTransaction } from '../db/pool';
 import { deleteOldBalls, lockDueMatch, msUntilNextBall, saveBall } from '../matches/repo';
 import { announceOpenOver, finishOver } from '../predictions/overs';
@@ -84,6 +83,9 @@ async function startOver(
   return { state: { ...state, planned: toDeliveries(state, outcomes) }, counts };
 }
 
+/** What happens after a ball, only on the server that has bowled it. It never throws. */
+export type AfterBall = (ball: Ball) => Promise<unknown>;
+
 export interface Ticker {
   /** Resolves once a ball that is being stored has finished. */
   stop(): Promise<void>;
@@ -98,7 +100,7 @@ export function startTicker(
   bus: Bus,
   matchId: string,
   commentator?: Commentator,
-  summarize?: Summarize,
+  afterBall?: AfterBall,
 ): Ticker {
   const pool = createPool(databaseUrl, 1);
   let running = true;
@@ -109,7 +111,7 @@ export function startTicker(
         if (wait > 0) await sleep(Math.min(wait, LONGEST_SLEEP_MS));
         else {
           const ball = await tick(pool, bus, matchId, commentator);
-          if (ball) void summarize?.(ball); // the next ball does not wait for it
+          if (ball) void afterBall?.(ball); // the next ball does not wait for it
         }
       } catch (err) {
         // Only the message: the details of a database error can contain secret seeds.

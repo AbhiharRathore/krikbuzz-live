@@ -10,6 +10,10 @@ let listeners: Record<string, Listener>;
 let kept: Map<string, Map<string, string>>;
 let network: (path: string) => Promise<Response>;
 const skipWaiting = vi.fn();
+const showNotification = vi.fn(async () => {});
+/** The pages that are open. */
+const matchAll = vi.fn<(which: object) => Promise<{ focus(): Promise<void> }[]>>();
+const openWindow = vi.fn(async () => {});
 
 beforeEach(async () => {
   listeners = {};
@@ -33,7 +37,7 @@ beforeEach(async () => {
   vi.stubGlobal('self', {
     location: { origin: HOME },
     addEventListener: (name: string, listener: Listener) => (listeners[name] = listener),
-    skipWaiting,
+    ...{ skipWaiting, registration: { showNotification }, clients: { matchAll, openWindow } },
   });
   vi.stubGlobal('FILES', FILES);
   vi.stubGlobal('VERSION', 'v2');
@@ -41,10 +45,10 @@ beforeEach(async () => {
   await import('../src/sw');
 });
 
-/** Installs or activates it, and waits until it is ready. */
-async function run(name: 'install' | 'activate'): Promise<void> {
+/** Tells it that something has happened, and waits until it is done with that. */
+async function run(name: string, details?: object): Promise<void> {
   let work: Promise<unknown> | undefined;
-  listeners[name]!({ waitUntil: (promise: Promise<unknown>) => (work = promise) });
+  listeners[name]!({ ...details, waitUntil: (promise: Promise<unknown>) => (work = promise) });
   await work;
 }
 
@@ -118,4 +122,34 @@ it('stays with the version before it if a file is missing', async () => {
   network = async (path) => (path === '/icon-192.png' ? offline() : new Response('new'));
   await expect(run('install')).rejects.toThrow();
   expect(skipWaiting).not.toHaveBeenCalled();
+});
+
+describe('an alert', () => {
+  const alert = { title: 'Out! Comets 88/7', body: 'Kale is bowled by Nagar.' };
+  const close = vi.fn();
+  const tap = () => run('notificationclick', { notification: { close } });
+  beforeEach(() => void vi.clearAllMocks());
+
+  it('shows a wicket, in place of the one before, and makes a sound again', async () => {
+    await run('push', { data: { json: () => alert } });
+    const options = { body: alert.body, icon: '/icon-192.png', tag: 'wicket', renotify: true };
+    expect(showNotification.mock.calls).toEqual([[alert.title, options]]);
+  });
+
+  it('opens the page with a tap', async () => {
+    matchAll.mockResolvedValue([]);
+    await tap();
+    expect(close).toHaveBeenCalled();
+    expect(openWindow.mock.calls).toEqual([['/']]);
+  });
+
+  it('goes to the page if it is open already', async () => {
+    const focus = vi.fn(async () => {});
+    matchAll.mockResolvedValue([{ focus }]);
+    await tap();
+    // Also a page that was opened before the service worker was there.
+    expect(matchAll).toHaveBeenCalledWith({ type: 'window', includeUncontrolled: true });
+    expect(focus).toHaveBeenCalled();
+    expect(openWindow).not.toHaveBeenCalled();
+  });
 });

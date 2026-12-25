@@ -63,6 +63,7 @@ The server is a free Render web service and the database is a free Supabase Post
 | `DATABASE_URL` | Supabase's **session pooler** address (port 5432) plus `?sslmode=no-verify` |
 | `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEMO_FAN_EMAIL`, `DEMO_FAN_PASSWORD` | set in Render's dashboard |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | optional, for the AI; the last two are in `.env.example` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | optional, for the wicket alerts; `npx web-push generate-vapid-keys` makes a pair |
 
 ## The AI
 
@@ -99,6 +100,8 @@ Calls are limited per hour, separately for each use, and the limits hold for all
 The website can be installed as an app: in Chrome on Android with "Add to Home screen" or "Install app" in the menu, on an iPhone with "Share" and "Add to Home Screen". After one visit it opens without a network, installed or not, and shows the last score and scorecard with the time they are from: "Offline: score as of 14:32". When the network is back, it catches up by itself. More in [decision A61](docs/DECISIONS.md).
 
 To try it: open the website, wait for a few balls, switch on airplane mode and load the page again.
+
+**Wicket alerts:** "Alert me for this match" on the Match page sends a message to the phone or computer when a wicket falls, also while it is locked or the page is closed. There is at most one a minute, a new one replaces the one before, and they stop when the match ends. No account is needed. On an iPhone, the page has to be on the home screen first, and it says so. More in [decision A63](docs/DECISIONS.md).
 
 ## API contract
 

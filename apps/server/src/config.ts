@@ -2,9 +2,17 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import type { LlmConfig } from './ai/llm';
+import type { PushKeys } from './push/sender';
 
 const email = z.string().toLowerCase().pipe(z.email());
 const hourly = (most: number) => z.coerce.number().int().min(0).default(most);
+
+const vapidKey = (length: number) =>
+  z
+    .string()
+    .length(length)
+    .regex(/^[\w-]+$/)
+    .optional();
 
 const envSchema = z
   .object({
@@ -26,6 +34,8 @@ const envSchema = z
     LLM_HOURLY_MODERATION: hourly(0), // off: the provider may keep what fans write (A55)
     LLM_HOURLY_COMMENTARY: hourly(10),
     LLM_HOURLY_SUMMARY: hourly(6),
+    VAPID_PUBLIC_KEY: vapidKey(87),
+    VAPID_PRIVATE_KEY: vapidKey(43),
   })
   .refine((e) => !e.DEMO_FAN_EMAIL === !e.DEMO_FAN_PASSWORD, {
     path: ['DEMO_FAN_EMAIL'],
@@ -34,6 +44,10 @@ const envSchema = z
   .refine((e) => e.DEMO_FAN_EMAIL !== e.ADMIN_EMAIL, {
     path: ['DEMO_FAN_EMAIL'],
     message: 'must be different from ADMIN_EMAIL',
+  })
+  .refine((e) => !e.VAPID_PUBLIC_KEY === !e.VAPID_PRIVATE_KEY, {
+    path: ['VAPID_PUBLIC_KEY'],
+    message: 'must be set together with VAPID_PRIVATE_KEY',
   })
   .refine((e) => !e.LLM_API_KEY || e.LLM_BASE_URL, {
     path: ['LLM_BASE_URL'],
@@ -54,6 +68,8 @@ export interface Config {
   demoFan: { email: string; password: string } | null;
   /** The AI provider. Null without a key, and then everything works without AI. */
   llm: LlmConfig | null;
+  /** For wicket alerts. Null without the keys, and then there is no button for them. */
+  push: PushKeys | null;
 }
 
 export function parseConfig(env: NodeJS.ProcessEnv): Config {
@@ -89,6 +105,10 @@ export function parseConfig(env: NodeJS.ProcessEnv): Config {
               summary: e.LLM_HOURLY_SUMMARY,
             },
           }
+        : null,
+    push:
+      e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY
+        ? { publicKey: e.VAPID_PUBLIC_KEY, privateKey: e.VAPID_PRIVATE_KEY }
         : null,
   };
 }

@@ -77,6 +77,7 @@ const SENTENCES: Record<string, string> = {
   name_blocked: 'Please choose another name. Everyone sees it.',
   gone: 'That was too long ago. The server no longer has those balls.',
   email_taken: 'This email already has an account. Log in instead.',
+  alerts_full: 'Too many fans have alerts for this match already.',
   invalid_request: 'Please check what you typed. The password needs 6 to 72 characters.',
 };
 
@@ -138,6 +139,17 @@ export const fetchScorecard = () => ask<Scorecard>(`${MATCH}/scorecard`);
 /** `sources` are the balls that the numbers in the answer come from. */
 export const askMatch = (token: string, question: string) =>
   ask<{ answer: string; sources: number[] }>(`${MATCH}/ask`, token, { question });
+
+/** The public key that a browser needs for alerts. Null if the server cannot send any. */
+export async function fetchAlertKey(): Promise<string | null> {
+  return (await ask<{ key: string | null }>(`${MATCH}/alerts`)).key;
+}
+
+/** Gives the server an address for alerts. The answer is the cycle in which it uses it. */
+export async function sendSubscription(address: object): Promise<number> {
+  const path = `${MATCH}/alerts`;
+  return (await ask<{ alerts: { cycle: number } }>(path, undefined, address)).alerts.cycle;
+}
 
 /** The seal of every over, and the secret of those that are finished. */
 export async function fetchRolls(): Promise<Roll[]> {

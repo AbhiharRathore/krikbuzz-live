@@ -8,6 +8,7 @@ import { createApp } from './app';
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
 import { startNews } from './predictions/news';
+import { createAlerts, deliverWith } from './push/sender';
 import { createPgBus } from './realtime/bus';
 import { startFeed } from './realtime/feed';
 import { createHub } from './realtime/hub';
@@ -42,19 +43,26 @@ async function main(): Promise<void> {
     hourly: config.llm?.hourly.summary ?? 0,
     watchers: () => hub.size(),
   });
+  const { push } = config;
+  console.log(push ? 'Wicket alerts are on' : 'No wicket alerts: VAPID_PUBLIC_KEY is not set');
+  const alertFans = push && createAlerts({ pool, matchId: MATCH_ID, deliver: deliverWith(push) });
+  const afterBall = (ball: Ball) => Promise.all([summarize(ball), alertFans?.(ball)]);
   const news = startNews({ pool, bus, hub, ring, matchId: MATCH_ID });
   const summary = await latestSummary(pool, MATCH_ID);
   if (summary) hub.latestSummary ??= JSON.stringify(summary); // unless a newer one just came
 
   // The port opens only now, so no visitor ever reaches a server without its balls.
   const server = createServer(
-    createApp({ pool, jwtSecret, ring, bus, llm, commentator, summarize, webDir: WEB_DIR }),
+    createApp({
+      ...{ pool, jwtSecret, ring, bus, llm, commentator, afterBall },
+      ...{ pushKey: push?.publicKey, webDir: WEB_DIR },
+    }),
   );
   server.on('error', fail);
   acceptWebSockets(server, { matchId: MATCH_ID, ring, hub });
   await new Promise<void>((resolve) => server.listen(config.port, resolve));
   console.log(`Server listening on http://localhost:${config.port}`);
-  const ticker = startTicker(config.databaseUrl, bus, MATCH_ID, commentator, summarize);
+  const ticker = startTicker(config.databaseUrl, bus, MATCH_ID, commentator, afterBall);
 
   const stop = (signal: NodeJS.Signals) => {
     // If this line is missing in Render's log after a deploy, the signal never arrived.

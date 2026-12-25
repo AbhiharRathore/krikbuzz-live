@@ -1,5 +1,6 @@
+import { lastName, wicketText } from '@krikbuzz/shared/howOut';
 import { isInningsOver } from '@krikbuzz/shared/scoring';
-import type { Ball, HowOut, Scoreboard } from '@krikbuzz/shared/types';
+import type { Ball, Scoreboard } from '@krikbuzz/shared/types';
 import type { State } from './store';
 
 // Everything the page says about the cricket, in words that somebody new to it understands.
@@ -9,8 +10,6 @@ const BALLS_PER_OVER = 6;
 const MAX_WICKETS = 10;
 
 export const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
-/** "R. Kale" is "Kale" in a sentence. */
-const last = (name: string) => name.split(' ').at(-1)!;
 
 const EXTRAS = { wide: 'Wide', noball: 'No ball', bye: 'Bye', legbye: 'Leg bye' };
 
@@ -57,28 +56,16 @@ function headOf({ runsBat, extraType, extraRuns, wicket }: Ball): string {
 }
 
 function restOf(ball: Ball): string {
-  const { batter, bowler, extraType, extraRuns, freeHit, wicket, score } = ball;
-  if (wicket) return `${last(wicket.playerOut)} is ${howOut({ ...wicket, bowler }, score)}.`;
-  const who = `${last(bowler)} to ${last(batter)}`;
+  const { batter, bowler, extraType, extraRuns, freeHit } = ball;
+  const out = wicketText(ball);
+  if (out) return out;
+  const who = `${lastName(bowler)} to ${lastName(batter)}`;
   if (extraType === 'wide') {
     const more = extraRuns === 1 ? 'An extra run and' : 'They also get';
     return `${who}. ${more} an extra ball.`;
   }
   if (extraType === 'noball') return `${who}. The next one is a free hit.`;
   return freeHit ? `${who}, off a free hit.` : `${who}.`;
-}
-
-/** "caught by Parmar, off Nagar", or "batting" for somebody who is still in. */
-export function howOut(out: HowOut | null, score: Parameters<typeof isInningsOver>[0]): string {
-  if (!out) return isInningsOver(score) ? 'not out' : 'batting';
-  const { kind, fielder } = out;
-  const bowler = last(out.bowler);
-  if (kind === 'bowled') return `bowled by ${bowler}`;
-  if (kind === 'lbw') return `out leg before wicket to ${bowler}`;
-  if (kind === 'runout') return fielder ? `run out by ${last(fielder)}` : 'run out';
-  if (!fielder) return `${kind}, off ${bowler}`;
-  if (fielder === out.bowler) return `${kind} by the bowler, ${bowler}`;
-  return `${kind} by ${last(fielder)}, off ${bowler}`;
 }
 
 /** "14.5" is ball 5 of over 15. A wide has the number of the ball that is bowled again. */

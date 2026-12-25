@@ -1,5 +1,6 @@
 import { commentary } from '../live/describe';
 import { useLive } from '../live/store';
+import { AlertMe } from '../parts/AlertMe';
 import { BallList } from '../parts/BallList';
 import { GuessCard } from '../parts/GuessCard';
 import { OverRow } from '../parts/OverRow';
@@ -19,6 +20,7 @@ export function Match() {
         </p>
       </div>
       <GuessCard balls={balls} />
+      <AlertMe />
       {/* Only on a laptop: on a phone, the ground needs the room. */}
       {balls.length > 1 && (
         <section className="last-balls">

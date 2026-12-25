@@ -18,7 +18,7 @@ const simulateBody = z.discriminatedUnion(
 );
 
 export function adminRoutes(deps: AppDeps): Router {
-  const { pool, jwtSecret, bus, commentator, summarize } = deps;
+  const { pool, jwtSecret, bus, commentator, afterBall } = deps;
   const router = Router();
 
   router.post(
@@ -38,7 +38,7 @@ export function adminRoutes(deps: AppDeps): Router {
         const bowl = action === 'step' ? step : startNewMatch;
         const ball = await bowl(pool, bus, matchId, commentator);
         res.json({ action, ball });
-        if (ball) void summarize?.(ball);
+        if (ball) void afterBall?.(ball);
       }
     },
   );

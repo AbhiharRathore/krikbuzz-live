@@ -1,6 +1,6 @@
+import { howOut } from '@krikbuzz/shared/howOut';
 import type { InningsCard } from '@krikbuzz/shared/types';
 import { type MouseEvent, useEffect } from 'react';
-import { howOut } from '../live/describe';
 import { isCutOff, loadBallsFrom, loadCard, useLive } from '../live/store';
 import { BallList } from '../parts/BallList';
 import { Summary } from '../parts/Summary';

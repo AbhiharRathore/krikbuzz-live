@@ -707,3 +707,29 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - It has only been tested in Chrome. Safari also has both parts, but it can refuse to read aloud if the last tap was too long ago. The answer is on the page in any case.
   - Voice needs a connection, because Chrome sends the sound to Google.
   - There is no help with the names of the players: what the browser hears is what the box shows.
+
+## 25 Dec 2026 — 5.4 Wicket alerts
+
+- **AI generated:** all of it: `push/sender.ts` and `push/routes.ts` on the server, `live/alerts.ts`, `parts/AlertMe.tsx` and the new part of `sw.ts` on the page, and the tests, which were written first. The library `web-push` encrypts and signs the messages.
+- **How it works:**
+  - The browser asks the fan for permission, gets an address from its push service, and gives it to our server.
+  - After a wicket, one statement in the database picks everybody who had no alert in the last minute. The server sends them the score and how the batter got out.
+  - The service worker shows the message, also while the page is closed. A tap on it opens the page.
+  - The words for "caught by Parmar, off Nagar" were in the web app. They are in `packages/shared/src/howOut.ts` now, so that the alert and the scorecard say the same.
+- **How it is tested:**
+  - Against a real database: who gets an alert, the minute, two servers at the same moment, the next match, addresses that are gone, a push service that fails, and 12 addresses that must be refused.
+  - Then the real thing: our server, Chrome, and the push service of Google. The first alert was in the browser 0.3 seconds after the wicket. There was no second one within the minute, none after the next match had started, and none after turning them off. Blocked notifications, a browser without push, a server without keys, the keyboard and text at 200% were tried, too.
+  - More than 50 mistakes were made on purpose in a copy of the code. The tests missed four at first. One of them showed that https was checked twice, so one check is gone. There are better tests for the other three.
+- **What broke:**
+  - An address that was no address at all gave a 500, because the check for the port ran on it anyway. It is a 400 now.
+  - Right after turning alerts off, the push service still takes messages for up to 2 seconds. The browser no longer shows them.
+- **To check by hand:**
+  - [ ] Put both keys into Render, once
+  - [ ] On a phone with Android: turn the alerts on, lock the phone, and wait for a wicket
+  - [ ] Leave them on until the match ends, and see that no more come
+  - [ ] On an iPhone, if there is one: the note about the home screen, and an alert after following it
+  - [ ] Agree with decision A63
+- **Trade-offs:**
+  - It has not been tested on a real phone yet. In Chrome on a computer, turning the alerts on took 7 to 8 seconds the first time; the page says "One moment…".
+  - A phone in battery saving mode can hold an alert back. After a minute, the push service drops it.
+  - An alert can arrive a second before the ball is played on the 3D ground.

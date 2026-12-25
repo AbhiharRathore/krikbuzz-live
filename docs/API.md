@@ -273,6 +273,25 @@ Needs a login. The body is `{ "question": "How is Kale doing?" }`, with 1 to 500
 - The score, the runs needed, the run rates, the wickets, the extras, the last over, the fours and sixes, the top scorer and the best bowler never need the AI, so they come at once. Everything else can take up to 8 seconds.
 - A fan has 10 questions a minute. The next one is a 429 `rate_limited` with `retryAfterMs`.
 
+## GET /api/matches/:id/alerts
+
+`{ "key": "BPa3…" }` is the public key that a browser needs before it can get alerts, or `null` if this server cannot send any. It needs no login.
+
+## POST /api/matches/:id/alerts
+
+Turns on the wicket alerts of the match that is played now. It needs no login. The body is what the browser's `pushManager.subscribe()` returns:
+
+```json
+{ "endpoint": "https://fcm.googleapis.com/fcm/send/…", "keys": { "p256dh": "…", "auth": "…" } }
+```
+
+The answer is a 201 with the number of the match: `{ "alerts": { "cycle": 12 } }`. No alert comes after that match, and the server deletes the address.
+
+- `endpoint` must be an https address of the push service of Google, Mozilla, Apple or Microsoft. Anything else is a 400.
+- With 500 fans in one match, the next one is a 503 `alerts_full`. A server without keys answers 503 `alerts_off`.
+- The message for the service worker is `{ "title": "Out! Comets 88/7", "body": "Kale is caught by Parmar, off Nagar. After 15.3 overs." }`. A browser gets at most one a minute.
+- To turn the alerts off, the browser calls `unsubscribe()`. The server finds out at the next wicket, because the push service then answers 404 or 410, and deletes the address.
+
 ## POST /api/matches/:id/simulate
 
 Only for an admin (`Authorization: Bearer <token>`). Without a valid login it is a 401, and for a fan a 403.

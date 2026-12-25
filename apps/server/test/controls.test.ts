@@ -101,11 +101,11 @@ describe('step', () => {
     expect((await balls()).map((ball) => ball.commentarySource)).toEqual(['template', 'ai']);
   });
 
-  it('may be the last one of an innings, so it is looked at for a summary', async () => {
+  it('can be a wicket or the last one of an innings, so it has the same effects', async () => {
     const seen: Ball[] = [];
-    const summarize = async (ball: Ball) => void seen.push(ball);
+    const afterBall = async (ball: Ball) => void seen.push(ball);
     const deps = { pool, jwtSecret: SECRET, ring: new RingBuffer(), bus: noBus };
-    const { body } = await simulate({}, createApp({ ...deps, summarize }));
+    const { body } = await simulate({}, createApp({ ...deps, afterBall }));
     expect(seen).toEqual([body.ball]);
   });
 

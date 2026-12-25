@@ -4,15 +4,16 @@ import { adminRoutes } from './admin/routes';
 import type { Commentator } from './ai/commentary';
 import type { Llm } from './ai/llm';
 import { askRoutes } from './ai/routes';
-import type { Summarize } from './ai/summary';
 import { authRoutes } from './auth/routes';
 import { chatRoutes } from './chat/routes';
 import { allowAnyOrigin } from './cors';
 import { errorHandler, notFound } from './errors';
 import { matchRoutes } from './matches/routes';
 import { predictionRoutes } from './predictions/routes';
+import { alertRoutes } from './push/routes';
 import type { Bus } from './realtime/bus';
 import type { RingBuffer } from './realtime/ringBuffer';
+import type { AfterBall } from './simulator/ticker';
 
 export interface AppDeps {
   pool: pg.Pool;
@@ -25,8 +26,10 @@ export interface AppDeps {
   llm?: Llm;
   /** For the balls an admin asks for. Without it, all commentary comes from templates. */
   commentator?: Commentator;
-  /** Also for those balls: one of them may end an innings. */
-  summarize?: Summarize;
+  /** Also for those balls. */
+  afterBall?: AfterBall;
+  /** The public key for wicket alerts. Without it, there are none. */
+  pushKey?: string;
   /** The folder with the built website. Without it, only the API is served. */
   webDir?: string;
 }
@@ -50,6 +53,7 @@ export function createApp(deps: AppDeps): express.Express {
   app.use('/api/matches', predictionRoutes(deps));
   app.use('/api/matches', chatRoutes(deps));
   app.use('/api/matches', askRoutes(deps));
+  app.use('/api/matches', alertRoutes(deps));
   app.use('/api/matches', adminRoutes(deps));
 
   app.use('/api', notFound);
