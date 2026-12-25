@@ -31,7 +31,7 @@ interface CommentatorDeps {
 const HOUR_MS = 3_600_000;
 /** How many different lines are kept for each kind of ball. */
 const MOST_SAYINGS = 100;
-const REPLY = z.object({ lines: z.array(z.string()) });
+export const REPLY = z.object({ lines: z.array(z.string()) });
 
 /** Each ball as the AI gets it. It never hears who plays. */
 const SAID: Record<BallKind, string> = {

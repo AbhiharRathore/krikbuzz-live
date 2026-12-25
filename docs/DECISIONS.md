@@ -244,3 +244,11 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - Turning them off happens in the browser, which works at once. The push service then tells our server at the next wicket that the address is gone (404 or 410), and it is deleted. This needs no extra request, and it also cleans up after somebody who has removed the app.
   - The button is only there if everything is: the keys on the server, a browser that can show alerts, and a running service worker. An iPhone shows them only for a page on the home screen, so there the page says how to do that.
   - A phone that is off for more than a minute does not get the alert later. It would be old news.
+- **A64. How the AI is measured (25 Dec).**
+  - **Always the same match, asked at the same moment.** The seed is fixed, so the right answers stand in a list, written before the AI saw the questions. They were read from the server's own facts, and then counted again from the raw balls with a separate script, so that a mistake in the facts could not hide.
+  - The eval uses the same code as the server for the facts, the instructions and the checks. Only the hourly limit is left out.
+  - **"I don't know" is a mistake for an answerable question,** and always right for the others.
+  - A call without a reply is repeated and counted. Otherwise a lost connection would look like a correct "I don't know".
+  - **A program cannot see everything.** It finds missing numbers, but not a line such as "races to the rope" about a batter. So somebody has to read the answers and lines, and the report is unfinished until then.
+  - What was found is published and not repaired in the same step. Otherwise the numbers would describe code that has never been measured.
+  - Redis between two servers (task 5.6) is not built. Postgres already passes the balls between them, so `REDIS_URL` is gone from `.env.example`.

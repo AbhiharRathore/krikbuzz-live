@@ -749,3 +749,24 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Set the admin login from the README in Render, and run `npm run verify:live` with it: 37 of 37
   - [ ] Try the website, voice and alerts on a real phone, and then change the status in the README
 - **Trade-offs:** both test logins are public. Somebody can chat as "Demo Fan", or start a new match every 30 seconds as the admin. More than that is not possible with them.
+
+## 25 Dec 2026 — 5.7 Measuring the AI
+
+- **AI generated:** all of it: the questions with their right answers, `apps/server/eval`, the tests, which were written first, and the report. The AI that was measured is Gemini. The AI that wrote the questions and read the results is Claude Code.
+- **Results:** in [EVALS.md](EVALS.md). In short: 27 of 29 answerable questions right, 2 not answered, none wrong. 32 of 32 others refused, or answered with the truth. 373 of 500 lines passed the check, and 11 of those are wrong or made up.
+- **How it was checked:**
+  - First with a made-up AI that gives good answers, bad ones and errors. The real run came after that, once, and nothing was changed afterwards to make it look better.
+  - 34 mistakes were made on purpose in a copy of the code. The tests missed four at first. One of the four was a setting without any effect, and it is gone. There are better tests for the other three.
+  - The right answers came from the server's own facts. The first draft of these notes said that they did not, which was wrong. So a separate script counted them again from the raw balls: all are correct.
+  - Doubtful lines were compared with their ball. One suspicion was wrong: "several runs" was a 3.
+- **What it showed:**
+  - The check alone does not stop everything. A sentence without numbers about a real team of the match gets through, if the AI can be talked into writing it. This time it could not.
+  - The check rejects many harmless lines, mostly because of "right back into the pitch".
+- **To check by hand:**
+  - [ ] Read EVALS.md, at least the questions and 50 of the lines, and say whether I agree with the 11
+  - [ ] Delete `.env` on this computer if I do not need the key here any more
+  - [ ] Agree with decision A64
+- **Trade-offs:**
+  - One run with 61 questions shows big problems, and not small ones.
+  - The marks look for words in an answer. An answer with the right number in a wrong sentence would be marked as right, so reading is needed here, too.
+  - Not measured: the summary of an innings and the check of the chat.

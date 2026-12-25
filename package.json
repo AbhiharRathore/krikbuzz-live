@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
     "lint": "eslint . && prettier --check . && npm run typecheck",
     "format": "prettier --write .",
+    "eval": "tsx apps/server/eval/run.ts",
     "loadtest": "tsx scripts/loadtest/run.ts",
     "verify:live": "tsx scripts/verifyLive/run.ts",
     "migrate": "npm run migrate -w apps/server"

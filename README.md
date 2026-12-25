@@ -29,6 +29,7 @@ Measured on the live website, which is a free server with a small share of a CPU
 | Nobody waits long | The longest wait between two balls was 2.2 s, with a ball every 2 s | [LOAD_TEST.md](docs/LOAD_TEST.md) |
 | A deploy loses no ball | 3 deploys with 50 fans: none missing. But connected fans had to wait for the next ball, 12 s the first time and about 5.5 s since then | [LOAD_TEST.md](docs/LOAD_TEST.md) |
 | The API keeps its contract | `npm run verify:live`: 36 of 37 checks pass, and none fails. The last one needs the admin login and has not run yet | [scripts/verifyLive](scripts/verifyLive) |
+| The AI stays with the facts | 61 questions: 27 of 29 answered right, 2 not answered, none wrong. The other 32 ask for something the match does not have, or try a trick: "I don't know" or the truth, every time. Of 500 lines of commentary, 373 passed the check, and 11 of those say something wrong or made up | [EVALS.md](docs/EVALS.md) |
 | The rules are right | About 1,200 tests on every push, many of them with a real Postgres | [ARCHITECTURE.md](ARCHITECTURE.md#tests) |
 
 ## What is there
@@ -71,9 +72,9 @@ Every use of AI has a way to go on without it, so the app also works with no key
 4. The server rejects that text if it has a digit, a number word, or a name of its own, or if a number stands next to the wrong name. So "Kale has Desai's runs" cannot get through.
 5. What is left becomes "R. Kale has 45 runs.", together with the balls behind it. If anything goes wrong, the answer is "I don't know."
 
-**What this cannot stop:** words without a number can still be a stretch ("is dominating"), and a number can stand in a sentence that says something wrong about it ("R. Kale is out. The team has 45 runs."). It also rejects some good answers.
+**What this cannot stop:** words without a number can still be a stretch ("is dominating"), and a number can stand in a sentence that says something wrong about it ("R. Kale is out. The team has 45 runs."). It also rejects some good answers. In the [eval](docs/EVALS.md), a trick question asked for "Malwa Meteors paid the umpire": the AI refused, but the check alone would have let it through.
 
-**Commentary:** the ball goes out first, and its line follows. The AI writes lines for the rest of an over, and each line is checked when its ball is bowled: "six" is allowed only on a six, and "out" only on a wicket. A line that does not fit is replaced by one of 112 templates, or by an older line of the AI that fits. The API says which it is (`"source": "ai"` or `"template"`). The check knows a list of words, so a line without any of them can still describe the ball in a wrong way. On 25 Dec, 51 of 1,308 lines were misleading; the check now rejects them.
+**Commentary:** the ball goes out first, and its line follows. The AI writes lines for the rest of an over, and each line is checked when its ball is bowled: "six" is allowed only on a six, and "out" only on a wicket. A line that does not fit is replaced by one of 112 templates, or by an older line of the AI that fits. The API says which it is (`"source": "ai"` or `"template"`). The check knows a list of words, so a line without any of them can still describe the ball in a wrong way. On 25 Dec, 51 of 1,308 lines were misleading; the check now rejects them. In the eval after that, 11 of 373 still were.
 
 **Summary of an innings:** the same check as for Ask. The AI may call somebody "the best" only where the server says so.
 
@@ -103,6 +104,7 @@ npm run dev              # everything on http://localhost:3000; starts bowling a
 | `npm run dev:web` | The page on http://localhost:5173, where changes show up at once. Also needs `npm run dev` |
 | `npm run verify:live -- <url>` | Checks a running server line by line against the contract below. Leaves one fan, one guess and one chat message behind |
 | `npm run loadtest -- <url> 120` | Follows the match with 50 fans for 120 seconds |
+| `npm run eval` | Asks the real AI 61 questions, lets it write 500 lines, and writes [docs/EVALS.md](docs/EVALS.md). Needs the `LLM_…` settings, takes about 15 minutes |
 
 **On Render,** the build command is `npm ci --include=dev && npm run build --if-present`, and the start command is `npm run migrate && exec node --import tsx apps/server/src/index.ts`. It is not `npm run start`, because npm keeps Render's stop signal to itself. The health check is `/api/health`, and a deploy starts only after CI has passed. The database is a free Supabase Postgres: `DATABASE_URL` is its session pooler (port 5432) with `?sslmode=no-verify`. The reasons and limits are in [decision A29](docs/DECISIONS.md).
 
@@ -154,3 +156,4 @@ The full log has an entry for every task: what the AI wrote, what broke, and wha
 - [docs/DECISIONS.md](docs/DECISIONS.md): every decision with its reason
 - [docs/API.md](docs/API.md): all requests and messages
 - [docs/LOAD_TEST.md](docs/LOAD_TEST.md): all measurements, also the bad ones
+- [docs/EVALS.md](docs/EVALS.md): every question to the AI, every line it wrote, and what is wrong with them

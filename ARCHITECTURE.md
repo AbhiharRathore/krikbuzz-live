@@ -233,4 +233,5 @@ Tested: 50 fans. Everything below is reasoning, not measurement.
 - **1,000 whole matches** are played from fixed seeds and checked against the rules of cricket.
 - **The page without a browser:** connection, store, service worker, voice and alerts run in a made-up world where the network fails at every possible moment.
 - **From outside:** `npm run verify:live` checks a running server against the API contract. `npm run loadtest` follows the match with 50 fans.
+- **The real AI:** `npm run eval` asks it 61 questions about a fixed match and checks 500 lines of commentary. It is not part of `npm test`, because the AI answers differently every time. The results, with everything that went wrong, are in [EVALS.md](docs/EVALS.md).
 - **Mistakes on purpose:** for the later features, dozens of mistakes were put into a copy of the code, to see whether the tests notice. [AI_NOTES.md](docs/AI_NOTES.md) says how many they missed.

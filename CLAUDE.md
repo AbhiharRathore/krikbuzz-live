@@ -13,6 +13,7 @@ npm run dev:web         # http://localhost:5173, for work on the page; needs npm
 npm test
 npm run lint            # ESLint, Prettier and tsc
 npm run verify:live -- <url>    # checks a running server against the API contract
+npm run eval            # asks the real AI and writes docs/EVALS.md; needs LLM_* in .env, 15 minutes
 ```
 
 ## Workflow
