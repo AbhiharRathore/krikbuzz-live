@@ -6,19 +6,19 @@
 npm run loadtest -- https://krikbuzz-live-mpre.onrender.com 120    # seconds
 ```
 
-## Results, 23 and 24 Dec 2026
+## Results, 23 to 25 Dec 2026
 
-| Measured | Normal run, 2 min | Deploy, reconnecting only when the connection closes | Deploy, reconnecting after 4 s of silence | Deploy on 24 Dec, with a goodbye message |
-|---|---|---|---|---|
-| Balls bowled | 59 | 135 | 130 | 74 |
-| Balls missing / repeated / out of order | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
-| Delay from bowled to received: median / p95 / longest | 85 / 357 / 494 ms | 82 / 290 / 776 ms | 86 / 397 / 1861 ms | 78 / 105 / 329 ms |
-| From the first fan to the last: median / p95 / longest | 13 / 374 / 421 ms | 9 / 388 / 706 ms | 15 / 875 / 1778 ms | 7 / 44 / 256 ms |
-| Longest time between two balls on the server | 2.0 s | 2.0 s | 2.1 s | 2.0 s |
-| **Longest wait between two balls, for a fan who stayed connected** | **2.4 s** | **12.4 s** | **5.6 s** | **5.5 s** |
-| Longest wait, for a fan the test cut off | 3.1 s | 12.4 s | 5.5 s | 5.3 s |
+| Measured | Normal run, 2 min | Normal run on 25 Dec, 2 min | Deploy, reconnecting only when the connection closes | Deploy, reconnecting after 4 s of silence | Deploy on 24 Dec, with a goodbye message |
+|---|---|---|---|---|---|
+| Balls bowled | 59 | 60 | 135 | 130 | 74 |
+| Balls missing / repeated / out of order | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Delay from bowled to received: median / p95 / longest | 85 / 357 / 494 ms | 95 / 117 / 295 ms | 82 / 290 / 776 ms | 86 / 397 / 1861 ms | 78 / 105 / 329 ms |
+| From the first fan to the last: median / p95 / longest | 13 / 374 / 421 ms | 6 / 25 / 202 ms | 9 / 388 / 706 ms | 15 / 875 / 1778 ms | 7 / 44 / 256 ms |
+| Longest time between two balls on the server | 2.0 s | 2.0 s | 2.0 s | 2.1 s | 2.0 s |
+| **Longest wait between two balls, for a fan who stayed connected** | **2.4 s** | **2.2 s** | **12.4 s** | **5.6 s** | **5.5 s** |
+| Longest wait, for a fan the test cut off | 3.1 s | 2.9 s | 12.4 s | 5.5 s | 5.3 s |
 
-- **Normal run:** nobody misses a ball, and nobody who stays connected waits 3 seconds. The 3.1 s belong to a fan who was cut off just before a ball and needed 1.1 s to come back.
+- **Normal runs:** nobody misses a ball, and nobody who stays connected waits 3 seconds. The 3.1 s belong to a fan who was cut off just before a ball and needed 1.1 s to come back. On 25 Dec, the website also had the AI, the chat and everything else that is in the README.
 - **During a deploy:** nobody misses a ball, but everybody waits. At first that took 12.4 s, for the reason below. Since then, the website reconnects after 4 seconds without a ball (A41), and the test uses the same code. Now the wait is between 4.7 and 5.6 s: 4 s to notice, and about 1 s to connect.
 
 ### Not every run is this good

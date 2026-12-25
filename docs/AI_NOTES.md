@@ -733,3 +733,19 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - It has not been tested on a real phone yet. In Chrome on a computer, turning the alerts on took 7 to 8 seconds the first time; the page says "One moment…".
   - A phone in battery saving mode can hold an alert back. After a minute, the push service drops it.
   - An alert can arrive a second before the ball is played on the 3D ground.
+
+## 25 Dec 2026 — 5.5 README and ARCHITECTURE
+
+- **AI generated:** both documents, the three diagrams and the moving picture. The picture is the live website in Chrome, recorded for 9 seconds. The AI read the code again before it described it.
+- **How the documents were checked:**
+  - Every number in the README comes from a run that is written down in this repo. The load test ran again today: 50 fans, 60 balls, none missing, 2.2 seconds as the longest wait.
+  - The commands under "Setup" were followed one by one in a fresh copy of the repo, until the match was running in the browser. That was with Node 20 and without Docker; CI does nearly the same with Node 24.
+  - The diagrams were drawn with the same library that GitHub uses.
+  - The fan login works on the live website.
+- **What broke:** nothing. But the first drafts claimed a little more than is proven, for example a price for paid hosting that no document here has. Those sentences are gone.
+- **Where I did NOT use AI:** still nothing. `buckets.ts` is the AI's version of 21 Dec, so the README says that no file was written without AI.
+- **To check by hand:**
+  - [ ] Read both documents aloud. I must be able to defend every sentence
+  - [ ] Set the admin login from the README in Render, and run `npm run verify:live` with it: 37 of 37
+  - [ ] Try the website, voice and alerts on a real phone, and then change the status in the README
+- **Trade-offs:** both test logins are public. Somebody can chat as "Demo Fan", or start a new match every 30 seconds as the admin. More than that is not possible with them.
