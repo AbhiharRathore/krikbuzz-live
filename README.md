@@ -84,6 +84,8 @@ What it cannot stop: words without a number can still be a stretch ("is dominati
 
 **Chat:** the AI can also check chat messages, after the word list. That is switched off on the live website, because with the free plan of the provider, people there may read what fans write. For the same reason, do not put anything private into a question.
 
+**By voice:** if the browser can listen and read aloud, the Ask page has a microphone button. It is tested in Chrome; Firefox cannot listen. It writes the question into the box, where it can still be changed, and after "Ask" the browser also reads the answer aloud. The browser may send the sound to the company behind it; this server never gets it ([decision A62](docs/DECISIONS.md)).
+
 Calls are limited per hour, separately for each use, and the limits hold for all servers together. More in [decision A55](docs/DECISIONS.md).
 
 ## Fair overs and the chance of winning

@@ -226,3 +226,11 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - Every page asks for the scorecard after 6 balls, also if the fan never opens it. So offline, it can be a few balls older than the score, and it says after how many overs it was made. Asking after every ball would be six times as much work for the server.
   - **The page comes from the network if there is one,** so everybody gets a new version at once. Only files with their version in the name come from the device first. If the server answers with an error, the page opens from the device.
   - The build writes the list of files into the service worker. All of them are stored or none, so that they always fit together.
+- **A62. Asking by voice (25 Dec).**
+  - The browser does all of it: `SpeechRecognition` writes what the fan says into the box, and `speechSynthesis` reads the answer. The server gets the same question as from the keyboard, so every rule about answers and limits is the same.
+  - **Nothing is sent before the fan taps "Ask".** Names are often heard wrong ("Kelly" for "Kale"), so the text stays in the box and can be changed.
+  - **Only an answer to a spoken question is read aloud,** also if a word was corrected. Nobody who types is surprised by a voice.
+  - One button does everything: ask by voice, stop listening, stop reading. Typing, asking or leaving the page also ends both.
+  - The button is only there if the browser can listen and read. Firefox cannot listen, so there is no button.
+  - The language is Indian English, because the players have Indian names.
+  - The browser may send the sound to the company behind it: Chrome sends it to Google. The page says so before the first question. Our server never gets the sound.

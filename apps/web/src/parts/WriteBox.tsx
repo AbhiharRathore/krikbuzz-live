@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { useLive } from '../live/store';
 
 interface Props {
@@ -12,11 +12,13 @@ interface Props {
   problem?: string | null;
   onWrite(text: string): void;
   onSend(): void;
+  /** Another button, before the one that sends. */
+  children?: ReactNode;
 }
 
 /** One line to write in, and a button to send it. Without a network, what is in it stays there. */
 export function WriteBox(props: Props) {
-  const { label, hint, button, longest, text, isBusy, problem, onWrite, onSend } = props;
+  const { label, hint, button, longest, text, isBusy, problem, onWrite, onSend, children } = props;
   const isOffline = useLive((state) => state.isOffline);
 
   function submit(event: FormEvent) {
@@ -39,6 +41,7 @@ export function WriteBox(props: Props) {
         aria-label={label}
         placeholder={hint}
       />
+      {children}
       <button className="primary" aria-disabled={isBusy || isOffline}>
         {button}
       </button>

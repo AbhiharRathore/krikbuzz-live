@@ -683,3 +683,27 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - On a network that is connected but does not answer, the page waits for the browser to give up before it opens from the device.
   - Chat, ranking and own guesses are not saved, so they are empty without a connection.
   - An iPhone deletes the saved page after some days without a visit, unless it is on the home screen.
+
+## 25 Dec 2026 — 5.3 Ask by voice
+
+- **AI generated:** all of it: `live/voice.ts`, the button `Microphone.tsx`, the changes to `live/ask.ts` and the Ask page, and the tests, which were written first. The picture of the microphone is from Lucide.
+- **How it works:**
+  - The browser turns speech into text and sends a new version whenever it hears more. Each version replaces the text in the box.
+  - `ask.ts` remembers that the question was spoken. If so, the answer is read aloud when it arrives.
+  - `voice.ts` keeps only the newest listener and the newest text to read. Whatever an older one still reports is ignored.
+- **How it is tested:**
+  - A made-up browser plays every case: words in parts, silence, a blocked or missing microphone, a late answer from an earlier try, and stopping at any moment.
+  - Then the real thing: Chrome got a question from a sound file, made by the voice of Windows, and wrote "who is the best bowler" word by word. After "Ask", it read out the same words that the page showed, at volume 0. This ran at 360×640, with the keyboard, with text at 200%, and in a browser without speech recognition.
+  - 31 mistakes were made on purpose in a copy of the code. The tests found all of them.
+- **What broke:**
+  - Somebody who asked and then went to another page would have heard the answer there, without a button to stop it. Now it is only read on the Ask page.
+  - The first try to test it may have used the real microphone of the computer for 8 seconds. It heard nothing. After that, the microphone was blocked, and the sound came only from the file.
+- **To check by hand:**
+  - [ ] On a phone with Android and Chrome: tap the microphone, ask "Who is the best bowler?", tap "Ask" and listen
+  - [ ] Ask about a player by name, and see how the name is written
+  - [ ] On an iPhone, if there is one: does the button work, and is the answer read aloud?
+  - [ ] Agree with decision A62
+- **Trade-offs:**
+  - It has only been tested in Chrome. Safari also has both parts, but it can refuse to read aloud if the last tap was too long ago. The answer is on the page in any case.
+  - Voice needs a connection, because Chrome sends the sound to Google.
+  - There is no help with the names of the players: what the browser hears is what the box shows.
