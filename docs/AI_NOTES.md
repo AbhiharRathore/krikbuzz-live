@@ -821,3 +821,11 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **To check by hand:**
   - [ ] Follow the five steps on my phone, with a clock
   - [ ] The admin login from the README does not work on the live website until it is set in Render
+
+## 26 Dec 2026 — All 37 checks on the live website
+
+- **AI generated:** the new row in the README and this entry. No code changed.
+- **What was checked:** Claude Code ran `npm run verify:live` against the live website with the admin login from the README: 37 of 37. The admin check had never run there before. As before, the three close codes of the WebSocket were lost on the way and only the message arrived (decision A54).
+- **To check by hand:**
+  - [ ] Log in as the admin on the live website myself
+- **Trade-offs:** the run left one more "Live check" fan, with a guess and a chat message, in the live database.

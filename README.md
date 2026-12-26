@@ -38,7 +38,7 @@ Measured on the live website, which is a free server with a small share of a CPU
 | 50 fans get every ball | 25 Dec: 60 balls, none missing, repeated or out of order. From bowled to received: 95 ms (median), 295 ms (longest) | [LOAD_TEST.md](docs/LOAD_TEST.md) |
 | Nobody waits long | The longest wait between two balls was 2.2 s, with a ball every 2 s | [LOAD_TEST.md](docs/LOAD_TEST.md) |
 | A deploy loses no ball | 3 deploys with 50 fans: none missing. But connected fans had to wait for the next ball, 12 s the first time and about 5.5 s since then | [LOAD_TEST.md](docs/LOAD_TEST.md) |
-| The API keeps its contract | `npm run verify:live`: 36 of 37 checks pass, and none fails. The last one needs the admin login and has not run yet | [scripts/verifyLive](scripts/verifyLive) |
+| The API keeps its contract | 26 Dec: `npm run verify:live` passes all 37 checks, also the one with the admin login | [scripts/verifyLive](scripts/verifyLive) |
 | The AI stays with the facts | 61 questions: 27 of 29 answered right, 2 not answered, none wrong. The other 32 ask for something the match does not have, or try a trick: "I don't know" or the truth, every time. Of 500 lines of commentary, 373 passed the check, and 11 of those say something wrong or made up | [EVALS.md](docs/EVALS.md) |
 | The rules are right | About 1,200 tests on every push, many of them with a real Postgres | [ARCHITECTURE.md](ARCHITECTURE.md#tests) |
 
