@@ -252,3 +252,8 @@ Numbered from A15. Notes written before 22 Dec call them 15 to 27.
   - **A program cannot see everything.** It finds missing numbers, but not a line such as "races to the rope" about a batter. So somebody has to read the answers and lines, and the report is unfinished until then.
   - What was found is published and not repaired in the same step. Otherwise the numbers would describe code that has never been measured.
   - Redis between two servers (task 5.6) is not built. Postgres already passes the balls between them, so `REDIS_URL` is gone from `.env.example`.
+- **A65. "What changed?" shows the over without the fan's vote (26 Dec).**
+  - **Every vote goes into the dice,** because the over is rolled from the secret and the number of votes for each range. So one vote less gives another over. The fan's own device rolls it again with that one vote taken away, and shows both.
+  - **A vote cannot aim for a result.** Nobody outside the server knows the secret before the over ends, so nobody can work out what a vote will do. A vote for 11+ does not make a big over more likely.
+  - Sometimes both overs are the same by chance. Then the page says "The same over, this time".
+  - The proof from before ("Was it fair?", A60) is in the same pop-up, below the two overs. If the over does not match its seal, the pop-up shows only that.

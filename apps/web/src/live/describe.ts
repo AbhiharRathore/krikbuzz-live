@@ -26,6 +26,13 @@ export function chipLabel({ runsBat, extraType, extraRuns, wicket }: Happened): 
   return runs === 1 ? EXTRAS[extraType] : `${EXTRAS[extraType]} ${runs}`;
 }
 
+/** "9 runs", or "9 runs, 1 out". */
+export function totalText(balls: Happened[]): string {
+  const runs = balls.reduce((sum, ball) => sum + ball.runsBat + ball.extraRuns, 0);
+  const outs = balls.filter((ball) => ball.wicket).length;
+  return count(runs, 'run') + (outs ? `, ${outs} out` : '');
+}
+
 /** The big word that sweeps across the ground. */
 export function shoutFor({ runsBat, wicket }: Ball): 'Four!' | 'Six!' | 'Out!' | null {
   if (wicket) return 'Out!';

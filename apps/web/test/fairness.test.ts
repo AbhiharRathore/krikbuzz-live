@@ -1,5 +1,5 @@
 import { commitOf, rollOver } from '@krikbuzz/shared/roll';
-import type { Ball, OverId, Roll } from '@krikbuzz/shared/types';
+import type { Ball, Bucket, OverId, Roll } from '@krikbuzz/shared/types';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   continueMatch,
@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 const isOver = (id: OverId) => (ball: OverId) =>
   ball.innings === id.innings && ball.over === id.over;
-const over = (n: number): OverId => ({ cycle: 5, innings: 1, over: n });
+const over = (n: number) => ({ cycle: 5, innings: 1 as const, over: n, bucket: '6-10' as Bucket });
 const NEWEST = 1240;
 
 describe('checking an over', () => {
@@ -56,7 +56,7 @@ describe('checking an over', () => {
     const { check } = createFairness({ api });
     expect(match.rolls.length).toBeGreaterThan(20);
     for (const roll of match.rolls) {
-      const proof = await check(roll, NEWEST);
+      const proof = await check({ ...roll, bucket: '6-10' }, NEWEST);
       expect(proof).toMatchObject({
         isFair: true,
         votes: 49,
@@ -111,5 +111,32 @@ describe('checking an over', () => {
     api.fetchRolls.mockResolvedValue(match.rolls);
     api.fetchBalls.mockResolvedValue([]);
     await expect(check(over(3), NEWEST)).rejects.toThrow('gone');
+  });
+});
+
+describe('the over without the vote of this fan', () => {
+  it.each([
+    ['0-5', '11-30-7'],
+    ['6-10', '12-29-7'],
+    ['11+', '12-30-6'],
+  ] as [Bucket, string][])('takes one vote away from %s', async (bucket, counts) => {
+    const { withoutYou } = await createFairness({ api }).check({ ...over(3), bucket }, NEWEST);
+    const id = { cycle: 5, innings: 1, over: 3 };
+    expect(withoutYou).toEqual(await rollOver('seed of 1.3', { ...id, counts }));
+    expect(withoutYou).not.toEqual(await rollOver('seed of 1.3', { ...id, counts: COUNTS }));
+  });
+
+  it('ends early if the innings would have ended', async () => {
+    const all = await rollOver('seed of 1.3', { ...over(3), counts: '12-29-7' });
+    const upTo = all.findIndex(({ runsBat, extraRuns }) => runsBat + extraRuns > 0);
+    expect(upTo).toBeGreaterThanOrEqual(0);
+    // They need one run to win when this over begins.
+    const first = match.balls.find(isOver(over(3)))!;
+    const target = first.score.runs - first.runsBat - first.extraRuns + 1;
+    api.fetchBalls.mockResolvedValue(
+      match.balls.map((ball) => ({ ...ball, score: { ...ball.score, target } })),
+    );
+    const { withoutYou } = await createFairness({ api }).check(over(3), NEWEST);
+    expect(withoutYou).toEqual(all.slice(0, upTo + 1));
   });
 });

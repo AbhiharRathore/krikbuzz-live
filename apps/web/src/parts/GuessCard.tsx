@@ -62,7 +62,9 @@ export function GuessCard({ balls }: { balls: Ball[] }) {
       <div className="result">
         <div role="status">
           {problem && <b>{problem}</b>}
-          {!problem && results.length === 0 && <p>Right range: 10 points. One range away: 3.</p>}
+          {!problem && results.length === 0 && (
+            <p>Your vote changes the dice. Right range: 10 points. One range away: 3.</p>
+          )}
           {results.map((guess) => (
             <Result key={`${guess.innings}.${guess.over}`} {...resultText(guess, balls)} />
           ))}

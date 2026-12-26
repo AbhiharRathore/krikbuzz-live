@@ -778,3 +778,14 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **How it was checked:** the live page in Chrome at seven widths, with and without the new block. Now it is one line from 900 to 1299 pixels.
 - **To check by hand:**
   - [ ] Open the page on my laptop and make the window narrow
+
+## 26 Dec 2026 — "What changed?"
+
+- **AI generated:** all of it, with its tests. Claude wrote it in another chat, as a patch; Claude Code applied it without changes, checked it and committed it.
+- **How it works:** after an over, the page asks for the secret and the votes, as before. Now it also rolls the over a second time with one vote less: the one of this fan. If the innings would have ended in the middle of that over, it stops there.
+- **How it was checked:** the tests take a vote away from each of the three ranges and compare the result with the dice. Then in Chrome with a local server: three guesses, three overs, each with another over next to it, such as "11 runs, 1 out" with the vote and "7 runs" without it.
+- **To check by hand:**
+  - [ ] Guess an over on my phone, and tap "What changed?" after it
+  - [ ] Explain in one sentence why my vote changes the over, and why I cannot use that to win
+  - [ ] Agree with decision A65
+- **Trade-offs:** the page shows what the dice would have been, not how the match would have gone on from there.

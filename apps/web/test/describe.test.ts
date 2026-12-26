@@ -10,6 +10,7 @@ import {
   isBigNews,
   statusText,
   thisOver,
+  totalText,
 } from '../src/live/describe';
 import type { Status } from '../src/live/socket';
 
@@ -201,5 +202,15 @@ describe('this over', () => {
     const balls = [at(1, 0, 6), at(2, 0, 1, { innings: 2 }), at(3, 0, 1, { cycle: 2 })];
     expect(thisOver(balls.slice(0, 2)).balls).toEqual([balls[1]]);
     expect(thisOver(balls).balls).toEqual([balls[2]]);
+  });
+});
+
+describe('what an over came to', () => {
+  it.each([
+    [[ball({ runsBat: 4 }), extra('wide', 1), ball({})], '5 runs'],
+    [[ball({ runsBat: 1 }), wicket('bowled')], '1 run, 1 out'],
+    [[], '0 runs'],
+  ])('%#: adds up the runs, with extras, and the wickets', (balls, text) => {
+    expect(totalText(balls)).toBe(text);
   });
 });

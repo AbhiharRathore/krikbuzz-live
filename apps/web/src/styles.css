@@ -749,6 +749,12 @@ summary {
   margin: 16px 0 6px;
   font-size: 1rem;
 }
+.proof .ghost {
+  opacity: 0.55;
+}
+.proof p {
+  margin-top: 14px;
+}
 .proof dd {
   overflow-wrap: anywhere;
 }
