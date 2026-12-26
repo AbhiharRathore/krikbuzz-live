@@ -928,3 +928,16 @@ summary {
     transform: none;
   }
 }
+
+/* A small laptop: next to the teams there is no room for what they need, so it goes below. */
+@media (min-width: 56.25em) and (max-width: 81.24em) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .row.batting {
+    font-size: 3rem;
+  }
+  .goal {
+    text-align: left;
+  }
+}

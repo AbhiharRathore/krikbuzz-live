@@ -770,3 +770,11 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - One run with 61 questions shows big problems, and not small ones.
   - The marks look for words in an answer. An answer with the right number in a wrong sentence would be marked as right, so reading is needed here, too.
   - Not measured: the summary of an innings and the check of the chat.
+
+## 26 Dec 2026 — A row for the goal on small laptops
+
+- **AI generated:** all of it: one block of CSS. Claude wrote it in another chat, as a patch; Claude Code applied it, checked it and committed it.
+- **What broke:** between 900 and 1300 pixels, "Meteors need 45 runs…" had no room next to the teams. At 1024 pixels it stood there with one word on each line, 7 lines in all. Nobody had looked at the page at that width.
+- **How it was checked:** the live page in Chrome at seven widths, with and without the new block. Now it is one line from 900 to 1299 pixels.
+- **To check by hand:**
+  - [ ] Open the page on my laptop and make the window narrow
