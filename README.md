@@ -2,13 +2,23 @@
 
 **Live: https://krikbuzz-live-mpre.onrender.com**
 
+## Try it in 60 seconds
+
+1. Open the live link and tap a range, such as **6–10**.
+2. Tap **Play as a guest**. Your guess goes on by itself.
+3. When the over ends, tap **What changed?**. You see the over that was bowled, and the one that would have been bowled without your vote.
+4. Open **Was it fair?** in the same pop-up. Your own device checks the dice.
+5. On the **Ask** page, tap **Who is the best bowler?**, then look at the balls behind the answer.
+
+## What it is
+
 A cricket match centre for the phone. A ball reaches the fans in about a tenth of a second, and whoever loses the network catches up without missing one. Fans guess the runs of the next over, their votes help to roll the dice, and anybody can check that the over was fair.
 
 It is built with TypeScript, WebSockets and Postgres. A lock on one row in the database decides who bowls, so a deploy in the middle of a match drops no ball and repeats none. The AI never writes a number: the server puts it in from the match.
 
-The match is simulated and goes on by itself: a ball every 2 seconds, and a new match about every 8 minutes. All players are fictional.
+The match is simulated and goes on by itself: a ball every 2 seconds, and a new match about every 8 minutes. All players are fictional, and the teams have nothing to do with real ones.
 
-<img src="docs/images/match.gif" width="320" alt="The page on a phone: a four, a guess for the next over, and a six on the 3D ground, with the score above and the guesses below">
+<img src="docs/images/match.gif" width="320" alt="The page on a phone. First somebody taps 6–10 and then Play as a guest, and the guess is in. After the over, they tap What changed? and see two overs: 13 runs with their vote, and 9 without it">
 
 ## Test logins
 
@@ -17,7 +27,7 @@ The match is simulated and goes on by itself: a ball every 2 seconds, and a new 
 | Fan | `fan@krikbuzz.example` | `thalaforareason` | guess, chat, ask |
 | Admin | `admin@krikbuzz.example` | `one-more-ball-please` | bowl an extra ball, change the speed, start a new match ([how](docs/API.md#post-apimatchesidsimulate)) |
 
-Watching needs no login. Everybody shares these two accounts, so to play for yourself, sign up on the page. A made-up email address is fine.
+**You don't need them to play.** Watching needs no login, and **Play as a guest** makes you an account of your own with one tap. Everybody shares the two accounts above. If you sign up, a made-up email address is fine.
 
 ## Does it work?
 
@@ -39,14 +49,16 @@ Measured on the live website, which is a free server with a small share of a CPU
 | Live score, every ball on a 3D ground, scorecard | Works |
 | Coming back after a lost connection, without a gap | Works |
 | Sign-up, login, the roles fan and admin | Works |
+| Play as a guest: one tap, nothing to fill in | Works. A guest who logs out cannot come back |
 | Guessing an over, points, ranking (all matches, or this one) | Works |
+| "What changed?": the over that was bowled, next to the one without the fan's vote | Works. The vote changes the dice, but nobody can aim with it ([decision A65](docs/DECISIONS.md)) |
 | "Was it fair?": the fan's own device rolls the over again | Works |
 | Chat, with a limit and a word list in English, Hindi and Hinglish | Works |
 | Ask the match, commentary, summary of an innings | Works. The AI has a free plan: if 60 questions come every hour, its calls for the day are used up after about 7 hours. Then the page goes on without AI |
 | Chance of winning | Works. Exact for this simulator, not for real cricket |
 | Without a network: the last score and scorecard, and an app on the home screen | Works in Chrome with the network switched off. Not yet tried on a real phone |
 | Asking by voice | Works in Chrome on a computer. Not yet tried on a real phone. Firefox cannot listen, so it has no button |
-| Alerts at a wicket, also on a locked phone | Built, and tested with Chrome and the push service of Google on a computer. Switched off on the live website until its two keys are set, so there is no button yet |
+| Alerts at a wicket, also on a locked phone | Works in Chrome on a computer: on 26 Dec, a real alert from the live website arrived. In a new Chrome, turning them on took up to 35 seconds. Not yet tried on a real phone |
 | Several servers at once | Tested with two on one computer, with Postgres between them. The live website has one. Redis is not built |
 
 ## Who it is for, and what I left out
@@ -72,7 +84,7 @@ Every use of AI has a way to go on without it, so the app also works with no key
 4. The server rejects that text if it has a digit, a number word, or a name of its own, or if a number stands next to the wrong name. So "Kale has Desai's runs" cannot get through.
 5. What is left becomes "R. Kale has 45 runs.", together with the balls behind it. If anything goes wrong, the answer is "I don't know."
 
-**What this cannot stop:** words without a number can still be a stretch ("is dominating"), and a number can stand in a sentence that says something wrong about it ("R. Kale is out. The team has 45 runs."). It also rejects some good answers. In the [eval](docs/EVALS.md), a trick question asked for "Malwa Meteors paid the umpire": the AI refused, but the check alone would have let it through.
+**What this cannot stop:** words without a number can still be a stretch ("is dominating"), and a number can stand in a sentence that says something wrong about it ("R. Kale is out. The team has 45 runs."). It also rejects some good answers. In the [eval](docs/EVALS.md), a trick question asked for a sentence that says that a team paid the umpire: the AI refused, but the check alone would have let it through.
 
 **Commentary:** the ball goes out first, and its line follows. The AI writes lines for the rest of an over, and each line is checked when its ball is bowled: "six" is allowed only on a six, and "out" only on a wicket. A line that does not fit is replaced by one of 112 templates, or by an older line of the AI that fits. The API says which it is (`"source": "ai"` or `"template"`). The check knows a list of words, so a line without any of them can still describe the ball in a wrong way. On 25 Dec, 51 of 1,308 lines were misleading; the check now rejects them. In the eval after that, 11 of 373 still were.
 
@@ -134,7 +146,7 @@ Every field and every message is described in [docs/API.md](docs/API.md).
 
 ## AI usage log
 
-**Claude Code wrote nearly everything here:** the code, the tests, the prototype of the page, and these documents. I planned the project, gave it one task at a time, and decided what was open. There is no file yet that was written without AI.
+**Claude wrote nearly everything here:** the code, the tests, the prototype of the page, and these documents. Most of it is by Claude Code. The changes of 26 Dec came as patches from a chat with Claude, and Claude Code checked them and put them in. I planned the project, gave it one task at a time, and decided what was open. There is no file yet that was written without AI.
 
 **What I decided:** the plan, the rules and the order of the work. For example: a free hit goes on after a wide; the six steps that close the gap after a reconnect; an admin's extra balls wait in a queue; guesses for an over that is cut off do not count; hosting that costs nothing; and the chat never goes to Google.
 

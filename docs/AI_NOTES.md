@@ -813,3 +813,11 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **Trade-offs:**
   - A guest who logs out cannot come back, because nobody knows the password. After 7 days the login ends, too.
   - Every guest leaves an account in the database, and nothing deletes it.
+
+## 26 Dec 2026 — README for the new version
+
+- **AI generated:** all of it. The five steps at the top come from the plan for today. The moving picture was recorded in Chrome with a local server, with a yellow dot where somebody taps.
+- **What was checked again:** a wicket alert from the live website arrived in Chrome on this computer. The README said before that alerts are switched off there. In a new Chrome, turning them on took 30 to 35 seconds, because the push service of Google was slow the first time; the page says "One moment…" until then.
+- **To check by hand:**
+  - [ ] Follow the five steps on my phone, with a clock
+  - [ ] The admin login from the README does not work on the live website until it is set in Render
