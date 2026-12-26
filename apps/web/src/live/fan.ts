@@ -160,6 +160,13 @@ export function createFan({ api, memory }: FanOptions) {
     loginEnds(session);
   }
 
+  /** A normal account that nobody has to fill in. It is gone when this browser logs out. */
+  function enterAsGuest(): Promise<void> {
+    const secret = crypto.randomUUID();
+    const name = `Guest ${Math.floor(1000 + Math.random() * 9000)}`;
+    return enter({ name, email: `guest-${crypto.randomUUID()}@example.com`, password: secret });
+  }
+
   function logOut(): void {
     memory.save(null);
     update({ session: null, ...nothing });
@@ -172,7 +179,7 @@ export function createFan({ api, memory }: FanOptions) {
   }
 
   return {
-    ...{ getState, subscribe, onNews, guess, login, closeLogin, enter, logOut },
+    ...{ getState, subscribe, onNews, guess, login, closeLogin, enter, enterAsGuest, logOut },
     /** Keeps the ranking up to date until the function it returns is called. */
     watchRanking() {
       isRankingWatched = true;

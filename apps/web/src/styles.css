@@ -478,6 +478,14 @@ button:disabled {
   inset: -12px 0;
   content: '';
 }
+/* The one thing that no other match centre has. */
+.result .changed {
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--action);
+  color: #fff;
+  font-size: 0.875rem;
+}
 .behind {
   display: block;
   text-align: left;
@@ -555,6 +563,18 @@ button:disabled {
   flex-wrap: wrap;
   column-gap: 18px;
 }
+.examples.big {
+  display: block;
+  margin-bottom: 16px;
+}
+.examples.big .outlined {
+  padding: 0 14px;
+  text-align: left;
+}
+/* At the top of the turned around list, where people start to read. */
+.first-question {
+  margin-bottom: auto;
+}
 .write {
   display: flex;
   flex-wrap: wrap;
@@ -612,6 +632,9 @@ dialog::backdrop {
 }
 .sheet-head h2 {
   font-size: 1.375rem;
+}
+.as-guest {
+  margin: 10px 0 4px;
 }
 label {
   display: block;

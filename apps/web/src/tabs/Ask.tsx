@@ -8,9 +8,9 @@ import { Microphone } from '../parts/Microphone';
 import { WriteBox } from '../parts/WriteBox';
 
 const EXAMPLES = [
+  ['Most runs?', 'Who has the most runs?'],
   ['Best bowler?', 'Who is the best bowler?'],
   ['Last over?', 'What happened in the last over?'],
-  ['How many sixes?', 'How many sixes have been hit?'],
 ] as const;
 
 export function Ask() {
@@ -25,12 +25,15 @@ export function Ask() {
     <>
       <Log label="Questions and answers" newestOfMine={asked.length}>
         {asked.length === 0 && (
-          <p className="muted">
-            Ask anything about this match. The answers come only from its balls. Some questions go
-            to an AI by Google, so don&apos;t write anything private.
-            {voice.isSupported &&
-              ' If you ask by voice, the company behind your browser turns the sound into text.'}
-          </p>
+          <div className="first-question">
+            <h2>What do you want to know?</h2>
+            <Examples isOffline={isOffline} isBig />
+            <p className="muted">
+              The answers come only from the balls of this match. Some questions go to an AI by
+              Google{voice.isSupported && ', and your voice to the maker of your browser'}, so say
+              nothing private.
+            </p>
+          </div>
         )}
         <ol>
           {asked.map(({ question, answer, sources }, i) => (
@@ -46,19 +49,7 @@ export function Ask() {
           ))}
         </ol>
       </Log>
-      <div className="examples">
-        {EXAMPLES.map(([name, question]) => (
-          <button
-            key={name}
-            type="button"
-            className="link"
-            aria-disabled={isOffline}
-            onClick={() => !isOffline && void questions.ask(question)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
+      {asked.length > 0 && <Examples isOffline={isOffline} />}
       <WriteBox
         label="Your question about this match"
         hint={isListening ? 'Listening…' : 'Ask about this match'}
@@ -73,5 +64,24 @@ export function Ask() {
         {voice.isSupported && <Microphone />}
       </WriteBox>
     </>
+  );
+}
+
+/** Questions to tap: the whole question as long as nobody has asked, and then only a few words. */
+function Examples({ isOffline, isBig }: { isOffline: boolean; isBig?: boolean }) {
+  return (
+    <div className={isBig ? 'examples big' : 'examples'}>
+      {EXAMPLES.map(([name, question]) => (
+        <button
+          key={name}
+          type="button"
+          className={isBig ? 'outlined' : 'link'}
+          aria-disabled={isOffline}
+          onClick={() => !isOffline && void questions.ask(question)}
+        >
+          {isBig ? question : name}
+        </button>
+      ))}
+    </div>
   );
 }

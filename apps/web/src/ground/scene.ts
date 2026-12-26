@@ -34,8 +34,6 @@ interface Options {
   teamColors: [string, string];
   /** For visitors who ask for less motion: one picture that does not move. */
   isStill: boolean;
-  /** Called if even the simplest version is too slow for this device. */
-  onGiveUp(): void;
 }
 
 export interface Ground {
@@ -53,7 +51,8 @@ interface Playing {
 
 /** Throws if the browser cannot draw in 3D. */
 export function createGround(canvas: HTMLCanvasElement, options: Options): Ground {
-  const { teamColors, isStill, onGiveUp } = options;
+  const { teamColors } = options;
+  let isStill = options.isStill;
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
@@ -124,17 +123,25 @@ export function createGround(canvas: HTMLCanvasElement, options: Options): Groun
 
   let slowPictures = 0;
   let isSimple = false;
-  /** If the device is too slow, first draw less, and then give up. */
+  /** If the device is too slow, first draw less, and then only one picture that does not move. */
   function checkSpeed(seconds: number): void {
     if (seconds > 0.5) return; // the page was in the background
     const isSlow = seconds > (isSimple ? USELESS : SLOW);
     slowPictures = Math.max(0, slowPictures + (isSlow ? 1 : -1));
     if (slowPictures < SLOW_PICTURES) return;
-    if (isSimple) return onGiveUp();
+    if (isSimple) return standStill();
     isSimple = true;
     slowPictures = 0;
     pixels = 1;
     crowd.sendHalfHome();
+    fit();
+  }
+
+  function standStill(): void {
+    isStill = true;
+    stop();
+    current = previous = null;
+    pixels = Math.min(devicePixelRatio, MOST_PIXELS); // one sharp picture is not too much
     fit();
   }
 
@@ -147,7 +154,7 @@ export function createGround(canvas: HTMLCanvasElement, options: Options): Groun
     const now = clock();
     if (now - last < FASTEST) return;
     checkSpeed(now - last);
-    if (isRemoved) return;
+    if (isStill || isRemoved) return;
     last = now;
     draw(now);
   }

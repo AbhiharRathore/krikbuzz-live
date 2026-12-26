@@ -14,7 +14,8 @@ export function Sheet({ title, isOpen, onClose, children }: Props) {
     const current = dialog.current!;
     if (!isOpen) return current.close();
     if (!current.open) current.showModal();
-    current.querySelector('input')?.focus(); // not the button to close it
+    // Not the button to close it. For a guest, no keyboard should cover the pop-up.
+    current.querySelector<HTMLElement>('.as-guest button, input')?.focus();
   }, [isOpen]);
 
   return (

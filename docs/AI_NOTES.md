@@ -798,3 +798,18 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
 - **To check by hand:**
   - [ ] After the deploy, look for an old name on every page
 - **Trade-offs:** the eval ran with the old names and was not repeated. EVALS.md says so.
+
+## 26 Dec 2026 — Guest play, the Ask page, and slow computers
+
+- **AI generated:** all of it, with its test. Claude wrote it in another chat, as a patch; Claude Code applied it without changes, checked it and committed it.
+- **How it works:**
+  - "Play as a guest" makes a normal account with a random name, email address and password. The server does not know the difference. The guess or question that opened the pop-up then goes on by itself.
+  - On a computer that is too slow for the 3D ground, the page first draws less, as before. If that is not enough, the ground stands still now. Before, it was removed and left a green screen.
+  - The Ask page shows three whole questions to tap until the first one is asked.
+- **How it was checked:** in Chrome with a local server. A guess as a guest took one tap (or Enter) and 0.2 seconds, and both requests were a 201. With the processor slowed down 20 times, the ground became a still picture, and the score and the guesses went on.
+- **To check by hand:**
+  - [ ] On my phone: tap 6–10, then "Play as a guest"
+  - [ ] Tap one of the three questions on the Ask page
+- **Trade-offs:**
+  - A guest who logs out cannot come back, because nobody knows the password. After 7 days the login ends, too.
+  - Every guest leaves an account in the database, and nothing deletes it.

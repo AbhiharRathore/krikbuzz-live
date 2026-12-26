@@ -8,12 +8,44 @@ export function Login() {
   const isOpen = useFan((state) => state.isLoginOpen);
   const [isNew, setIsNew] = useState(true);
   return (
-    <Sheet title={isNew ? 'Sign up to join in' : 'Log in'} isOpen={isOpen} onClose={fan.closeLogin}>
+    <Sheet title={isNew ? 'Join in' : 'Log in'} isOpen={isOpen} onClose={fan.closeLogin}>
+      {isNew && <AsGuest />}
       <Form key={String(isNew)} isNew={isNew} />
       <button type="button" className="link" onClick={() => setIsNew(!isNew)}>
         {isNew ? 'I already have an account' : 'I am new here'}
       </button>
     </Sheet>
+  );
+}
+
+/** One tap, for somebody who only wants to try it. */
+function AsGuest() {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+
+  async function enter() {
+    setIsBusy(true);
+    setProblem(null);
+    try {
+      await fan.enterAsGuest();
+    } catch (err) {
+      setProblem(reasonFor(err));
+      setIsBusy(false);
+    }
+  }
+
+  return (
+    <div className="as-guest">
+      <button type="button" className="primary" disabled={isBusy} onClick={() => void enter()}>
+        {isBusy ? 'One moment…' : 'Play as a guest'}
+      </button>
+      {problem && (
+        <p className="problem" role="alert">
+          {problem}
+        </p>
+      )}
+      <p className="muted">Or sign up, to keep your points on any device.</p>
+    </div>
   );
 }
 
@@ -60,7 +92,7 @@ function Form({ isNew }: { isNew: boolean }) {
       <p className="problem" role="alert">
         {problem}
       </p>
-      <button className="primary" disabled={isBusy}>
+      <button className={isNew ? 'outlined' : 'primary'} disabled={isBusy}>
         {isBusy ? 'One moment…' : isNew ? 'Sign up' : 'Log in'}
       </button>
     </form>

@@ -17,6 +17,7 @@ export function Fair({ over }: { over: Guess | undefined }) {
   return (
     <Reveal
       label={over && 'What changed?'}
+      className="changed"
       title={(proof) => {
         if (!proof) return 'What changed?';
         if (!proof.isFair) return 'It does not match';

@@ -288,6 +288,22 @@ describe('logging in and out', () => {
     expect(state().session).toEqual(ASHA);
   });
 
+  it('lets a guest in with one tap, without asking for anything', async () => {
+    const { fan, state } = await open(null);
+    const waiting = fan.guess('6-10');
+    await fan.enterAsGuest();
+    await waiting;
+    const guest = { name: expect.stringMatching(/^Guest \d{4}$/) };
+    expect(api.signUp).toHaveBeenCalledWith(expect.objectContaining(guest));
+    expect(state()).toMatchObject({ session: ASHA, isLoginOpen: false });
+    expect(state().guesses).toEqual([pending(at(15), '6-10')]);
+
+    fan.logOut();
+    await fan.enterAsGuest();
+    const [first, second] = api.signUp.mock.calls as unknown as [{ email: string }][];
+    expect(first![0].email).not.toBe(second![0].email);
+  });
+
   it('stays open if the login fails', async () => {
     const { fan, state } = await open(null);
     void fan.login();

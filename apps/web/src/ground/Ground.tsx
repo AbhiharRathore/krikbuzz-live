@@ -23,17 +23,12 @@ export function Ground() {
     if (!hasScore || !colorA || !colorB) return;
     let isGone = false;
     let made: Ground3D | undefined;
-    const remove = () => {
-      made?.remove();
-      setDrawDelay(() => 0);
-      setGround(null);
-    };
     async function load(teamColors: [string, string]) {
       const { createGround } = await import('./scene');
       await document.fonts.load('700 31px "Barlow Condensed"'); // for the boards at the rope
       if (isGone) return;
       const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const created = createGround(canvas.current!, { teamColors, isStill, onGiveUp: remove });
+      const created = createGround(canvas.current!, { teamColors, isStill });
       made = created;
       setDrawDelay(() => (created.isPlaying() ? SCORE_CHANGES_AT : 0));
       setGround(created);
@@ -41,7 +36,9 @@ export function Ground() {
     load([colorA, colorB]).catch((err: unknown) => console.warn('No 3D ground:', err));
     return () => {
       isGone = true;
-      remove();
+      made?.remove();
+      setDrawDelay(() => 0);
+      setGround(null);
     };
   }, [hasScore, colorA, colorB]);
 
