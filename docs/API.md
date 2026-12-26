@@ -21,17 +21,17 @@ The body is `{ "email": "asha@example.com", "password": "secret-pass", "name": "
   "matches": [
     {
       "id": "demo",
-      "title": "Konkan Comets v Malwa Meteors",
-      "teamA": "Konkan Comets",
-      "teamB": "Malwa Meteors",
+      "title": "Mumbai v Delhi",
+      "teamA": "Mumbai",
+      "teamB": "Delhi",
       "teams": [
-        { "name": "Konkan Comets", "shortName": "Comets", "color": "#e2452b" },
-        { "name": "Malwa Meteors", "shortName": "Meteors", "color": "#1f55e0" }
+        { "name": "Mumbai", "shortName": "Mumbai", "color": "#e2452b" },
+        { "name": "Delhi", "shortName": "Delhi", "color": "#1f55e0" }
       ],
       "cycle": 1,
       "latestSeq": 87,
       "innings": 1,
-      "battingTeam": "Malwa Meteors",
+      "battingTeam": "Delhi",
       "scoreboard": {
         "runs": 132, "wickets": 4, "overs": "14.3", "legalBalls": 87,
         "runRate": 9.1, "target": null, "requiredRate": null
@@ -86,7 +86,7 @@ The batting and bowling of the current match. It needs no login.
   "asOfSeq": 1042, "firstSeq": 911,
   "innings": [
     {
-      "innings": 1, "battingTeam": "Konkan Comets",
+      "innings": 1, "battingTeam": "Mumbai",
       "score": { "runs": 132, "wickets": 4, "...": "as in GET /api/matches" },
       "extras": 6,
       "batting": [
@@ -154,7 +154,7 @@ Comes a moment after the last ball of an innings, for example:
 ```json
 {
   "type": "innings_summary", "cycle": 1, "innings": 1,
-  "text": "Konkan Comets made 164 for 7 in 20.0 overs.",
+  "text": "Mumbai made 164 for 7 in 20.0 overs.",
   "highlights": [
     { "text": "Most runs in this innings: R. Kale with 57 runs from 41 balls.", "sources": [1003, 1004, 1009] },
     { "text": "...", "sources": [1021] },
@@ -289,7 +289,7 @@ The answer is a 201 with the number of the match: `{ "alerts": { "cycle": 12 } }
 
 - `endpoint` must be an https address of the push service of Google, Mozilla, Apple or Microsoft. Anything else is a 400.
 - With 500 fans in one match, the next one is a 503 `alerts_full`. A server without keys answers 503 `alerts_off`.
-- The message for the service worker is `{ "title": "Out! Comets 88/7", "body": "Kale is caught by Parmar, off Nagar. After 15.3 overs." }`. A browser gets at most one a minute.
+- The message for the service worker is `{ "title": "Out! Mumbai 88/7", "body": "Kale is caught by Parmar, off Nagar. After 15.3 overs." }`. A browser gets at most one a minute.
 - To turn the alerts off, the browser calls `unsubscribe()`. The server finds out at the next wicket, because the push service then answers 404 or 410, and deletes the address.
 
 ## POST /api/matches/:id/simulate

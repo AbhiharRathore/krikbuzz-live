@@ -165,7 +165,7 @@ describe('a wicket', () => {
     const seen: unknown[] = [];
     await alertFans(async (to, message) => void seen.push(to, message))(out());
     const message = JSON.stringify({
-      title: 'Out! Comets 88/7',
+      title: 'Out! Mumbai 88/7',
       body: 'Kale is caught by Parmar, off Nagar. After 15.3 overs.',
     });
     expect(seen).toHaveLength(4);
@@ -180,7 +180,7 @@ describe('a wicket', () => {
       out({ batter: 'O. Parmar', wicket: { kind: 'bowled', playerOut: 'O. Parmar' } }),
     );
     expect(JSON.parse(sent[0]!.message)).toMatchObject({
-      title: 'Out! Meteors 88/7',
+      title: 'Out! Delhi 88/7',
       body: 'Parmar is bowled by Nagar. After 15.3 overs.',
     });
   });

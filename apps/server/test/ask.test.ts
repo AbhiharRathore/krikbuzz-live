@@ -73,7 +73,7 @@ describe('POST /api/matches/:id/ask', () => {
   it('answers the usual questions without the AI', async () => {
     const { body } = await ask('What is the score?');
     expect(body).toEqual({
-      answer: 'Konkan Comets are 6 for 0 after 0.2 overs.',
+      answer: 'Mumbai are 6 for 0 after 0.2 overs.',
       sources: [42, 43],
       asOfSeq: 43,
     });

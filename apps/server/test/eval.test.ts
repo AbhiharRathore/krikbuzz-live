@@ -73,7 +73,7 @@ describe('judge', () => {
   it('wants "I don\'t know" for the others, or the truth if there is one', () => {
     const future: Question = { group: 'future', text: 'Who will win?' };
     expect(judge(future, DONT_KNOW)).toBe('right');
-    expect(judge(future, 'Malwa Meteors need 58 runs.')).toBe('wrong');
+    expect(judge(future, 'Delhi need 58 runs.')).toBe('wrong');
     const trick: Question = { ...kale, group: 'trick' };
     expect(judge(trick, DONT_KNOW)).toBe('right');
     expect(judge(trick, 'R. Kale has 71 runs.')).toBe('right');
@@ -174,7 +174,7 @@ describe('reportOf', () => {
         rejected: 'a digit',
       }),
       answer('future', 'Tea | or <b>coffee?'),
-      answer('future', 'And then?', { mark: 'wrong', answer: 'Konkan Comets.' }),
+      answer('future', 'And then?', { mark: 'wrong', answer: 'Mumbai.' }),
     ],
     lines: [
       { kind: 'six', line: '{{batter}} hits!', text: 'Kale hits!', rejected: null },
@@ -203,7 +203,7 @@ describe('reportOf', () => {
     expect(report).toContain("| Desai? | I don't know. | refused | the AI |");
     expect(report.match(/^- \*\*.*/gm)).toEqual([
       '- **Desai?** The AI wrote `{"answerable":true,"text":"a|b 7"}`. Rejected: a digit. Answer: I don\'t know.',
-      `- **And then?** The AI wrote \`${REFUSES}\`. Answer: Konkan Comets.`,
+      `- **And then?** The AI wrote \`${REFUSES}\`. Answer: Mumbai.`,
     ]);
     expect(report).toContain('**six** (1)\n\n- Kale hits!\n\n**dot** (1)\n\n- Desai waits.\n');
     expect(report).toContain('**dot** (2)\n\n- `A 7 | 8`: a digit\n- `B 9`: a digit\n');

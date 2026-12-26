@@ -1,3 +1,5 @@
+Measured on 25 Dec, before the teams were renamed from Konkan Comets and Malwa Meteors.
+
 # Does the AI stick to the facts?
 
 `npm run eval` wrote this on 25 Dec 2026, with the model `gemini-3.5-flash-lite`. Calls: 157. Without a reply, and so repeated: 7.

@@ -41,12 +41,12 @@ describe('GET /api/matches', () => {
       matches: [
         {
           id: 'demo',
-          title: 'Konkan Comets v Malwa Meteors',
-          teamA: 'Konkan Comets',
-          teamB: 'Malwa Meteors',
+          title: 'Mumbai v Delhi',
+          teamA: 'Mumbai',
+          teamB: 'Delhi',
           teams: [
-            { name: 'Konkan Comets', shortName: 'Comets', color: '#e2452b' },
-            { name: 'Malwa Meteors', shortName: 'Meteors', color: '#1f55e0' },
+            { name: 'Mumbai', shortName: 'Mumbai', color: '#e2452b' },
+            { name: 'Delhi', shortName: 'Delhi', color: '#1f55e0' },
           ],
           firstInnings: null,
           cycle: 1,
@@ -73,7 +73,7 @@ describe('GET /api/matches', () => {
     const [match] = (await get('/api/matches')).body.matches;
     const last = (await getBalls()).body.balls.at(-1);
     expect(match).toMatchObject({ latestSeq: 3, innings: 1, scoreboard: last.score });
-    expect(['Konkan Comets', 'Malwa Meteors']).toContain(match.battingTeam);
+    expect(['Mumbai', 'Delhi']).toContain(match.battingTeam);
     expect(match.predictionWindow).toEqual({ cycle: 1, innings: 1, over: 1 });
     expect(match.firstInnings).toBeNull(); // it is not over yet
   });

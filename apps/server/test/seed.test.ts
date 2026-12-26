@@ -44,6 +44,16 @@ it('does not reset a match in progress', async () => {
   });
 });
 
+it('gives a match in progress the team names of today', async () => {
+  await seed(pool, admin);
+  const names = await one('SELECT title, team_a, team_b FROM matches');
+  await pool.query(
+    `UPDATE matches SET title = 'Old A v Old B', team_a = 'Old A', team_b = 'Old B'`,
+  );
+  await seed(pool, admin);
+  expect(await one('SELECT title, team_a, team_b FROM matches')).toEqual(names);
+});
+
 it('creates the admin with a hashed password', async () => {
   await seed(pool, admin);
   const user = await one('SELECT * FROM users');

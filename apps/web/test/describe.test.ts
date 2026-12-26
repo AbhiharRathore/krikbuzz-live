@@ -79,23 +79,23 @@ it('numbers a wide like the ball that has to be bowled again', () => {
 
 describe('the goal line', () => {
   const board = (change: object) => ({ ...fakeBall(1).score, wickets: 4, ...change });
-  const say = (change: object) => goalText(board(change), 'Comets', 'Meteors');
+  const say = (change: object) => goalText(board(change), 'Mumbai', 'Delhi');
 
   it.each([
-    [{ legalBalls: 0 }, 'Comets are batting first, 120 balls left'],
-    [{ legalBalls: 119 }, 'Comets are batting first, 1 ball left'],
-    [{ legalBalls: 120 }, 'Comets have finished, Meteors bat next'],
-    [{ legalBalls: 70, wickets: 10 }, 'Comets have finished, Meteors bat next'],
+    [{ legalBalls: 0 }, 'Mumbai are batting first, 120 balls left'],
+    [{ legalBalls: 119 }, 'Mumbai are batting first, 1 ball left'],
+    [{ legalBalls: 120 }, 'Mumbai have finished, Delhi bat next'],
+    [{ legalBalls: 70, wickets: 10 }, 'Mumbai have finished, Delhi bat next'],
   ])('first innings %#: %s', (change, text) => expect(say(change)).toBe(text));
 
   it.each([
-    [{ runs: 112, legalBalls: 87 }, 'Comets need 47 runs from 33 balls'],
-    [{ runs: 158, legalBalls: 119 }, 'Comets need 1 run from 1 ball'],
-    [{ runs: 159, legalBalls: 110 }, 'Comets won by 6 wickets'],
-    [{ runs: 160, legalBalls: 120, wickets: 9 }, 'Comets won by 1 wicket'],
+    [{ runs: 112, legalBalls: 87 }, 'Mumbai need 47 runs from 33 balls'],
+    [{ runs: 158, legalBalls: 119 }, 'Mumbai need 1 run from 1 ball'],
+    [{ runs: 159, legalBalls: 110 }, 'Mumbai won by 6 wickets'],
+    [{ runs: 160, legalBalls: 120, wickets: 9 }, 'Mumbai won by 1 wicket'],
     [{ runs: 158, legalBalls: 120 }, 'The match is tied'],
-    [{ runs: 157, legalBalls: 120 }, 'Meteors won by 1 run'],
-    [{ runs: 100, legalBalls: 80, wickets: 10 }, 'Meteors won by 58 runs'],
+    [{ runs: 157, legalBalls: 120 }, 'Delhi won by 1 run'],
+    [{ runs: 100, legalBalls: 80, wickets: 10 }, 'Delhi won by 58 runs'],
   ])('second innings %#: %s', (change, text) => {
     expect(say({ ...change, target: 159 })).toBe(text);
   });
@@ -137,7 +137,7 @@ describe('what a screen reader says', () => {
   const score = { ...fakeBall(1).score, runs: 112, wickets: 5, legalBalls: 90, target: 159 };
   const say = (change: object) => {
     const said = ball({ over: 14, ballInOver: 4, score, ...change });
-    return isBigNews(said) ? announcement(said, 'Konkan Comets', 'Malwa Meteors') : null;
+    return isBigNews(said) ? announcement(said, 'Mumbai', 'Delhi') : null;
   };
   const out = { kind: 'caught', playerOut: 'R. Kale', fielder: 'O. Parmar' } as const;
 
@@ -156,7 +156,7 @@ describe('what a screen reader says', () => {
   });
 
   it('is the end of an over, and what is left to do', () => {
-    const over = 'Over 15 finished. 112 for 5. Konkan Comets need 47 runs from 30 balls.';
+    const over = 'Over 15 finished. 112 for 5. Mumbai need 47 runs from 30 balls.';
     expect(say({ ballInOver: 6 })).toBe(over);
     const wicket = 'Out! Kale is caught by Parmar, off Nagar. ';
     expect(say({ ballInOver: 6, wicket: out })).toBe(wicket + over);
@@ -164,7 +164,7 @@ describe('what a screen reader says', () => {
 
   it('is the end of the match, also in the middle of an over', () => {
     expect(say({ runsBat: 4, score: { ...score, runs: 160 } })).toBe(
-      'Over 15 finished. 160 for 5. Konkan Comets won by 5 wickets.',
+      'Over 15 finished. 160 for 5. Mumbai won by 5 wickets.',
     );
   });
 });

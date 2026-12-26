@@ -205,7 +205,7 @@ it('tells the result of an over with its seed, and then the new leaderboard', as
 it('sends the summary of an innings, also to somebody who joins later', async () => {
   const highlight = { text: 'Kale has 45 runs.', sources: range(1, 40) };
   const summary: InningsSummary = {
-    ...{ type: 'innings_summary', cycle: 1, innings: 1, text: 'Comets made 150 for 7.' },
+    ...{ type: 'innings_summary', cycle: 1, innings: 1, text: 'Mumbai made 150 for 7.' },
     ...{ highlights: [highlight, highlight, highlight], source: 'ai' },
   };
   expect((await servers[1]!.join()).map(({ type }) => type)).not.toContain('innings_summary');

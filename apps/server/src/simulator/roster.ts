@@ -12,8 +12,8 @@ export type Side = 'a' | 'b';
 // Every player is made up, and no name appears twice.
 export const TEAMS: Record<Side, Team> = {
   a: {
-    name: 'Konkan Comets',
-    shortName: 'Comets',
+    name: 'Mumbai',
+    shortName: 'Mumbai',
     color: '#e2452b',
     players: [
       'R. Kale',
@@ -30,8 +30,8 @@ export const TEAMS: Record<Side, Team> = {
     ],
   },
   b: {
-    name: 'Malwa Meteors',
-    shortName: 'Meteors',
+    name: 'Delhi',
+    shortName: 'Delhi',
     color: '#1f55e0',
     players: [
       'G. Rajput',

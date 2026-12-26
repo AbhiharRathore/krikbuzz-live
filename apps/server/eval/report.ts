@@ -28,7 +28,7 @@ export function reportOf({ model, day, calls, failed, asked, lines }: Results): 
 
 \`npm run eval\` wrote this on ${day}, with the model \`${model}\`. Calls: ${calls}. Without a reply, and so repeated: ${failed}.
 
-The match is always the same: its seed is fixed. All questions are asked at the same moment: the Malwa Meteors are 102 for 4 after 12.5 overs and need 58 runs from 43 balls. The questions and the right answers were written before the AI saw them. The code is the code of the server, in [apps/server/eval](../apps/server/eval).
+The match is always the same: its seed is fixed. All questions are asked at the same moment: Delhi are 102 for 4 after 12.5 overs and need 58 runs from 43 balls. The questions and the right answers were written before the AI saw them. The code is the code of the server, in [apps/server/eval](../apps/server/eval).
 
 ## Results
 

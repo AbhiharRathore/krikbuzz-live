@@ -6,12 +6,13 @@ import { TEAMS } from '../simulator/roster';
 
 type SeedConfig = Pick<Config, 'adminEmail' | 'adminPassword' | 'demoFan'>;
 
-/** Safe to run on every deploy: it never resets a match that is in progress. */
+/** Safe to run on every deploy: a match in progress goes on, with the team names of today. */
 export async function seed(pool: pg.Pool, config: SeedConfig): Promise<void> {
   await pool.query(
     `INSERT INTO matches (id, title, team_a, team_b)
      VALUES ('demo', $1, $2, $3)
-     ON CONFLICT (id) DO NOTHING`,
+     ON CONFLICT (id) DO UPDATE
+       SET title = EXCLUDED.title, team_a = EXCLUDED.team_a, team_b = EXCLUDED.team_b`,
     [`${TEAMS.a.name} v ${TEAMS.b.name}`, TEAMS.a.name, TEAMS.b.name],
   );
   await setAccount(pool, config.adminEmail, config.adminPassword, 'Admin', 'admin');

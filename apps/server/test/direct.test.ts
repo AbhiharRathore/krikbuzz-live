@@ -28,7 +28,7 @@ function ask(question: string, balls = BALLS): string | null {
   return result.ok ? result.answer : `REJECTED: ${result.reason}`;
 }
 
-const SCORE = 'Konkan Comets are 18 for 1 after 1.2 overs.';
+const SCORE = 'Mumbai are 18 for 1 after 1.2 overs.';
 const TOP = 'Most runs in this match: R. Kale with 10 runs from 3 balls.';
 const BEST = 'Best bowling in this match: H. Nagar with 1 wicket and 12 runs conceded.';
 const LAST = 'H. Nagar bowled over 1 of innings 1: 12 runs and 1 wicket.';
@@ -42,12 +42,12 @@ it.each([
   ['Who is the top scorer?', TOP],
   ['Who has scored the most runs in this match?', TOP],
   ['highest run scorer', TOP],
-  ['How many wickets have fallen?', 'Konkan Comets have lost 1 wicket.'],
-  ['wickets', 'Konkan Comets have lost 1 wicket.'],
-  ['What is the current run rate?', 'Konkan Comets are scoring 13.5 runs per over.'],
+  ['How many wickets have fallen?', 'Mumbai have lost 1 wicket.'],
+  ['wickets', 'Mumbai have lost 1 wicket.'],
+  ['What is the current run rate?', 'Mumbai are scoring 13.5 runs per over.'],
   ['Best bowler?', BEST],
   ['Who has taken the most wickets?', BEST],
-  ['How many extras?', 'Konkan Comets have 1 extra.'],
+  ['How many extras?', 'Mumbai have 1 extra.'],
   ['What happened in the last over?', LAST],
   ['How many runs came in the last over', LAST],
   ['How many sixes have been hit?', 'This match has had 2 sixes.'],
@@ -95,7 +95,7 @@ describe('when there is nothing to tell yet', () => {
     ['Who bowled the last over?', 'No over is finished yet.'],
     ['How many runs do they need to win?', 'There is no target before the second innings.'],
     ['target?', 'There is no target before the second innings.'],
-    ['How many wickets?', 'Konkan Comets have lost 0 wickets.'],
+    ['How many wickets?', 'Mumbai have lost 0 wickets.'],
   ])('says so: %s', (question, answer) => expect(ask(question, first)).toBe(answer));
 });
 

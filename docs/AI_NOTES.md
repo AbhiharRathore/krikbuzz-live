@@ -789,3 +789,12 @@ Boxes under "To check by hand" start empty; I tick one only after I have done th
   - [ ] Explain in one sentence why my vote changes the over, and why I cannot use that to win
   - [ ] Agree with decision A65
 - **Trade-offs:** the page shows what the dice would have been, not how the match would have gone on from there.
+
+## 26 Dec 2026 — Mumbai v Delhi
+
+- **AI generated:** all of it. Claude wrote it in another chat, as a patch; Claude Code applied it without changes, checked it and committed it.
+- **How it works:** the names are in one place, `roster.ts`. The database has a copy from its first start, so the seed now updates it on every deploy. The match itself is not touched. The players stay made up.
+- **How it was checked:** the new version was started on a database that had a match in progress with the old names. The match went on with the next ball, and the API had only the new names. The chat's word list lets both names through.
+- **To check by hand:**
+  - [ ] After the deploy, look for an old name on every page
+- **Trade-offs:** the eval ran with the old names and was not repeated. EVALS.md says so.

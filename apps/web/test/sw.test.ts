@@ -125,7 +125,7 @@ it('stays with the version before it if a file is missing', async () => {
 });
 
 describe('an alert', () => {
-  const alert = { title: 'Out! Comets 88/7', body: 'Kale is bowled by Nagar.' };
+  const alert = { title: 'Out! Mumbai 88/7', body: 'Kale is bowled by Nagar.' };
   const close = vi.fn();
   const tap = () => run('notificationclick', { notification: { close } });
   beforeEach(() => void vi.clearAllMocks());

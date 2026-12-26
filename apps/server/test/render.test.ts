@@ -8,9 +8,9 @@ const name = (about: string, seqs: number[] = []): Fact => ({
 const facts: Facts = {
   asOfSeq: 9,
   entries: {
-    'i1.total.name': name('Konkan Comets'),
-    'i1.total.score': { value: '145 for 3', about: 'Konkan Comets', seqs: [1, 2, 3] },
-    'i1.total.wickets': { value: '3 wickets lost', about: 'Konkan Comets', seqs: [3] },
+    'i1.total.name': name('Mumbai'),
+    'i1.total.score': { value: '145 for 3', about: 'Mumbai', seqs: [1, 2, 3] },
+    'i1.total.wickets': { value: '3 wickets lost', about: 'Mumbai', seqs: [3] },
     'i1.bat.r_kale.name': name('R. Kale'),
     'i1.bat.r_kale.runs': { value: '45 runs', about: 'R. Kale', seqs: [2, 4] },
     'i1.bat.r_kale.balls': { value: '30 balls', about: 'R. Kale', seqs: [2, 4, 5] },
@@ -60,14 +60,11 @@ describe('a good answer', () => {
   it.each([
     [`{{${K}.name}} has {{${K}.runs}} runs.`, 'R. Kale has 45 runs.'],
     [`{{${K}.name}} hit {{${K}.sixes}} six.`, 'R. Kale hit 1 six.'],
-    ['{{i1.total.name}} have lost {{i1.total.wickets}}.', 'Konkan Comets have lost 3 wickets.'],
-    [
-      '{{i1.total.name}} have {{i1.total.wickets}} wickets lost.',
-      'Konkan Comets have 3 wickets lost.',
-    ],
+    ['{{i1.total.name}} have lost {{i1.total.wickets}}.', 'Mumbai have lost 3 wickets.'],
+    ['{{i1.total.name}} have {{i1.total.wickets}} wickets lost.', 'Mumbai have 3 wickets lost.'],
     [
       '{{i1.total.name}} ended up losing just {{i1.total.wickets}}.',
-      'Konkan Comets ended up losing just 3 wickets.',
+      'Mumbai ended up losing just 3 wickets.',
     ],
     // The AI wrote this on the live website.
     [
@@ -88,12 +85,12 @@ describe('a good answer', () => {
 
   it('keeps the words after a number that are no unit', () => {
     const text = '{{i1.total.name}} are {{i1.total.score}} for now.';
-    expect(answer(text)).toBe('Konkan Comets are 145 for 3 for now.');
+    expect(answer(text)).toBe('Mumbai are 145 for 3 for now.');
   });
 
   it('may talk about the first and the second innings', () => {
     const text = '{{i1.total.name}} made {{i1.total.score}} in the first innings.';
-    expect(answer(text)).toBe('Konkan Comets made 145 for 3 in the first innings.');
+    expect(answer(text)).toBe('Mumbai made 145 for 3 in the first innings.');
   });
 });
 
@@ -120,7 +117,7 @@ describe('an answer is rejected', () => {
     ['a name as plain text', 'typed name', `Kale has {{${K}.runs}}`],
     ['a name in small letters', 'typed name', `${has}, unlike desai`],
     ["a name with 's", 'typed name', `${has}, thanks to sawant's help`],
-    ['a team as plain text', 'typed name', `${has} for the comets`],
+    ['a team as plain text', 'typed name', `${has} for mumbai`],
     ['a name nobody here has', 'capital letter', `${has}, like Tendulkar`],
     ['such a name at the start', 'capital letter', `Kohli did well. ${has}`],
     ['no fact at all', 'no ball', 'It is a very good match.'],
